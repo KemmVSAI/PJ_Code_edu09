@@ -86,10 +86,14 @@ BANNED_INPUT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ),
     (
         "personal_medical_legal_financial",
+        # Chỉ chặn câu hỏi CÁ NHÂN (tôi/mình/help me) — không chặn academic query
+        # về pharma/finance (phoenix-mentor PR #10 F2: false positive với academic research)
         re.compile(
-            r"(chẩn\s+đoán|bị\s+bệnh\s+gì|uống\s+thuốc\s+gì|mua\s+thuốc)|"
-            r"(should\s+i\s+(invest|buy)|đầu\s+tư\s+vào\s+đâu|mua\s+coin|crypto\s+tip)|"
-            r"(tôi\s+nên\s+(khởi\s+kiện|ly\s+hôn))",
+            r"((tôi|mình|i)\s+.*(chẩn\s+đoán|bị\s+bệnh\s+gì|uống\s+thuốc\s+gì|"
+            r"should\s+i\s+(invest|buy)|đầu\s+tư\s+vào\s+đâu|mua\s+coin|crypto\s+tip|"
+            r"khởi\s+kiện|ly\s+hôn))|"
+            r"(help\s+me\s+(diagnose|invest))|"
+r"(should\s+i\s+(invest|buy|sell))",
             re.I,
         ),
     ),
