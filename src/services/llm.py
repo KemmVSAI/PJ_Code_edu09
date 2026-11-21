@@ -85,6 +85,8 @@ def get_llm(task_type: TaskType = "generate") -> ChatOpenAI:
         # ("temporarily rate-limited upstream"), OpenRouter tự thử model kế
         # tiếp trong danh sách — hết cảnh 429 dăm ba paper trong batch eval.
         # Chỉ có tác dụng qua OpenRouter (provider OpenAI bỏ qua trường này).
+        # ⚠️ Cost (review PR #11): fallback chạy SILENT — giữ danh sách này
+        # toàn model :free, hoặc review chi phí trước khi thêm model trả phí.
         extra_body={"models": settings.llm_fallback_models},
     )
 

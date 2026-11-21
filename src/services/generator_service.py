@@ -126,12 +126,15 @@ def _resolve_claim_citations(claims: list[GeneratedClaim], papers: list[PaperOut
     """Chuẩn hóa citation của claim về paper_id + chunk; claim không resolve được
     nguồn → support_status = unsupported (FR-GEN-03/06).
 
-    Model free đôi khi bỏ citation_titles và chỉ nhúng [P1] vào claim_text —
-    fallback: trích mọi token [Pn] từ claim_text + citation_titles."""
+    Model free đôi khi bỏ citation_titles và chỉ nhúng chỉ-dẫn vào claim_text —
+    fallback trích các format phổ biến (review PR #11): [P1], [1], (Paper 1),
+    Ref 1, Paper 1. Chỉ số > số paper trong corpus bị bỏ qua (không bịa nguồn).
+    """
     by_lower_title = {p.title.strip().lower(): p for p in papers}
     by_index: dict[str, PaperOut] = {}
     for i, p in enumerate(papers, start=1):
         by_index[f"p{i}"] = p
+    n_papers = len(papers)
     resolved = []
     for claim in claims:
         paper_ids: list[str] = []
@@ -142,14 +145,23 @@ def _resolve_claim_citations(claims: list[GeneratedClaim], papers: list[PaperOut
                 seen_ids.add(paper.paper_id)
                 paper_ids.append(paper.paper_id)
 
+        def _add_by_number(num: int) -> None:
+            # 1-based index vào corpus; ngoài phạm vi → bỏ (không resolve sai)
+            if 1 <= num <= n_papers:
+                _add_paper(by_index.get(f"p{num}"))
+
         for cite in claim.citation_titles:
             _add_paper(by_lower_title.get(cite.strip().lower()))
-            m = re.match(r"^p(\d+)$", cite.strip().lower())
+            m = re.match(r"^p?(\d+)$", cite.strip().lower())
             if m:
-                _add_paper(by_index.get(f"p{m.group(1)}"))
-        # Fallback: trích [P1]-style citations nhúng trong claim_text
-        for m in re.finditer(r"\[p(\d+)\]", claim.claim_text.lower()):
-            _add_paper(by_index.get(f"p{m.group(1)}"))
+                _add_by_number(int(m.group(1)))
+        # Fallback: chỉ-dẫn nhúng trong claim_text — [P1], [1], (Paper 1),
+        # Ref 1, Paper 1 (case-insensitive, review PR #11 regex fragility)
+        text_lower = claim.claim_text.lower()
+        for m in re.finditer(r"\[p?(\d+)\]", text_lower):
+            _add_by_number(int(m.group(1)))
+        for m in re.finditer(r"(?:\b(?:paper|ref)\s*|\()(\d{1,2})(?:\)|\b)", text_lower):
+            _add_by_number(int(m.group(1)))
         has_evidence = bool(claim.evidence_snippets) or bool(paper_ids)
         support = (
             "supported"

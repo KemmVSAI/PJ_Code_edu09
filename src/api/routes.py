@@ -221,42 +221,26 @@ async def screen_papers(request: ScreenRequest):
         ][:10]  # batch 10 (PRD mục 10.3)
 
     results: list[ScreeningItemOut] = []
-    if request.paper_ids:
-        # Yêu cầu cụ thể: CHỈ trả kết quả của đúng các paper được yêu cầu —
-        # trộn thêm cached results của paper khác khiến caller map sai
-        # (eval/FE đều đọc theo thứ tự).
-        for paper in targets:
-            outcome = await screening_service.classify_paper(paper, session["research_question"])
-            session_store.save_screening_result(
-                request.session_id,
-                paper.paper_id,
-                classification_status=outcome["classification_status"],
-                classification_error=outcome.get("classification_error", ""),
-                ai_classification=outcome.get("ai_classification"),
-                reason=outcome.get("reason", ""),
-                evidence=outcome.get("evidence"),
-            )
-            stored = session_store.get_screening(request.session_id, paper.paper_id)
-            results.append(ScreeningItemOut(title=paper.title, **stored))
-    else:
-        # Screen toàn bộ (batch): trả cả kết quả đã có của paper không screen lần này
-        for pid, p in working_set.items():
-            if p not in targets and pid in existing:
-                results.append(ScreeningItemOut(title=p.title, **existing[pid]))
+    # Contract thống nhất (review PR #11): response LUÔN gồm trạng thái screening
+    # của toàn bộ Working Set — kết quả mới của paper vừa screen + cached của
+    # paper còn lại. Caller map theo paper_id, không phụ thuộc thứ tự.
+    cached_ids = {pid for pid in existing if pid not in {p.paper_id for p in targets}}
+    for pid in cached_ids:
+        results.append(ScreeningItemOut(title=working_set[pid].title, **existing[pid]))
 
-        for paper in targets:
-            outcome = await screening_service.classify_paper(paper, session["research_question"])
-            session_store.save_screening_result(
-                request.session_id,
-                paper.paper_id,
-                classification_status=outcome["classification_status"],
-                classification_error=outcome.get("classification_error", ""),
-                ai_classification=outcome.get("ai_classification"),
-                reason=outcome.get("reason", ""),
-                evidence=outcome.get("evidence"),
-            )
-            stored = session_store.get_screening(request.session_id, paper.paper_id)
-            results.append(ScreeningItemOut(title=paper.title, **stored))
+    for paper in targets:
+        outcome = await screening_service.classify_paper(paper, session["research_question"])
+        session_store.save_screening_result(
+            request.session_id,
+            paper.paper_id,
+            classification_status=outcome["classification_status"],
+            classification_error=outcome.get("classification_error", ""),
+            ai_classification=outcome.get("ai_classification"),
+            reason=outcome.get("reason", ""),
+            evidence=outcome.get("evidence"),
+        )
+        stored = session_store.get_screening(request.session_id, paper.paper_id)
+        results.append(ScreeningItemOut(title=paper.title, **stored))
 
     summary = screening_service.summarize_batch([r.model_dump() for r in results])
     return ScreenResponse(session_id=request.session_id, results=results, summary=summary)
