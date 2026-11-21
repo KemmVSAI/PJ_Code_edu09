@@ -1,20 +1,34 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+/**
+ * Review tools hook — nối backend thật thay mock extraction.
+ *
+ * Nguồn dữ liệu (khớp src/api/routes.py):
+ * - GET  /sessions/{id}/summaries                       → fields 5 trường + provenance
+ * - GET  /sessions/{id}/rag                             → lịch sử RAG (citations)
+ * - POST /rag                                           → hỏi đáp corpus (askEvidence)
+ * - PATCH /sessions/{id}/papers/{pid}/summary           → sửa 1 trường (saveEdit)
+ * - POST /summary                                       → tạo summary khi thiếu
+ *
+ * Approval từng trường là UI-only (PRD chỉ định HITL ở mức paper/draft).
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import {
+  askRAG,
+  editSummaryField,
+  getSummaries,
+  summarizePaper,
+  type RAGCitation,
+  type SummaryInfo,
+} from "@/lib/api";
+import type { Paper } from "@/lib/research-papers";
+import { ResearchServiceError } from "@/lib/research-service";
 
 import {
   FIELD_LABELS,
   MATRIX_FIELDS,
   isExtractionField,
   type ExtractionField,
-  type Passage,
-  type PaperExtraction,
 } from "@/lib/research-extraction";
-import type { Paper } from "@/lib/research-papers";
-import {
-  answerWithEvidence,
-  loadExtraction,
-  ResearchServiceError,
-  type EvidenceAnswer,
-} from "@/lib/research-service";
 
 export interface MatrixColumn {
   id: string;
@@ -35,6 +49,15 @@ export interface FieldView {
   passage: Passage | null;
   isEdited: boolean;
   isApproved: boolean;
+  notMentioned: boolean;
+  provenance: string | null;
+}
+
+export interface Passage {
+  id: string;
+  section: string;
+  page: number;
+  text: string;
 }
 
 export type RagState =
@@ -42,6 +65,19 @@ export type RagState =
   | { status: "loading"; question: string }
   | { status: "success"; question: string; result: EvidenceAnswer }
   | { status: "error"; question: string; message: string };
+
+export interface EvidenceAnswer {
+  content: string;
+  citations: string[];
+  sources: EvidenceSource[];
+  sufficient: boolean;
+  answerStatus: string;
+}
+
+export interface EvidenceSource {
+  paper: Paper;
+  passage: Passage;
+}
 
 const DEFAULT_COLUMNS: MatrixColumn[] = MATRIX_FIELDS.map((field) => ({
   id: field,
@@ -53,13 +89,30 @@ const cellKey = (paperId: string, columnId: string) =>
 
 const RAG_ERROR_MESSAGE = "Something went wrong while answering. Try again.";
 
+/** Map backend summary fields (5 trường PRD) → ExtractionField UI. */
+const BACKEND_FIELD_TO_UI: Record<string, ExtractionField> = {
+  "Research Objective": "objective",
+  Methodology: "methodology",
+  Dataset: "dataset",
+  Results: "results",
+  Limitations: "limitations",
+};
+
+const UI_TO_BACKEND_FIELD: Partial<Record<ExtractionField, string>> = {
+  objective: "Research Objective",
+  methodology: "Methodology",
+  dataset: "Dataset",
+  results: "Results",
+  limitations: "Limitations",
+};
+
 export function useReviewTools(
   collectedPapers: Paper[],
   selectedPapers: Paper[],
+  sessionId: string,
 ) {
-  const [extractions, setExtractions] = useState<
-    Record<string, PaperExtraction>
-  >({});
+  const [summaries, setSummaries] = useState<Record<string, SummaryInfo>>({});
+  const [summariesLoading, setSummariesLoading] = useState(false);
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [approvals, setApprovals] = useState<Record<string, boolean>>({});
   const [columns, setColumns] = useState<MatrixColumn[]>(DEFAULT_COLUMNS);
@@ -69,52 +122,116 @@ export function useReviewTools(
   );
   const [summaryPaperId, setSummaryPaperId] = useState<string | null>(null);
   const [rag, setRag] = useState<RagState>({ status: "idle" });
+  const [ragHistory, setRagHistory] = useState<EvidenceAnswer[]>([]);
+  const [generatingSummary, setGeneratingSummary] = useState<string | null>(null);
   const ragRequest = useRef(0);
 
-  const pendingKey = collectedPapers
-    .map((paper) => paper.id)
-    .filter((id) => !extractions[id])
-    .join("|");
+  // ── Load summaries + RAG history từ backend khi đổi session/papers ──
+  const summaryIdsKey = collectedPapers.map((p) => p.id).join("|");
 
   useEffect(() => {
-    let active = true;
-    pendingKey
-      .split("|")
-      .filter(Boolean)
-      .forEach((id) => {
-        loadExtraction(id).then((extraction) => {
-          if (active) {
-            setExtractions((previous) => ({ ...previous, [id]: extraction }));
-          }
-        });
+    if (!sessionId) return;
+    let cancelled = false;
+    setSummariesLoading(true);
+    getSummaries(sessionId)
+      .then((items) => {
+        if (cancelled) return;
+        const map: Record<string, SummaryInfo> = {};
+        for (const item of items) map[item.paper_id] = item;
+        setSummaries(map);
+      })
+      .catch(() => {
+        /* silent — các field sẽ hiển thị Not reported */
+      })
+      .finally(() => {
+        if (!cancelled) setSummariesLoading(false);
       });
     return () => {
-      active = false;
+      cancelled = true;
     };
-  }, [pendingKey]);
+  }, [sessionId, summaryIdsKey]);
 
-  const isLoading = pendingKey.length > 0;
+  // ── RAG history (GET /sessions/{id}/rag) — phục hồi câu hỏi cũ (FR-SES-04) ──
+  useEffect(() => {
+    if (!sessionId) return;
+    let cancelled = false;
+    fetch(`${import.meta.env.VITE_API_URL ?? "http://localhost:8000"}/api/v1/sessions/${sessionId}/rag`)
+      .then((resp) => (resp.ok ? resp.json() : []))
+      .then((items) => {
+        if (cancelled) return;
+        const history: EvidenceAnswer[] = (
+          items as {
+            question: string;
+            answer: string;
+            answer_status: string;
+            citations: RAGCitation[];
+          }[]
+        ).map((item) => ({
+          content: item.answer,
+          citations: item.citations.map((c) => c.paper_id),
+          sources: item.citations
+            .map((c) => {
+              const paper = collectedPapersRef.current.find(
+                (p) => p.id === c.paper_id,
+              );
+              if (!paper) return null;
+              return {
+                paper,
+                passage: {
+                  id: c.chunk_id,
+                  section:
+                    c.source_type === "abstract" ? "Abstract" : "Metadata",
+                  page: 0,
+                  text: c.snippet,
+                },
+              };
+            })
+            .filter((s): s is EvidenceSource => s !== null),
+          sufficient: item.answer_status === "sufficient_evidence",
+          answerStatus: item.answer_status,
+        }));
+        setRagHistory(history);
+      })
+      .catch(() => {
+        /* silent */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionId]);
+
+  const collectedPapersRef = useRef<Paper[]>(collectedPapers);
+  collectedPapersRef.current = collectedPapers;
+
+  const isLoading = summariesLoading;
 
   const summaryPaper =
     collectedPapers.find((paper) => paper.id === summaryPaperId) ??
     collectedPapers[0] ??
     null;
 
+  /** Provenance của 1 trường — dùng làm "passage" nguồn (section + page 0). */
   const getFieldView = useCallback(
     (paperId: string, columnId: string): FieldView => {
-      const extraction = extractions[paperId];
-      const field =
-        extraction && isExtractionField(columnId)
-          ? extraction.fields[columnId]
-          : null;
-      const passage =
-        extraction && field?.passageId
-          ? (extraction.passages.find((item) => item.id === field.passageId) ??
-            null)
-          : null;
+      const summary = summaries[paperId];
+      const backendName = isExtractionField(columnId)
+        ? UI_TO_BACKEND_FIELD[columnId]
+        : undefined;
+      const field = summary && backendName ? summary.fields[backendName] : undefined;
       const key = cellKey(paperId, columnId);
       const isEdited = key in edits;
-      const extractedValue = field?.value ?? null;
+      const extractedValue =
+        field && !field.not_mentioned ? (field.value || null) : null;
+
+      const passage: Passage | null =
+        field && field.value && !field.not_mentioned
+          ? {
+              id: `${paperId}-${columnId}`,
+              section: `Provenance: ${field.provenance}`,
+              page: 0,
+              text: field.value,
+            }
+          : null;
 
       return {
         value: isEdited ? edits[key] || null : extractedValue,
@@ -122,18 +239,38 @@ export function useReviewTools(
         passage,
         isEdited,
         isApproved: Boolean(approvals[key]),
+        notMentioned: Boolean(field?.not_mentioned),
+        provenance: field?.provenance ?? null,
       };
     },
-    [extractions, edits, approvals],
+    [summaries, edits, approvals],
   );
 
+  /** saveEdit → PATCH /sessions/{id}/papers/{pid}/summary (FR-SUMM-05). */
   const saveEdit = useCallback(
     (paperId: string, columnId: string, text: string) => {
       const key = cellKey(paperId, columnId);
-      setEdits((previous) => ({ ...previous, [key]: text.trim() }));
+      const trimmed = text.trim();
+      const backendName = isExtractionField(columnId)
+        ? UI_TO_BACKEND_FIELD[columnId]
+        : undefined;
+
+      setEdits((previous) => ({ ...previous, [key]: trimmed }));
       setApprovals((previous) => ({ ...previous, [key]: false }));
+
+      if (!sessionId || !backendName) return;
+      void editSummaryField(sessionId, paperId, backendName, trimmed)
+        .then((updated) => {
+          setSummaries((previous) => ({
+            ...previous,
+            [paperId]: { ...previous[paperId], ...updated, paper_id: paperId },
+          }));
+        })
+        .catch(() => {
+          /* giữ edit ở UI; lỗi sync hiển thị lần load sau */
+        });
     },
-    [],
+    [sessionId],
   );
 
   const revertEdit = useCallback((paperId: string, columnId: string) => {
@@ -187,25 +324,50 @@ export function useReviewTools(
     });
   }, []);
 
+  /** Citação → Passage UI (để hiển thị nguồn dưới câu trả lời). */
+  const citationToSource = useCallback(
+    (citation: RAGCitation): EvidenceSource | null => {
+      const paper = collectedPapers.find((p) => p.id === citation.paper_id);
+      if (!paper) return null;
+      return {
+        paper,
+        passage: {
+          id: citation.chunk_id,
+          section: citation.source_type === "abstract" ? "Abstract" : "Metadata",
+          page: 0,
+          text: citation.snippet,
+        },
+      };
+    },
+    [collectedPapers],
+  );
+
+  /** askEvidence → POST /rag trên corpus hiện hành (FR-RAG-*). */
   const askEvidence = useCallback(
     (question: string) => {
       const text = question.trim();
-      if (!text) return;
+      if (!text || !sessionId) return;
 
       const requestId = ++ragRequest.current;
       setRag({ status: "loading", question: text });
 
-      const candidates = selectedPapers.flatMap((paper) =>
-        (extractions[paper.id]?.passages ?? []).map((passage) => ({
-          paper,
-          passage,
-        })),
-      );
-
-      answerWithEvidence(text, candidates)
+      askRAG(sessionId, text)
         .then((result) => {
           if (requestId !== ragRequest.current) return;
-          setRag({ status: "success", question: text, result });
+          const sources = result.citations
+            .map((c) => citationToSource(c))
+            .filter((s): s is EvidenceSource => s !== null);
+          setRag({
+            status: "success",
+            question: text,
+            result: {
+              content: result.answer,
+              citations: result.citations.map((c) => c.paper_id),
+              sources,
+              sufficient: result.answer_status === "sufficient_evidence",
+              answerStatus: result.answer_status,
+            },
+          });
         })
         .catch((error: unknown) => {
           if (requestId !== ragRequest.current) return;
@@ -219,7 +381,22 @@ export function useReviewTools(
           });
         });
     },
-    [selectedPapers, extractions],
+    [sessionId, citationToSource],
+  );
+
+  /** Tạo summary cho paper chưa có (gọi POST /summary — LLM thật). */
+  const generateSummary = useCallback(
+    async (paperId: string) => {
+      if (!sessionId || summaries[paperId]) return;
+      setGeneratingSummary(paperId);
+      try {
+        const info = await summarizePaper(sessionId, paperId);
+        setSummaries((previous) => ({ ...previous, [paperId]: info }));
+      } finally {
+        setGeneratingSummary(null);
+      }
+    },
+    [sessionId, summaries],
   );
 
   return {
@@ -240,6 +417,10 @@ export function useReviewTools(
     openEvidence: setEvidenceTarget,
     rag,
     askEvidence,
+    ragHistory,
+    generateSummary,
+    isGeneratingSummary: generatingSummary,
+    summaries,
   };
 }
 

@@ -1,9 +1,11 @@
-import { CircleCheck, Clock, FileText, Layers, Plus } from "lucide-react";
-import { useState } from "react";
-import { useOutletContext } from "react-router-dom";
+/**
+ * Dashboard — nối backend thật. Bỏ mock data, giữ UI components với data từ API.
+ */
+import { CircleCheck, Clock, FileText, Layers, Plus, RefreshCw } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import type { AppOutletContext } from "@/components/layout/AppLayout";
 import { RecentProjects } from "@/components/dashboard/RecentProjects";
 import {
   NewResearchSessionDialog,
@@ -12,12 +14,8 @@ import {
 import { SessionsTable } from "@/components/dashboard/SessionsTable";
 import { type StatItem, StatCards } from "@/components/dashboard/StatCards";
 import { Button } from "@/components/ui/button";
-import {
-  CURRENT_USER,
-  INITIAL_SESSIONS,
-  RECENT_PROJECTS,
-  type ResearchSession,
-} from "@/lib/research-data";
+import type { ResearchSession } from "@/lib/research-data";
+import { useSessions } from "@/lib/use-api";
 
 function getGreeting(hour: number) {
   if (hour < 12) return "Good morning";
@@ -26,9 +24,9 @@ function getGreeting(hour: number) {
 }
 
 export default function Index() {
-  const { searchQuery } = useOutletContext<AppOutletContext>();
-  const [sessions, setSessions] = useState<ResearchSession[]>(INITIAL_SESSIONS);
-  const [isNewSessionOpen, setIsNewSessionOpen] = useState(false);
+  const navigate = useNavigate();
+  const { sessions, loading, error, refresh, createNew } = useSessions();
+  const [dialogOpen, setDialogOpen] = useState(false);
 
   const now = new Date();
   const today = now.toLocaleDateString("en-US", {
@@ -37,117 +35,159 @@ export default function Index() {
     day: "numeric",
   });
 
-  const normalizedQuery = searchQuery.trim().toLowerCase();
-  const visibleSessions = normalizedQuery
-    ? sessions.filter((session) =>
-        `${session.topic} ${session.domain} ${session.objective}`
-          .toLowerCase()
-          .includes(normalizedQuery),
-      )
-    : sessions;
+  const tableSessions: ResearchSession[] = useMemo(
+    () =>
+      sessions.map((s) => ({
+        id: s.id,
+        topic: s.topic,
+        domain: "Academic",
+        objective: `corpus v${s.corpus_version}`,
+        papers: s.papers ?? 0,
+        progress:
+          s.papers && s.papers > 0
+            ? Math.round(((s.corpus ?? 0) / s.papers) * 100)
+            : 0,
+        status: s.status,
+      })),
+    [sessions],
+  );
 
   const papersCollected = sessions.reduce(
-    (total, session) => total + session.papers,
+    (total, session) => total + (session.papers ?? 0),
     0,
   );
   const activeSessions = sessions.filter(
     (session) => session.status !== "Completed",
   ).length;
-  const collectingSessions = sessions.filter(
-    (session) => session.status === "Collecting",
-  ).length;
   const pendingReviews = sessions.filter(
-    (session) => session.status === "Pending review",
+    (session) => session.draft_status === "Pending Review",
   ).length;
-  const completedReviews = sessions.filter(
-    (session) => session.status === "Completed",
-  ).length;
-
   const stats: StatItem[] = [
     {
-      label: "Total Sessions",
-      value: sessions.length,
-      hint: `${activeSessions} still active`,
+      label: "Active sessions",
+      value: activeSessions,
       icon: Layers,
+      hint: `${sessions.length} total`,
     },
     {
-      label: "Papers Collected",
+      label: "Papers collected",
       value: papersCollected,
-      hint: "Across all sessions",
       icon: FileText,
+      hint: "across all sessions",
     },
     {
-      label: "Pending Reviews",
-      value: pendingReviews,
-      hint: "Awaiting your sign-off",
-      icon: Clock,
-    },
-    {
-      label: "Completed Reviews",
-      value: completedReviews,
-      hint: "Ready to export",
+      label: "Confirmed corpus",
+      value: sessions.reduce((sum, s) => sum + (s.corpus ?? 0), 0),
       icon: CircleCheck,
+      hint: "accepted papers",
+    },
+    {
+      label: "Pending review",
+      value: pendingReviews,
+      icon: Clock,
+      hint: "drafts awaiting approval",
     },
   ];
 
-  const handleCreateSession = (values: NewResearchSessionValues) => {
-    setSessions((previous) => [
-      {
-        id: crypto.randomUUID(),
-        topic: values.topic,
-        domain: values.domain,
-        objective: values.objective,
-        papers: 0,
-        progress: 0,
-        status: "Draft",
-      },
-      ...previous,
-    ]);
-    toast.success("Research session created", { description: values.topic });
-  };
+  const recentProjects = useMemo(
+    () =>
+      sessions.slice(0, 4).map((s) => ({
+        id: s.id,
+        name: s.topic,
+        objective: `corpus v${s.corpus_version}`,
+        description: `Working Set ${s.papers} · Corpus ${s.corpus}`,
+        updatedAt: s.updated_at,
+        papers: s.corpus ?? 0,
+        collaborators: [],
+      })),
+    [sessions],
+  );
 
-  const handleDeleteSession = (id: string) => {
-    setSessions((previous) => previous.filter((session) => session.id !== id));
-    toast.success("Research session deleted");
-  };
+  async function handleCreate(values: NewResearchSessionValues) {
+    try {
+      const created = await createNew(values.researchQuestion);
+      toast.success("Research session created", {
+        description: values.researchQuestion,
+      });
+      setDialogOpen(false);
+      navigate(`/research-chat?session=${created.id}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Tạo session thất bại");
+    }
+  }
+
+  function handleDelete(id: string) {
+    toast.info("Session delete thuộc Should-have (FR-SES-06) — chưa triển khai trong MVP.");
+  }
 
   return (
-    <div className="space-y-8">
-      <section className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+    <div className="space-y-6 p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-medium text-primary">{today}</p>
-          <h2 className="mt-1 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            {getGreeting(now.getHours())}, {CURRENT_USER.firstName}
-          </h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            You have {pendingReviews} reviews awaiting your sign-off and{" "}
-            {collectingSessions} sessions still collecting papers.
+          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            {getGreeting(now.getHours())} · {today}
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight">
+            Research Dashboard
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Metadata và abstract từ OpenAlex — không xử lý full-text PDF.
           </p>
         </div>
-        <Button
-          size="lg"
-          className="w-full sm:w-auto"
-          onClick={() => setIsNewSessionOpen(true)}
-        >
-          <Plus className="size-4" />
-          New Research Session
-        </Button>
-      </section>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => void refresh()}>
+            <RefreshCw className="size-4" /> Refresh
+          </Button>
+          <Button size="sm" onClick={() => setDialogOpen(true)}>
+            <Plus className="size-4" /> New session
+          </Button>
+        </div>
+      </div>
+
+      {error && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error} —{" "}
+          <button onClick={() => void refresh()} className="underline">
+            retry
+          </button>
+        </div>
+      )}
 
       <StatCards stats={stats} />
 
-      <SessionsTable
-        sessions={visibleSessions}
-        isFiltered={normalizedQuery.length > 0}
-        onDelete={handleDeleteSession}
-      />
+      <section>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-lg font-semibold">Research Sessions</h2>
+        </div>
+        {loading ? (
+          <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+            Đang tải sessions…
+          </div>
+        ) : tableSessions.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+            Chưa có phiên nào. Nhấn “New session” và nhập Research Question để bắt
+            đầu — hệ thống chỉ dùng metadata và abstract từ OpenAlex.
+          </div>
+        ) : (
+          <SessionsTable
+            sessions={tableSessions}
+            isFiltered={false}
+            onDelete={handleDelete}
+          />
+        )}
+      </section>
 
-      <RecentProjects projects={RECENT_PROJECTS} />
+      {recentProjects.length > 0 && (
+        <section>
+          <h2 className="mb-3 text-lg font-semibold">Recent projects</h2>
+          <RecentProjects projects={recentProjects} />
+        </section>
+      )}
 
       <NewResearchSessionDialog
-        open={isNewSessionOpen}
-        onOpenChange={setIsNewSessionOpen}
-        onCreate={handleCreateSession}
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        onCreate={handleCreate}
       />
     </div>
   );

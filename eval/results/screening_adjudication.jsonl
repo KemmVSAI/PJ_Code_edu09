@@ -1,0 +1,5 @@
+{"paper_id": "W7108320559", "ref": "Relevant", "sys": "Partially Relevant", "decision": "Adjudication Pending", "note": "Title: 'Rowen: Adaptive RAG for Hallucination Mitigation' — trực tiếp RAG+hallucination; hệ thống chấm Partially vì abstract chỉ metadata? cần người review (annotator 3)"}
+{"paper_id": "W4403996111", "ref": "Partially Relevant", "sys": "Relevant", "decision": "Adjudication Pending", "note": "Hệ thống thấy paper 'trực tiếp giải quyết hallucination do context retrieval' — có thể đúng Relevant; cần người review"}
+{"paper_id": "W2751052002", "ref": "Insufficient Evidence", "sys": "Not Relevant", "decision": "Adjudication Pending", "note": "metadata_only + title protein folding (off-topic rõ) — tranh chấp PRD: 'Insufficient khi không đủ dữ liệu' vs 'Not Relevant khi title đủ căn cứ'"}
+{"paper_id": "W2962839514", "ref": "Insufficient Evidence", "sys": "Not Relevant", "decision": "Adjudication Pending", "note": "như W2751052002"}
+{"paper_id": "W7213554556", "ref": "Insufficient Evidence", "sys": "Not Relevant", "decision": "Adjudication Pending", "note": "như W2751052002"}

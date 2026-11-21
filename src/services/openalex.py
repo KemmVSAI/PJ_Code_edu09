@@ -67,11 +67,19 @@ def _normalize_work(work: dict[str, Any]) -> PaperOut:
     )
 
 
-async def search(query: str, max_results: int = 10) -> tuple[list[PaperOut], int]:
+async def search(
+    query: str,
+    max_results: int = 10,
+    *,
+    year_from: int | None = None,
+    year_to: int | None = None,
+    author: str = "",
+) -> tuple[list[PaperOut], int]:
     """Gọi OpenAlex /works?search=... — trả (papers, total_count).
 
-    Raises OpenAlexError khi HTTP lỗi/timeout/network — caller (route) bắt
-    và trả error + retry theo FR-SRCH-05.
+    Filter (FR-SRCH-01/02): year_from/year_to → publication_year range;
+    author → filter raw_author_name (tác giả hiển thị). Raises OpenAlexError
+    khi HTTP lỗi/timeout/network — caller (route) bắt và trả error + retry.
     """
     if os.getenv("OPENALEX_MOCK", "").lower() in ("1", "true", "yes"):
         return _mock_search(query, max_results)
@@ -81,6 +89,16 @@ async def search(query: str, max_results: int = 10) -> tuple[list[PaperOut], int
         "per-page": min(max_results, 50),
         "mailto": "litreview-agent@example.com",  # polite pool của OpenAlex
     }
+    range_expr = (
+        f"{year_from if year_from is not None else ''}-{year_to if year_to is not None else ''}"
+        if (year_from is not None or year_to is not None)
+        else ""
+    )
+    if range_expr:
+        params["filter"] = f"publication_year:{range_expr}"
+    if author.strip():
+        author_filter = f"raw_author_name.search:{author.strip()}"
+        params["filter"] = f"{params['filter']},{author_filter}" if params.get("filter") else author_filter
     try:
         async with httpx.AsyncClient(timeout=_TIMEOUT_S) as client:
             resp = await client.get(_OPENALEX_BASE, params=params)

@@ -296,7 +296,7 @@ export function AcademicSearch({
                 htmlFor="filter-domain"
                 className="text-xs text-muted-foreground"
               >
-                Research domain
+                Topic (thêm vào query)
               </Label>
               <Select
                 value={searchForm.domain}
@@ -306,7 +306,7 @@ export function AcademicSearch({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All domains</SelectItem>
+                  <SelectItem value="all">All topics</SelectItem>
                   {RESEARCH_DOMAINS.map((domain) => (
                     <SelectItem key={domain} value={domain}>
                       {domain}

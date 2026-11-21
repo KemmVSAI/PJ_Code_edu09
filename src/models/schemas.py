@@ -111,6 +111,9 @@ class SearchRequest(BaseModel):
     session_id: str = Field(..., description="Session hiện tại")
     query: str = Field(..., min_length=1, max_length=300, description="Query tìm kiếm OpenAlex")
     max_results: int = Field(default=10, ge=1, le=50, description="Số kết quả tối đa (page size cố định)")
+    year_from: int | None = Field(default=None, ge=1900, le=2100, description="Lọc năm xuất bản từ")
+    year_to: int | None = Field(default=None, ge=1900, le=2100, description="Lọc năm xuất bản đến")
+    author: str = Field(default="", max_length=100, description="Lọc tác giả (raw_author_name.search)")
 
 
 class PaperOut(BaseModel):
@@ -313,6 +316,12 @@ class GenerateResponse(BaseModel):
 class DraftStatusRequest(BaseModel):
     draft_id: int
     status: Literal["Draft", "Pending Review", "Approved", "Stale"]
+
+
+class DraftContentRequest(BaseModel):
+    """Sửa nội dung draft (FR-APR-03/07) — hash tính lại, status về Pending Review."""
+    draft_id: int
+    content: str = Field(..., min_length=1)
 
 # ---------------------------------------------------------------------------
 # Approval & Export (W5) — schemas

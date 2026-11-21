@@ -24,6 +24,8 @@ export interface Paper {
   limitation: string;
   relevance: number;
   aiRecommendation: PaperDecision;
+  /** Nhãn screening thật từ backend (Relevant/Partially/Not/Insufficient) — null khi chưa screen. */
+  aiClassification: string | null;
   aiRationale: string;
   evidence: PaperEvidence[];
 }
@@ -93,6 +95,7 @@ export const PAPER_CATALOG: Paper[] = [
       "Vignettes were synthetic and drawn from a single training curriculum.",
     relevance: 92,
     aiRecommendation: "include",
+    aiClassification: null,
     aiRationale:
       "Directly measures LLM diagnostic support against clinician benchmarks, which matches the review's population and outcome criteria.",
     evidence: [
@@ -131,6 +134,7 @@ export const PAPER_CATALOG: Paper[] = [
     limitation: "Only three English-language guideline bodies were indexed.",
     relevance: 88,
     aiRecommendation: "include",
+    aiClassification: null,
     aiRationale:
       "Shows how grounding reduces unsupported claims, which is central to the review's safety question.",
     evidence: [
@@ -165,6 +169,7 @@ export const PAPER_CATALOG: Paper[] = [
       "Each site used a single reviewer, so inter-rater agreement is unknown.",
     relevance: 81,
     aiRecommendation: "include",
+    aiClassification: null,
     aiRationale:
       "Quantifies hallucination in clinical documentation. The single-reviewer design lowers confidence in the exact rate.",
     evidence: [
@@ -193,6 +198,7 @@ export const PAPER_CATALOG: Paper[] = [
     limitation: "Several ethnic subgroups had fewer than 30 cases each.",
     relevance: 74,
     aiRecommendation: "maybe",
+    aiClassification: null,
     aiRationale:
       "Relevant to the safety of AI triage, but the encoder model falls outside the generative scope of this review.",
     evidence: [
@@ -222,6 +228,7 @@ export const PAPER_CATALOG: Paper[] = [
       "The survey is a non-peer-reviewed preprint without clinical outcome data.",
     relevance: 63,
     aiRecommendation: "maybe",
+    aiClassification: null,
     aiRationale:
       "Useful background on prompting practice, but it does not report clinical outcomes.",
     evidence: [
@@ -256,6 +263,7 @@ export const PAPER_CATALOG: Paper[] = [
       "Only training privacy was evaluated, not decision-support outputs.",
     relevance: 41,
     aiRecommendation: "exclude",
+    aiClassification: null,
     aiRationale:
       "Focuses on how models are trained rather than on the clinical decision-support outputs this review covers.",
     evidence: [
@@ -290,6 +298,7 @@ export const PAPER_CATALOG: Paper[] = [
       "Reports came from one academic center and a single imaging protocol.",
     relevance: 77,
     aiRecommendation: "include",
+    aiClassification: null,
     aiRationale:
       "Measures LLM output accuracy in a clinical documentation task with a concrete safety outcome.",
     evidence: [
@@ -324,6 +333,7 @@ export const PAPER_CATALOG: Paper[] = [
       "Administrative coding accuracy does not measure clinical decision quality.",
     relevance: 49,
     aiRecommendation: "exclude",
+    aiClassification: null,
     aiRationale:
       "Targets administrative coding rather than clinical decision support, so it falls outside the inclusion criteria.",
     evidence: [
@@ -356,6 +366,7 @@ export const PAPER_CATALOG: Paper[] = [
     limitation: "The qualitative sample came from two urban hospitals only.",
     relevance: 85,
     aiRecommendation: "include",
+    aiClassification: null,
     aiRationale:
       "Addresses how clinicians act on AI recommendations, which supports the review's human-factors theme.",
     evidence: [
@@ -389,6 +400,7 @@ export const PAPER_CATALOG: Paper[] = [
       "This is a policy analysis without empirical evaluation of deployed tools.",
     relevance: 67,
     aiRecommendation: "maybe",
+    aiClassification: null,
     aiRationale:
       "Important context for deployment, but it is a policy analysis rather than an empirical study.",
     evidence: [
@@ -422,6 +434,7 @@ export const PAPER_CATALOG: Paper[] = [
       "Evaluation used de-identified extracts from a single EHR vendor.",
     relevance: 90,
     aiRecommendation: "include",
+    aiClassification: null,
     aiRationale:
       "Strong fit for longitudinal decision support, though the preprint has not yet been peer reviewed.",
     evidence: [
@@ -476,15 +489,15 @@ export const SEED_MESSAGES: ChatMessage[] = [
 ];
 
 export const SUGGESTED_QUESTIONS = [
-  "What are the main findings across the selected papers?",
-  "Which studies report limitations or evidence gaps?",
-  "How do the evaluation methods differ between these studies?",
-  "How strong is the evidence for clinical deployment?",
+  "Tổng hợp các phương pháp giảm hallucination trong RAG từ các paper đã chọn?",
+  "Các nghiên cứu chỉ ra hạn chế hay evidence gap nào?",
+  "Phương pháp đánh giá giữa các nghiên cứu khác nhau thế nào?",
+  "Dataset/benchmark nào được dùng nhiều nhất?",
 ];
 
 export const SEARCH_SUGGESTIONS = [
-  "hallucination discharge summaries",
-  "guideline retrieval grounding",
-  "clinician trust triage",
-  "long-context EHR",
+  "retrieval augmented generation hallucination",
+  "RAG evaluation benchmark",
+  "LLM faithfulness grounding",
+  "knowledge grounding fact verification",
 ];

@@ -133,8 +133,9 @@ function AssistantMessage({
           AI synthesis
         </span>
         <span className="text-xs text-muted-foreground">
-          Grounded in {message.citations.length}{" "}
-          {message.citations.length === 1 ? "source" : "sources"}
+          {message.citations.length > 0
+            ? `${message.citations.length} ${message.citations.length === 1 ? "source" : "sources"}`
+            : "Agent response — tool trace trong analysis"}
         </span>
       </div>
       <MarkdownMessage
@@ -158,11 +159,12 @@ export function ChatView({ workspace, onSelectPaper }: ChatViewProps) {
     draft,
     setDraft,
     isAnswering,
-    selectedPapers,
+    collectedPapers,
     sendMessage,
     retryAnswer,
     clearConversation,
   } = workspace;
+  const collectedCount = collectedPapers.length;
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -184,7 +186,8 @@ export function ChatView({ workspace, onSelectPaper }: ChatViewProps) {
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border px-5">
         <p className="truncate text-sm text-muted-foreground">
-          Answers cite only the papers selected for context.
+          Assistant trả lời trong phạm vi Research Question của session — không
+          truy cập papers ngoài session.
         </p>
         <Button
           variant="ghost"
@@ -262,11 +265,11 @@ export function ChatView({ workspace, onSelectPaper }: ChatViewProps) {
             ))}
           </div>
 
-          {selectedPapers.length === 0 && (
+          {collectedCount === 0 && (
             <p className="mb-3 flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
               <TriangleAlert className="size-3.5 shrink-0" />
-              No papers are selected for context. Select collected papers so
-              answers cite source text.
+              Assistant trả lời theo Research Question của session — hỏi đáp có
+              evidence trên corpus hãy dùng tab Evidence RAG.
             </p>
           )}
 
@@ -282,8 +285,7 @@ export function ChatView({ workspace, onSelectPaper }: ChatViewProps) {
             />
             <div className="flex items-center justify-between gap-3 px-3 pb-3">
               <span className="truncate text-xs text-muted-foreground">
-                Grounded in {selectedPapers.length} selected{" "}
-                {selectedPapers.length === 1 ? "paper" : "papers"}
+                {collectedCount} papers trong Working Set
               </span>
               <Button
                 type="submit"

@@ -6,11 +6,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { EVIDENCE_SUGGESTIONS } from "@/lib/research-extraction";
 import type { Paper } from "@/lib/research-papers";
-import type { EvidenceAnswer } from "@/lib/research-service";
 import { cn } from "@/lib/utils";
 
 import { MarkdownMessage } from "./MarkdownMessage";
 import type { ReviewTools } from "./use-review-tools";
+
+import type { EvidenceAnswer } from "./use-review-tools";
 
 interface EvidenceRagProps {
   review: ReviewTools;

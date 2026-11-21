@@ -1,30 +1,429 @@
-import { useState } from "react";
-import { Check, ChevronDown, ExternalLink, FileDown, FileText, MessageSquare, ShieldCheck, ThumbsDown, UserRound, X } from "lucide-react";
+/**
+ * Review & Export — nối backend thật: draft + claims + approval + DOCX export.
+ * Thay seed claims bằng DraftInfo từ API; giữ layout 3 cột của frontendvip.
+ */
+import {
+  Check,
+  ChevronDown,
+  FileDown,
+  FileText,
+  MessageSquare,
+  ShieldCheck,
+  ThumbsDown,
+  X,
+} from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import {
+  approveDraft,
+  downloadDocx,
+  exportDocx,
+  generateDraft,
+  getApproval,
+  getDraft,
+  getExportHistory,
+  type ApprovalInfo,
+  type DraftInfo,
+  type ExportRecord,
+  type GeneratorClaim,
+} from "@/lib/api";
 
 type ClaimStatus = "Verified" | "Needs Review" | "Unsupported" | "Rejected";
-const seed = [
-  { id: 1, text: "Frontier models approach resident-level performance on common clinical presentations.", status: "Verified" as ClaimStatus, citation: "Rivera et al., 2025" },
-  { id: 2, text: "Evidence grounding reduces unsupported clinical statements.", status: "Verified" as ClaimStatus, citation: "Patel & Novak, 2024" },
-  { id: 3, text: "LLMs improve patient outcomes in routine care.", status: "Unsupported" as ClaimStatus, citation: "Missing citation" },
-  { id: 4, text: "Clinical use requires transparent source attribution.", status: "Needs Review" as ClaimStatus, citation: "2 papers" },
-];
-const styles: Record<ClaimStatus, string> = { Verified: "bg-emerald-100 text-emerald-700", "Needs Review": "bg-amber-100 text-amber-700", Unsupported: "bg-rose-100 text-rose-700", Rejected: "bg-slate-100 text-slate-600" };
-const sections = ["Introduction", "Related Work", "Research Methodologies", "Comparison of Existing Studies", "Research Limitations", "Potential Research Gaps", "References"];
+
+const STATUS_STYLES: Record<string, string> = {
+  supported: "bg-emerald-100 text-emerald-700",
+  partially_supported: "bg-amber-100 text-amber-700",
+  unsupported: "bg-rose-100 text-rose-700",
+};
+
+const CLAIM_BADGE: Record<string, ClaimStatus> = {
+  supported: "Verified",
+  partially_supported: "Needs Review",
+  unsupported: "Unsupported",
+};
 
 export default function ReviewExport() {
-  const [claims, setClaims] = useState(seed); const [selectedId, setSelectedId] = useState(3); const [state, setState] = useState("Draft"); const [style, setStyle] = useState("APA"); const [comment, setComment] = useState(""); const [commentSent, setCommentSent] = useState(false);
-  const selected = claims.find((claim) => claim.id === selectedId) ?? claims[0]; const canExport = claims.every((claim) => claim.status === "Verified" || claim.status === "Rejected"); const reviewed = claims.filter((claim) => claim.status === "Verified" || claim.status === "Rejected").length;
-  const setStatus = (status: ClaimStatus) => setClaims((items) => items.map((item) => item.id === selectedId ? { ...item, status } : item));
-  return <div className="flex h-full min-h-0 flex-col bg-slate-50">
-    <div className="flex shrink-0 flex-wrap items-center gap-3 border-b bg-white px-5 py-3"><div className="min-w-[240px] flex-1"><p className="text-xs text-muted-foreground">Review & Export</p><h2 className="text-base font-semibold">Clinical NLP Evidence Map</h2></div><Badge variant="secondary" className="bg-slate-100 text-slate-700">{state}</Badge><span className="text-xs text-muted-foreground">{reviewed}/{claims.length} claims resolved</span><Button variant="outline" size="sm"><MessageSquare className="size-4" /> Comments <span className="rounded-full bg-slate-100 px-1.5">3</span></Button><Button size="sm" onClick={() => setState("Submitted for Review")}><ShieldCheck className="size-4" /> Submit for review</Button></div>
-    <div className="flex min-h-0 flex-1 overflow-hidden">
-      <aside className="hidden w-72 shrink-0 overflow-y-auto border-r bg-white p-4 lg:block"><div className="mb-5 flex items-center justify-between"><p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Review workspace</p><Badge className="bg-amber-100 text-amber-700">{claims.filter((c) => c.status === "Needs Review" || c.status === "Unsupported").length} open</Badge></div><div className="mb-5 space-y-1">{sections.map((item, i) => <button key={item} className={cn("flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs", i === 0 ? "bg-indigo-50 font-semibold text-primary" : "text-slate-600 hover:bg-slate-50")}><span className="flex items-center gap-2"><FileText className="size-3.5" />{item}</span>{i < 3 && <Check className="size-3.5 text-emerald-500" />}</button>)}</div><p className="mb-2 px-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Claims · {claims.length}</p>{claims.map((claim) => <button key={claim.id} onClick={() => setSelectedId(claim.id)} className={cn("mb-2 w-full rounded-lg border p-3 text-left", selectedId === claim.id ? "border-primary bg-indigo-50/70" : "border-slate-200 bg-white hover:border-indigo-200")}><div className="flex items-center justify-between gap-2"><span className="text-[11px] font-semibold text-slate-500">Claim {claim.id}</span><span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold", styles[claim.status])}>{claim.status}</span></div><p className="mt-1 line-clamp-2 text-xs leading-4 text-slate-700">{claim.text}</p></button>)}</aside>
-      <main className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6"><div className="mx-auto max-w-3xl"><div className="mb-4 flex items-center justify-between"><div><Badge variant="secondary" className="mb-2 bg-indigo-50 text-primary">Reviewer mode</Badge><h1 className="text-xl font-semibold text-navy">Literature Review Draft</h1><p className="mt-1 text-sm text-muted-foreground">Review claims, citations, and evidence before export.</p></div><Button variant="outline" size="sm"><ChevronDown className="size-4" /> All sections</Button></div><Card className="overflow-hidden border-slate-200 shadow-sm"><div className="flex items-center justify-between border-b bg-slate-50 px-6 py-3"><span className="text-xs font-medium text-muted-foreground">Introduction · 1 of 7</span><span className="text-xs text-muted-foreground">Last saved 2 min ago</span></div><article className="space-y-5 p-7 sm:p-10"><div className="text-center"><p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Literature review</p><h2 className="mt-3 text-2xl font-bold leading-tight text-navy">Large Language Models in Clinical Decision Support</h2></div><p className="text-[15px] leading-7 text-slate-700">Large language models (LLMs) are increasingly being evaluated as assistants for clinical decision support. <button onClick={() => setSelectedId(1)} className="rounded bg-emerald-50 px-1 text-left text-emerald-800 underline decoration-dotted underline-offset-4">Frontier models approach resident-level performance on common clinical presentations.</button> <span className="rounded bg-indigo-50 px-1 text-primary">(Rivera et al., 2025)</span></p><div className="rounded-r-lg border-l-4 border-rose-400 bg-rose-50 px-4 py-3"><div className="flex items-center gap-2 text-sm font-semibold text-rose-800"><X className="size-4" /> Unsupported claim · Claim 3</div><button onClick={() => setSelectedId(3)} className="mt-1 text-left text-sm leading-6 text-rose-900 underline decoration-dotted">LLMs improve patient outcomes in routine care.</button><p className="mt-1 text-xs text-rose-700">No source supports this statement. Reviewer action required.</p></div><p className="text-[15px] leading-7 text-slate-700">Evidence-grounded retrieval further reduces unsupported statements in clinical question answering, but multicenter audits continue to identify clinically significant omissions in generated summaries <span className="rounded bg-indigo-50 px-1 text-primary">(Patel & Novak, 2024; Lindqvist et al., 2025)</span>.</p><div className="rounded-lg border border-amber-200 bg-amber-50 p-4"><div className="flex items-center gap-2 text-sm font-semibold text-amber-900"><MessageSquare className="size-4" /> Reviewer comment</div><p className="mt-1 text-sm text-amber-800">Clarify whether the 12.5% error rate generalizes beyond the audited hospitals.</p><p className="mt-2 text-[11px] font-medium text-amber-700">Jordan Lee · Reviewer · 12 min ago</p></div></article><div className="flex items-center justify-between border-t bg-slate-50 px-6 py-3 text-xs text-muted-foreground"><span>1,284 words · 12 citations</span><span>{style} 7th edition</span></div></Card></div></main>
-      <aside className="hidden w-80 shrink-0 overflow-y-auto border-l bg-white p-4 xl:block"><div className="mb-4 flex items-center gap-2"><div className="flex size-8 items-center justify-center rounded-lg bg-indigo-100 text-primary"><ShieldCheck className="size-4" /></div><div><p className="text-sm font-semibold">Evidence inspector</p><p className="text-xs text-muted-foreground">Claim {selected.id} selected</p></div></div><Card className="border-slate-200 p-4 shadow-none"><div className="flex items-center justify-between"><p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Claim review</p><span className={cn("rounded-full px-2 py-1 text-[10px] font-semibold", styles[selected.status])}>{selected.status}</span></div><p className="mt-3 text-sm font-medium leading-5 text-slate-800">{selected.text}</p><div className="mt-4 grid grid-cols-2 gap-2"><Button size="sm" variant="outline" onClick={() => setStatus("Verified")}><Check className="size-3.5 text-emerald-600" /> Approve</Button><Button size="sm" variant="outline"><FileText className="size-3.5" /> Edit claim</Button><Button size="sm" variant="outline" onClick={() => setStatus("Needs Review")}><MessageSquare className="size-3.5" /> Request revision</Button><Button size="sm" variant="outline" onClick={() => setStatus("Rejected")}><ThumbsDown className="size-3.5" /> Reject</Button></div></Card><Card className="mt-3 border-slate-200 p-4 shadow-none"><p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Citation details</p><p className="mt-3 text-sm font-semibold">{selected.citation === "Missing citation" ? "No citation attached" : selected.citation}</p><p className="mt-2 text-xs leading-5 text-slate-600">Benchmarking large language models for diagnostic reasoning in primary care</p><dl className="mt-3 space-y-2 text-xs"><div className="flex justify-between"><dt className="text-muted-foreground">Authors</dt><dd>Rivera, Chen & Okafor</dd></div><div className="flex justify-between"><dt className="text-muted-foreground">Year</dt><dd>2025</dd></div><div className="flex justify-between"><dt className="text-muted-foreground">DOI</dt><dd className="text-primary">10.5555/litreview.101</dd></div></dl><button className="mt-3 flex items-center gap-1 text-xs font-semibold text-primary">View source <ExternalLink className="size-3" /></button></Card><Card className="mt-3 border-slate-200 p-4 shadow-none"><p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Evidence passage</p><p className="mt-3 border-l-2 border-emerald-400 pl-3 text-xs italic leading-5 text-slate-600">“Accuracy on common presentations exceeded 80% across all three model families, but fell below 40% for rare conditions.”</p><p className="mt-3 text-[11px] text-muted-foreground">Results · p. 6 · Associated claim {selected.id}</p><Badge className="mt-3 bg-emerald-100 text-emerald-700"><Check className="mr-1 size-3" /> Evidence verified</Badge></Card><div className="mt-5"><p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">Reviewer comment</p><div className="flex gap-2"><input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Add a comment..." className="min-w-0 flex-1 rounded-lg border px-3 py-2 text-xs outline-none focus:border-primary" /><Button size="icon" className="size-9" onClick={() => { setCommentSent(Boolean(comment)); setComment(""); }}><MessageSquare className="size-4" /></Button></div>{commentSent && <p className="mt-2 text-xs text-emerald-600">Comment added to claim {selected.id}.</p>}</div></aside>
-    </div><div className="flex shrink-0 flex-wrap items-center gap-3 border-t bg-white px-5 py-3"><div className="mr-auto flex items-center gap-2 text-xs text-muted-foreground"><UserRound className="size-4" /> Researcher: Amelia Carter <span className="text-slate-300">·</span> Reviewer: Jordan Lee</div><div className="flex items-center gap-1 rounded-lg border bg-slate-50 p-1">{["APA", "IEEE", "Harvard"].map((item) => <button key={item} onClick={() => setStyle(item)} className={cn("rounded-md px-2.5 py-1 text-xs", style === item ? "bg-white font-semibold text-primary shadow-sm" : "text-muted-foreground")}>{item}</button>)}</div><Button variant="outline" size="sm"><FileDown className="size-4" /> Preview DOCX</Button><Button size="sm" disabled={!canExport}><FileDown className="size-4" /> Export DOCX</Button></div>{!canExport && <div className="pointer-events-none fixed bottom-16 left-1/2 -translate-x-1/2 rounded-full bg-navy px-4 py-2 text-xs text-white shadow-lg">Resolve all claim reviews to enable final export</div>}
-  </div>;
+  const [searchParams] = useSearchParams();
+  const sessionId = searchParams.get("session") ?? "";
+  const [draft, setDraft] = useState<DraftInfo | null>(null);
+  const [approval, setApproval] = useState<ApprovalInfo | null>(null);
+  const [exports, setExports] = useState<ExportRecord[]>([]);
+  const [selectedClaim, setSelectedClaim] = useState<ClaimRow | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    if (!sessionId) return;
+    try {
+      const d = await getDraft(sessionId);
+      if (d.generation_status === "no_draft" || !d.draft_id) {
+        setDraft(null);
+        setApproval(null);
+        setExports([]);
+        return;
+      }
+      setDraft(d);
+      const ap = await getApproval(sessionId, d.draft_id).catch(() => null);
+      // approval chỉ hợp lệ khi hash khớp draft hiện hành (FR-APR-04b)
+      setApproval(ap && ap.status === "Active" ? ap : null);
+      if (ap && ap.status === "Active") {
+        setExports(await getExportHistory(sessionId, ap.approval_id).catch(() => []));
+      } else {
+        setExports([]);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Lỗi tải draft");
+    }
+  }, [sessionId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function handleApprove() {
+    if (!draft?.draft_id || !sessionId) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const ap = await approveDraft(sessionId, draft.draft_id);
+      setApproval(ap);
+      setDraft((prev) => (prev ? { ...prev, status: "Approved" } : prev));
+      setMessage(
+        `Đã phê duyệt — snapshot #${ap.approval_id} · hash ${ap.approved_content_hash.slice(0, 12)}… · corpus v${ap.approved_corpus_version}`,
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Approve thất bại");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleExport() {
+    if (!draft?.draft_id || !sessionId) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const result = await exportDocx(sessionId, draft.draft_id);
+      downloadDocx(result);
+      setExports(await getExportHistory(sessionId, result.approval_id));
+      setMessage(
+        `Đã xuất ${result.file_name} (export #${result.export_id}, file hash ${result.export_file_hash.slice(0, 12)}…)`,
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Export thất bại");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleGenerate() {
+    if (!sessionId) return;
+    setBusy(true);
+    setError("");
+    try {
+      const d = await generateDraft(sessionId);
+      setDraft(d);
+      setApproval(null);
+      toast.success(
+        d.generation_status === "completed"
+          ? `Draft ${d.draft_id} — ${d.unsupported_count} claim unsupported`
+          : `Generate thất bại: ${d.generation_error ?? d.generation_status}`,
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Generate thất bại");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  type ClaimRow = GeneratorClaim & { status: ClaimStatus; id: number };
+  const claims: ClaimRow[] =
+    (draft?.claims ?? []).map((c, i) => ({
+      ...c,
+      id: i + 1,
+      status: CLAIM_BADGE[c.support_status] ?? "Unsupported",
+    }));
+  const unsupported = claims.filter((c) => c.status === "Unsupported");
+  const resolved = claims.filter(
+    (c) => c.status === "Verified" || c.status === "Rejected",
+  ).length;
+  const canExport = approval !== null && !unsupported.length;
+
+  if (!sessionId) {
+    return (
+      <div className="flex h-full items-center justify-center bg-slate-50 p-6">
+        <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-muted-foreground">
+          Chọn một Research Session để review. Chưa có? Mở{" "}
+          <a href="/" className="underline">
+            Dashboard
+          </a>{" "}
+          trước.
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-full min-h-0 flex-col bg-slate-50">
+      {/* Header */}
+      <div className="flex shrink-0 flex-wrap items-center gap-3 border-b bg-white px-5 py-3">
+        <div className="min-w-[240px] flex-1">
+          <p className="text-xs text-muted-foreground">Review & Export</p>
+          <h2 className="text-base font-semibold">
+            {draft?.draft_id ? `Draft #${draft.draft_id}` : "Chưa có draft"}
+          </h2>
+        </div>
+        {draft && (
+          <Badge variant="secondary" className="bg-slate-100 text-slate-700">
+            {draft.status} · corpus v{draft.corpus_version}
+          </Badge>
+        )}
+        <span className="text-xs text-muted-foreground">
+          {resolved}/{claims.length} claims resolved
+        </span>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleGenerate}
+          disabled={busy}
+        >
+          <ShieldCheck className="size-4" /> Generate / Rebuild
+        </Button>
+      </div>
+
+      {message && (
+        <div className="border-b bg-emerald-50 px-5 py-2 text-xs text-emerald-700">
+          {message}
+        </div>
+      )}
+      {error && (
+        <div className="border-b bg-red-50 px-5 py-2 text-xs text-red-700">
+          {error}
+        </div>
+      )}
+      {unsupported.length > 0 && (
+        <div className="border-b bg-rose-50 px-5 py-2 text-xs text-rose-700">
+          ⚠ {unsupported.length} claim unsupported — Approve bị chặn (FR-APR-09).
+          Sửa/loại bỏ trong Research Chat trước.
+        </div>
+      )}
+
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        {/* Claims list */}
+        <aside className="hidden w-72 shrink-0 overflow-y-auto border-r bg-white p-4 lg:block">
+          <div className="mb-4 flex items-center justify-between">
+            <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              Claims · {claims.length}
+            </p>
+            <Badge className="bg-amber-100 text-amber-700">
+              {claims.length - resolved} open
+            </Badge>
+          </div>
+          {claims.length === 0 && (
+            <p className="text-xs text-muted-foreground">
+              Chưa có claim. Generate draft từ Research Chat trước.
+            </p>
+          )}
+          {claims.map((claim) => (
+            <button
+              key={claim.id}
+              onClick={() => setSelectedClaim(claim)}
+              className={`mb-2 w-full rounded-lg border p-3 text-left ${
+                selectedClaim?.id === claim.id
+                  ? "border-primary bg-indigo-50/70"
+                  : "border-slate-200 bg-white hover:border-indigo-200"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-slate-500">
+                  Claim {claim.id}
+                </span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                    STATUS_STYLES[claim.support_status]
+                  }`}
+                >
+                  {claim.support_status}
+                </span>
+              </div>
+              <p className="mt-1 line-clamp-2 text-xs leading-4 text-slate-700">
+                {claim.claim_text}
+              </p>
+            </button>
+          ))}
+        </aside>
+
+        {/* Draft content */}
+        <main className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6">
+          <div className="mx-auto max-w-3xl">
+            {!draft?.draft_id ? (
+              <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-muted-foreground">
+                Chưa có draft — cần Confirmed Corpus rồi Generate trong Research
+                Chat.
+              </div>
+            ) : (
+              <Card className="overflow-hidden border-slate-200 shadow-sm">
+                <div className="flex items-center justify-between border-b bg-slate-50 px-6 py-3">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Literature Review Synthesis · từ Approval Snapshot
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {approval
+                      ? `Snapshot #${approval.approval_id} · Active`
+                      : "Chưa phê duyệt"}
+                  </span>
+                </div>
+                <article className="space-y-4 p-7 sm:p-10">
+                  <div className="text-center">
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+                      Literature review
+                    </p>
+                  </div>
+                  {draft.content.split("\n").map((para, i) =>
+                    para.trim() ? (
+                      <p key={i} className="text-[15px] leading-7 text-slate-700">
+                        {para}
+                      </p>
+                    ) : null,
+                  )}
+                </article>
+                <div className="flex items-center justify-between border-t bg-slate-50 px-6 py-3 text-xs text-muted-foreground">
+                  <span>
+                    content hash {draft.content_hash.slice(0, 16)}… · corpus v
+                    {draft.corpus_version}
+                  </span>
+                  <span>APA 7</span>
+                </div>
+              </Card>
+            )}
+          </div>
+        </main>
+
+        {/* Evidence inspector + export */}
+        <aside className="hidden w-80 shrink-0 overflow-y-auto border-l bg-white p-4 xl:block">
+          <div className="mb-4 flex items-center gap-2">
+            <div className="flex size-8 items-center justify-center rounded-lg bg-indigo-100 text-primary">
+              <ShieldCheck className="size-4" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold">Claim inspector</p>
+              <p className="text-xs text-muted-foreground">
+                {selectedClaim ? `Claim ${selectedClaim.id}` : "Chọn claim"}
+              </p>
+            </div>
+          </div>
+
+          {selectedClaim && (
+            <Card className="border-slate-200 p-4 shadow-none">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  Claim review
+                </p>
+                <span
+                  className={`rounded-full px-2 py-1 text-[10px] font-semibold ${
+                    STATUS_STYLES[selectedClaim.support_status]
+                  }`}
+                >
+                  {selectedClaim.support_status}
+                </span>
+              </div>
+              <p className="mt-3 text-sm font-medium leading-5 text-slate-800">
+                {selectedClaim.claim_text}
+              </p>
+              {selectedClaim.evidence_snippets.length > 0 && (
+                <div className="mt-4">
+                  <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    Evidence passage
+                  </p>
+                  {selectedClaim.evidence_snippets.map((snippet, i) => (
+                    <p
+                      key={i}
+                      className="mt-2 border-l-2 border-emerald-400 pl-3 text-xs italic leading-5 text-slate-600"
+                    >
+                      “{snippet}”
+                    </p>
+                  ))}
+                </div>
+              )}
+              {selectedClaim.paper_ids.length > 0 && (
+                <dl className="mt-4 space-y-2 text-xs">
+                  <div className="flex justify-between">
+                    <dt className="text-muted-foreground">Nguồn</dt>
+                    <dd className="text-primary">
+                      {selectedClaim.paper_ids.join(", ")}
+                    </dd>
+                  </div>
+                </dl>
+              )}
+              {selectedClaim.support_status === "unsupported" && (
+                <div className="mt-3 rounded-lg border border-rose-300 bg-rose-50 p-3">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-rose-800">
+                    <X className="size-3.5" /> Unsupported claim
+                  </div>
+                  <p className="mt-1 text-[11px] text-rose-700">
+                    Không có source hỗ trợ. Approve bị chặn cho đến khi sửa hoặc
+                    loại bỏ.
+                  </p>
+                </div>
+              )}
+            </Card>
+          )}
+
+          {exports.length > 0 && (
+            <Card className="mt-3 border-slate-200 p-4 shadow-none">
+              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Lịch sử Export
+              </p>
+              <ul className="mt-2 space-y-2 text-xs">
+                {exports.map((ex) => (
+                  <li key={ex.export_id} className="rounded-lg border border-slate-200 p-2.5">
+                    <span className="font-medium">#{ex.export_id}</span> {ex.file_name}
+                    <span className="block text-[10px] text-zinc-400">
+                      hash {ex.export_file_hash.slice(0, 12)}… ·{" "}
+                      {new Date(ex.exported_at).toLocaleString("vi-VN")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+        </aside>
+      </div>
+
+      {/* Footer actions */}
+      <div className="flex shrink-0 flex-wrap items-center gap-3 border-t bg-white px-5 py-3">
+        <div className="mr-auto flex items-center gap-2 text-xs text-muted-foreground">
+          <FileText className="size-4" /> content hash {draft?.content_hash.slice(0, 16) ?? "—"}
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleApprove}
+          disabled={busy || !draft?.draft_id || unsupported.length > 0}
+          title={unsupported.length > 0 ? "Còn claim unsupported (FR-APR-09)" : "Tạo Approval Snapshot"}
+        >
+          <Check className="size-4" />
+          {approval && !unsupported.length ? `Approved ✓ #${approval.approval_id}` : "Approve"}
+        </Button>
+        <Button size="sm" onClick={handleExport} disabled={busy || !canExport}>
+          <FileDown className="size-4" /> Export DOCX
+        </Button>
+      </div>
+      {!canExport && (
+        <div className="pointer-events-none fixed bottom-16 left-1/2 -translate-x-1/2 rounded-full bg-navy px-4 py-2 text-xs text-white shadow-lg">
+          {unsupported.length > 0
+            ? "Resolve unsupported claims to enable export"
+            : "Approve the draft to enable final export"}
+        </div>
+      )}
+    </div>
+  );
 }

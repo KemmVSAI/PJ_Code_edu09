@@ -214,25 +214,27 @@ export function SmartScreening({
                   </div>
 
                   <div className="flex flex-col gap-4 lg:border-l lg:border-border lg:pl-5">
-                    <div>
-                      <div className="flex items-baseline justify-between">
-                        <span className="text-xs text-muted-foreground">
-                          Relevance score
-                        </span>
-                        <span className="text-lg font-semibold tabular-nums text-foreground">
-                          {paper.relevance}
-                        </span>
+                    {paper.relevance > 0 && (
+                      <div>
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-xs text-muted-foreground">
+                            Relevance score
+                          </span>
+                          <span className="text-lg font-semibold tabular-nums text-foreground">
+                            {paper.relevance}
+                          </span>
+                        </div>
+                        <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
+                          <div
+                            className={cn(
+                              "h-full rounded-full",
+                              scoreBarTone(paper.relevance),
+                            )}
+                            style={{ width: `${paper.relevance}%` }}
+                          />
+                        </div>
                       </div>
-                      <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
-                        <div
-                          className={cn(
-                            "h-full rounded-full",
-                            scoreBarTone(paper.relevance),
-                          )}
-                          style={{ width: `${paper.relevance}%` }}
-                        />
-                      </div>
-                    </div>
+                    )}
                     <div>
                       <p className="mb-2 text-xs text-muted-foreground">
                         Your decision
@@ -242,6 +244,12 @@ export function SmartScreening({
                         value={decision}
                         onChange={(next) => setDecision(paper.id, next)}
                       />
+                      {decision === undefined && paper.aiClassification && (
+                        <p className="mt-2 text-[11px] leading-4 text-muted-foreground">
+                          AI: {paper.aiClassification}
+                          {paper.aiRationale ? ` — ${paper.aiRationale}` : ""}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </li>

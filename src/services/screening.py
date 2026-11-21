@@ -13,6 +13,7 @@ Quy tắc bắt buộc (PRD):
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Literal
 
@@ -66,10 +67,20 @@ Trả về DUY NHẤT một JSON object (không markdown, không giải thích) 
   }}
 }}
 
-Quy tắc:
-- "Insufficient Evidence" khi abstract/metadata không đủ để kết luận — KHÔNG được dùng khi chỉ là "không liên quan".
-- "Not Relevant" chỉ khi dữ liệu đủ để khẳng định không liên quan.
-- snippet phải chép nguyên văn, không viết lại.
+Quy tắc — đọc theo thứ tự:
+1. "Insufficient Evidence" khi KHÔNG có abstract (chỉ metadata: title/authors/venue) VÀ
+   tiêu đề không tự khẳng định ngoài phạm vi câu hỏi. Không đọc được nội dung thì
+   không thể kết luận — kể cả khi bạn nghi là không liên quan. Đây là abstention.
+   Ví dụ: abstract rỗng + tiêu đề "Deep learning for protein folding" ngoài chủ đề →
+   vẫn chọn "Insufficient Evidence", vì việc xác định "không liên quan" cần nội dung.
+   Chỉ chọn "Not Relevant" khi abstract RỖNG và tiêu đề ĐÃ trực tiếp khẳng định
+   không liên quan đến chủ đề câu hỏi.
+2. "Partially Relevant" khi paper chỉ chạm MỘT PHẦN phạm vi câu hỏi: cùng lĩnh vực
+   nền (vd LLM, evaluation) nhưng không giải quyết trực tiếp trọng tâm câu hỏi
+   (vd benchmark/trust-calibration/đánh giá trust ≠ mitigation; survey một nhánh
+   nhỏ ≠ tổng thể). Chỉ "Relevant" khi paper TRỰC TIẾP giải quyết trọng tâm.
+3. "Not Relevant" chỉ khi dữ liệu đủ (có abstract) và khẳng định được không liên quan.
+- snippet phải chép nguyên văn, không viết lại; không có abstract → snippet rỗng.
 """
 
 
@@ -98,6 +109,10 @@ async def classify_paper(paper: PaperOut, research_question: str) -> dict:
 
     last_error = ""
     for attempt in range(2):  # FR-SCRN-09: retry tối đa 1 lần
+        if attempt > 0:
+            # Backoff trước retry — model free trả 429 theo phút; retry ngay lập
+            # tức hầu như chắc chắn 429 lần nữa.
+            await asyncio.sleep(20)
         try:
             resp = await llm.ainvoke(prompt)
             content = resp.content if hasattr(resp, "content") else str(resp)
@@ -120,7 +135,9 @@ async def classify_paper(paper: PaperOut, research_question: str) -> dict:
             logger.warning("screening %s: %s", paper.paper_id, last_error)
 
     # Sau retry vẫn lỗi → trạng thái thực thi, không gán nhãn nghiệp vụ (FR-SCRN-08)
-    status = "timeout" if "timeout" in last_error.lower() else "failed"
+    # "timed out" (OpenAI SDK) lẫn "timeout" (httpx) đều là timeout.
+    err_lower = last_error.lower()
+    status = "timeout" if ("timeout" in err_lower or "timed out" in err_lower) else "failed"
     return {"classification_status": status, "classification_error": last_error}
 
 
