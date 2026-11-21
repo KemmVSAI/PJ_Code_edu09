@@ -529,6 +529,9 @@ def apply_review_decision(
             (_now(), session_id),
         )
         _conn().commit()
+        # FR-APR-08: membership đổi → corpus_version mới → snapshot Active cũ
+        # stale ngay tại thời điểm này (không chờ admin endpoint).
+        invalidate_stale_approvals(session_id, get_session(session_id)["corpus_version"])
     return get_session(session_id)["corpus_version"]
 
 
@@ -785,6 +788,10 @@ def create_approval_snapshot(session_id: str, draft_id: int) -> dict | None:
         return None
     if draft["unsupported_count"] > 0:
         return {"error": "unsupported_claims", "unsupported_count": draft["unsupported_count"]}
+    # FR-APR-02: chỉ approve draft hợp lệ — draft generation failed (content rỗng)
+    # không có gì để phê duyệt; hash của chuỗi rỗng là vô nghĩa.
+    if not (draft["content"] or "").strip():
+        return {"error": "empty_draft"}
 
     conn = _conn()
     now = _now()

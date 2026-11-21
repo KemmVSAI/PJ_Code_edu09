@@ -124,7 +124,10 @@ def _papers_block(papers: list[PaperOut], summaries: dict[str, dict]) -> str:
 
 def _resolve_claim_citations(claims: list[GeneratedClaim], papers: list[PaperOut]) -> list[dict]:
     """Chuẩn hóa citation của claim về paper_id + chunk; claim không resolve được
-    nguồn → support_status = unsupported (FR-GEN-03/06)."""
+    nguồn → support_status = unsupported (FR-GEN-03/06).
+
+    Model free đôi khi bỏ citation_titles và chỉ nhúng [P1] vào claim_text —
+    fallback: trích mọi token [Pn] từ claim_text + citation_titles."""
     by_lower_title = {p.title.strip().lower(): p for p in papers}
     by_index: dict[str, PaperOut] = {}
     for i, p in enumerate(papers, start=1):
@@ -132,14 +135,21 @@ def _resolve_claim_citations(claims: list[GeneratedClaim], papers: list[PaperOut
     resolved = []
     for claim in claims:
         paper_ids: list[str] = []
-        for cite in claim.citation_titles:
-            paper = by_lower_title.get(cite.strip().lower())
-            if paper is None:
-                m = re.match(r"^p(\d+)$", cite.strip().lower())
-                if m:
-                    paper = by_index.get(f"p{m.group(1)}")
-            if paper is not None:
+        seen_ids: set[str] = set()
+
+        def _add_paper(paper: PaperOut | None) -> None:
+            if paper is not None and paper.paper_id not in seen_ids:
+                seen_ids.add(paper.paper_id)
                 paper_ids.append(paper.paper_id)
+
+        for cite in claim.citation_titles:
+            _add_paper(by_lower_title.get(cite.strip().lower()))
+            m = re.match(r"^p(\d+)$", cite.strip().lower())
+            if m:
+                _add_paper(by_index.get(f"p{m.group(1)}"))
+        # Fallback: trích [P1]-style citations nhúng trong claim_text
+        for m in re.finditer(r"\[p(\d+)\]", claim.claim_text.lower()):
+            _add_paper(by_index.get(f"p{m.group(1)}"))
         has_evidence = bool(claim.evidence_snippets) or bool(paper_ids)
         support = (
             "supported"
