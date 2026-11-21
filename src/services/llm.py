@@ -63,10 +63,17 @@ def get_llm(task_type: TaskType = "generate") -> ChatOpenAI:
             f"Thiếu API key cho LLM_PROVIDER={settings.llm_provider}. Cấu hình key trong .env trước khi gọi LLM."
         )
 
-    # max_tokens theo task: classify/judge trả JSON ngắn → 300 đủ; generate theo config.
-    # OpenRouter free-tier tính cả max_tokens vào credit check — yêu cầu quá lớn
-    # bị 402 dù đầu ra thực tế ngắn.
-    task_max_tokens = 300 if task_type in ("classify", "judge") else settings.llm_max_tokens
+    # max_tokens theo task. Model free reasoning (flint, nemotron) đốt phần lớn
+    # token cho trường `reasoning` TRƯỚC khi xuất content — max_tokens quá nhỏ
+    # → finish_reason=length với content rỗng (lỗi 21/11/2025: screening/
+    # summary failed 100% chỉ vì max_tokens 600/2000 < reasoning budget).
+    # Mức an toàn cho model reasoning: classify/judge 3000, generate 12000.
+    # Cấu hình được qua .env (OPENAI_MAX_TOKENS_CLASSIFY / OPENAI_MAX_TOKENS_GENERATE)
+    # — model non-reasoning (particle, gemma) chỉ cần ~600/2000, tiết kiệm quota.
+    if task_type in ("classify", "judge"):
+        task_max_tokens = settings.llm_max_tokens_classify
+    else:
+        task_max_tokens = settings.llm_max_tokens_generate
 
     return ChatOpenAI(
         model=model_name,
@@ -74,6 +81,11 @@ def get_llm(task_type: TaskType = "generate") -> ChatOpenAI:
         base_url=base_url,
         temperature=temperature,
         max_tokens=task_max_tokens,
+        # OpenRouter fallback chain: khi model chính bị upstream rate-limit
+        # ("temporarily rate-limited upstream"), OpenRouter tự thử model kế
+        # tiếp trong danh sách — hết cảnh 429 dăm ba paper trong batch eval.
+        # Chỉ có tác dụng qua OpenRouter (provider OpenAI bỏ qua trường này).
+        extra_body={"models": settings.llm_fallback_models},
     )
 
 

@@ -115,7 +115,13 @@ async def search_papers(request: SearchRequest):
     if session_store.get_session(request.session_id) is None:
         raise HTTPException(status_code=404, detail="Session không tồn tại")
     try:
-        papers, total = await openalex_service.search(request.query, request.max_results)
+        papers, total = await openalex_service.search(
+            request.query,
+            request.max_results,
+            year_from=request.year_from,
+            year_to=request.year_to,
+            author=request.author,
+        )
     except openalex_service.OpenAlexError as exc:
         logger.warning("OpenAlex failed for session %s: %s", request.session_id, exc)
         return SearchResponse(
@@ -215,24 +221,42 @@ async def screen_papers(request: ScreenRequest):
         ][:10]  # batch 10 (PRD mục 10.3)
 
     results: list[ScreeningItemOut] = []
-    # Giữ kết quả đã có của các paper không được screen lần này
-    for pid, p in working_set.items():
-        if p not in targets and pid in existing:
-            results.append(ScreeningItemOut(title=p.title, **existing[pid]))
+    if request.paper_ids:
+        # Yêu cầu cụ thể: CHỈ trả kết quả của đúng các paper được yêu cầu —
+        # trộn thêm cached results của paper khác khiến caller map sai
+        # (eval/FE đều đọc theo thứ tự).
+        for paper in targets:
+            outcome = await screening_service.classify_paper(paper, session["research_question"])
+            session_store.save_screening_result(
+                request.session_id,
+                paper.paper_id,
+                classification_status=outcome["classification_status"],
+                classification_error=outcome.get("classification_error", ""),
+                ai_classification=outcome.get("ai_classification"),
+                reason=outcome.get("reason", ""),
+                evidence=outcome.get("evidence"),
+            )
+            stored = session_store.get_screening(request.session_id, paper.paper_id)
+            results.append(ScreeningItemOut(title=paper.title, **stored))
+    else:
+        # Screen toàn bộ (batch): trả cả kết quả đã có của paper không screen lần này
+        for pid, p in working_set.items():
+            if p not in targets and pid in existing:
+                results.append(ScreeningItemOut(title=p.title, **existing[pid]))
 
-    for paper in targets:
-        outcome = await screening_service.classify_paper(paper, session["research_question"])
-        session_store.save_screening_result(
-            request.session_id,
-            paper.paper_id,
-            classification_status=outcome["classification_status"],
-            classification_error=outcome.get("classification_error", ""),
-            ai_classification=outcome.get("ai_classification"),
-            reason=outcome.get("reason", ""),
-            evidence=outcome.get("evidence"),
-        )
-        stored = session_store.get_screening(request.session_id, paper.paper_id)
-        results.append(ScreeningItemOut(title=paper.title, **stored))
+        for paper in targets:
+            outcome = await screening_service.classify_paper(paper, session["research_question"])
+            session_store.save_screening_result(
+                request.session_id,
+                paper.paper_id,
+                classification_status=outcome["classification_status"],
+                classification_error=outcome.get("classification_error", ""),
+                ai_classification=outcome.get("ai_classification"),
+                reason=outcome.get("reason", ""),
+                evidence=outcome.get("evidence"),
+            )
+            stored = session_store.get_screening(request.session_id, paper.paper_id)
+            results.append(ScreeningItemOut(title=paper.title, **stored))
 
     summary = screening_service.summarize_batch([r.model_dump() for r in results])
     return ScreenResponse(session_id=request.session_id, results=results, summary=summary)
@@ -428,6 +452,7 @@ async def get_rag_history(session_id: str):
 # ---------------------------------------------------------------------------
 
 from src.models.schemas import (  # noqa: E402
+    DraftContentRequest,
     DraftStatusRequest,
     GenerateRequest,
     GenerateResponse,
@@ -494,6 +519,18 @@ async def update_draft_status(session_id: str, request: DraftStatusRequest):
         raise HTTPException(status_code=404, detail="Draft không tồn tại")
     return draft
 
+
+@router.patch("/sessions/{session_id}/draft/content")
+async def update_draft_content(session_id: str, request: DraftContentRequest):
+    """Sửa nội dung draft (FR-APR-03/07): hash tính lại theo content mới,
+    status về Pending Review; Approval Active cũ sẽ lệch hash → bị chặn export."""
+    if session_store.get_session(session_id) is None:
+        raise HTTPException(status_code=404, detail="Session không tồn tại")
+    updated = session_store.update_draft_content(session_id, request.draft_id, request.content)
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Draft không tồn tại")
+    return updated
+
 # ---------------------------------------------------------------------------
 # Approval & Export (W5 — PRD v1.1 mục 11.2): snapshot bất biến + DOCX.
 # ---------------------------------------------------------------------------
@@ -524,6 +561,14 @@ async def approve_draft(request: ApproveRequest):
             detail=(
                 f"Không thể duyệt: draft còn {result['unsupported_count']} claim "
                 "unsupported — phải chỉnh sửa/loại bỏ trước (FR-APR-09)"
+            ),
+        )
+    if result.get("error") == "empty_draft":
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "Không thể duyệt: draft rỗng (generation failed) — hãy Generate "
+                "lại khi corpus đã sẵn sàng (FR-APR-02)"
             ),
         )
     assert result is not None and "approval_id" in result

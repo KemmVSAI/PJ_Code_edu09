@@ -34,9 +34,22 @@ class Settings(BaseSettings):
     llm_temperature: float = Field(default=0.7, ge=0.0, le=2.0)
     # max_tokens cho mỗi lần gọi LLM — OpenRouter free-tier credit giới hạn
     # tổng tokens khả dụng; yêu cầu 16384 mặc định của ChatOpenAI sẽ bị từ chối
-    # (402 "requires more credits, or fewer max_tokens"). 2048 đủ cho classify
-    # (JSON 1 object) và generation MVP; đổi bằng OPENAI_MAX_TOKENS.
-    llm_max_tokens: int = Field(default=4096, ge=64, le=32768)
+    # (402 "requires more credits, or fewer max_tokens").
+    # Tách theo task: model REASONING (flint/nemotron) đốt token vào trường
+    # `reasoning` trước khi xuất content — max_tokens nhỏ → content rỗng
+    # (finish_reason=length). Model non-reasoning (particle/gemma) chỉ cần mức thấp.
+    llm_max_tokens: int = Field(default=4096, ge=64, le=32768)  # legacy alias
+    llm_max_tokens_classify: int = Field(default=3000, ge=256, le=32768)
+    llm_max_tokens_generate: int = Field(default=12000, ge=1024, le=32768)
+    # OpenRouter fallback chain — model dự phòng khi model chính bị upstream
+    # rate-limit. JSON list trong .env: LLM_FALLBACK_MODELS='["a:free","b:free"]'
+    llm_fallback_models: list[str] = Field(
+        default_factory=lambda: [
+            "google/gemma-4-31b-it:free",
+            "inclusionai/ling-3.2-flash:free",
+            "baidu/ernie-5.5-flash-preview:free",
+        ]
+    )
 
     # Agent loop — escape hatch chống loop vô hạn (bài học team 011:
     # luôn phải có một đường tới END dù LLM cứ đòi gọi tool mãi)
