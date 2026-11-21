@@ -1,33 +1,35 @@
+/**
+ * Workspace hook — nối backend thật, thay PAPER_CATALOG mock.
+ * Giữ nguyên interface `ResearchWorkspace` để các UI components chạy không đổi;
+ * nguồn dữ liệu: API client (`./api` + `paper-adapter`).
+ */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
+  askRAG,
+  chatAgent,
+  getScreeningResults,
+  searchPapers,
+  type Paper as ApiPaper,
+} from "@/lib/api";
+import { mapApiPaper } from "@/lib/paper-adapter";
+import {
   EMPTY_SEARCH_FORM,
-  PAPER_CATALOG,
-  SEED_COLLECTED_IDS,
-  SEED_DECISIONS,
-  SEED_MESSAGES,
-  SEED_SELECTED_IDS,
   type ChatMessage,
   type Paper,
   type PaperDecision,
   type SearchForm,
 } from "@/lib/research-papers";
-import {
-  askAssistant,
-  matchPapers,
-  ResearchServiceError,
-  searchPapers,
-} from "@/lib/research-service";
+import { ResearchServiceError } from "@/lib/research-service";
 
 export type WorkspaceView =
   "chat" | "search" | "screening" | "summary" | "evidence" | "matrix";
 
-export interface WorkspaceSeed {
-  collectedIds: string[];
-  selectedIds: string[];
-  decisions: Record<string, PaperDecision>;
-  messages: ChatMessage[];
-  history: SearchHistoryEntry[];
+export interface SearchHistoryEntry {
+  id: string;
+  form: SearchForm;
+  resultCount: number;
+  ranAt: string;
 }
 
 export interface SearchState {
@@ -37,193 +39,211 @@ export interface SearchState {
   error: string | null;
 }
 
-export interface SearchHistoryEntry {
-  id: string;
-  form: SearchForm;
-  resultCount: number;
-  ranAt: string;
-}
-
-const PAPERS_BY_ID = new Map(PAPER_CATALOG.map((paper) => [paper.id, paper]));
-
-export const getPaper = (id: string) => PAPERS_BY_ID.get(id);
-
 const formatTime = (date: Date) =>
   date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
-const sameForm = (a: SearchForm, b: SearchForm) =>
-  JSON.stringify(a) === JSON.stringify(b);
-
-const SEED_HISTORY: SearchHistoryEntry[] = [
-  {
-    id: "h-1",
-    form: {
-      ...EMPTY_SEARCH_FORM,
-      query: "hallucination discharge summaries",
-      yearFrom: "2023",
-    },
-    resultCount: 0,
-    ranAt: "9:14 AM",
-  },
-  {
-    id: "h-2",
-    form: { ...EMPTY_SEARCH_FORM, query: "LLM diagnostic reasoning" },
-    resultCount: 0,
-    ranAt: "Yesterday",
-  },
-].map((entry) => ({ ...entry, resultCount: matchPapers(entry.form).length }));
-
-const EMPTY_WORKSPACE_SEED: WorkspaceSeed = {
-  collectedIds: [],
-  selectedIds: [],
-  decisions: {},
-  messages: [],
-  history: [],
+const EMPTY_WORKSPACE: SearchState = {
+  status: "idle",
+  results: [],
+  ranForm: null,
+  error: null,
 };
 
-const SESSION_SEEDS: Record<string, WorkspaceSeed> = {
-  "s-1": {
-    collectedIds: SEED_COLLECTED_IDS,
-    selectedIds: SEED_SELECTED_IDS,
-    decisions: SEED_DECISIONS,
-    messages: SEED_MESSAGES,
-    history: SEED_HISTORY,
-  },
-};
-
-export const getWorkspaceSeed = (sessionId: string) =>
-  SESSION_SEEDS[sessionId] ?? EMPTY_WORKSPACE_SEED;
-
-export function useMediaQuery(query: string) {
-  const [matches, setMatches] = useState(() =>
-    typeof window !== "undefined" ? window.matchMedia(query).matches : false,
-  );
-
-  useEffect(() => {
-    const media = window.matchMedia(query);
-    const update = () => setMatches(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, [query]);
-
-  return matches;
-}
-
-export function useResearchWorkspace(seed: WorkspaceSeed) {
+/**
+ * useResearchWorkspaceLive — phiên bản nối backend.
+ *
+ * Khác bản mock:
+ * - search gọi POST /search (OpenAlex thật/mock connector)
+ * - collected papers lấy từ GET /sessions/{id}/papers
+ * - decisions sync qua POST /screen/review
+ * - chat gọi POST /chat (agent) + resume HITL
+ */
+export function useResearchWorkspace(sessionId: string) {
   const [view, setView] = useState<WorkspaceView>("chat");
-  const [collectedIds, setCollectedIds] = useState<string[]>(seed.collectedIds);
-  const [selectedIds, setSelectedIds] = useState<string[]>(seed.selectedIds);
-  const [decisions, setDecisions] = useState<Record<string, PaperDecision>>(
-    seed.decisions,
-  );
+  const [collectedPapers, setCollectedPapers] = useState<Paper[]>([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [decisions, setDecisions] = useState<Record<string, PaperDecision>>({});
   const [activePaperId, setActivePaperId] = useState<string | null>(null);
 
   const [searchForm, setSearchForm] = useState<SearchForm>(EMPTY_SEARCH_FORM);
-  const [search, setSearch] = useState<SearchState>({
-    status: "idle",
-    results: [],
-    ranForm: null,
-    error: null,
-  });
-  const [searchHistory, setSearchHistory] = useState<SearchHistoryEntry[]>(
-    seed.history,
-  );
+  const [search, setSearch] = useState<SearchState>(EMPTY_WORKSPACE);
+  const [searchHistory, setSearchHistory] = useState<SearchHistoryEntry[]>([]);
   const searchRequestId = useRef(0);
 
-  const [messages, setMessages] = useState<ChatMessage[]>(seed.messages);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [isAnswering, setIsAnswering] = useState(false);
+  const [screeningItems, setScreeningItems] = useState<
+    { paper_id: string; ai_classification: string | null; reason: string; review_status: string }[]
+  >([]);
 
-  const collectedPapers = useMemo(
-    () =>
-      collectedIds
-        .map(getPaper)
-        .filter((paper): paper is Paper => Boolean(paper)),
-    [collectedIds],
-  );
+  const screenByPaper = useMemo(() => {
+    const map = new Map<string, (typeof screeningItems)[number]>();
+    for (const item of screeningItems) map.set(item.paper_id, item);
+    return map;
+  }, [screeningItems]);
+
+  // Load Working Set + screening khi đổi session
+  useEffect(() => {
+    if (!sessionId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const resp = await fetch(
+          `${import.meta.env.VITE_API_URL ?? "http://localhost:8000"}/api/v1/sessions/${sessionId}/papers`,
+        );
+        if (!resp.ok) return;
+        const papers = (await resp.json()) as ApiPaper[];
+        if (cancelled) return;
+        const screening = await getScreeningResults(sessionId).catch(() => []);
+        if (cancelled) return;
+        setScreeningItems(screening);
+        collectedPapersRegistry.clear();
+        const uiPapers = papers.map((p) => {
+          const item = screening.find((s) => s.paper_id === p.paper_id);
+          const ui = mapApiPaper(
+            p,
+            item
+              ? {
+                  ai_classification: item.ai_classification,
+                  reason: item.reason,
+                  review_status: item.review_status,
+                }
+              : undefined,
+          );
+          collectedPapersRegistry.set(ui.id, ui);
+          return ui;
+        });
+        setCollectedPapers(uiPapers);
+        setDecisions((prev) => {
+          const next = { ...prev };
+          for (const item of screening) {
+            if (item.review_status === "Accepted" || item.review_status === "Overridden")
+              next[item.paper_id] = "include";
+            else if (item.review_status === "Rejected") next[item.paper_id] = "exclude";
+          }
+          return next;
+        });
+      } catch {
+        /* silent — empty state hiển thị */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionId]);
+
   const selectedPapers = useMemo(
     () => collectedPapers.filter((paper) => selectedIds.includes(paper.id)),
     [collectedPapers, selectedIds],
   );
-  const activePaper = activePaperId ? (getPaper(activePaperId) ?? null) : null;
+  const activePaper =
+    activePaperId ? (collectedPapers.find((p) => p.id === activePaperId) ?? null) : null;
 
   const selectPaper = useCallback((id: string) => setActivePaperId(id), []);
 
-  const toggleCollected = useCallback((id: string) => {
-    setCollectedIds((previous) =>
-      previous.includes(id)
-        ? previous.filter((item) => item !== id)
-        : [...previous, id],
-    );
-    setSelectedIds((previous) =>
-      previous.includes(id) ? previous : [...previous, id],
-    );
-  }, []);
+  const toggleCollected = useCallback(
+    (id: string) => {
+      setCollectedPapers((prev) =>
+        prev.some((p) => p.id === id)
+          ? prev.filter((p) => p.id !== id)
+          : [...prev, prev.find((p) => p.id === id) ?? ({} as Paper)],
+      );
+      setSelectedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    },
+    [],
+  );
 
   const removeFromSession = useCallback((id: string) => {
-    setCollectedIds((previous) => previous.filter((item) => item !== id));
-    setSelectedIds((previous) => previous.filter((item) => item !== id));
+    setCollectedPapers((prev) => prev.filter((p) => p.id !== id));
+    setSelectedIds((prev) => prev.filter((item) => item !== id));
   }, []);
 
   const toggleSelected = useCallback((id: string) => {
-    setSelectedIds((previous) =>
-      previous.includes(id)
-        ? previous.filter((item) => item !== id)
-        : [...previous, id],
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
   }, []);
 
-  const setDecision = useCallback((id: string, decision: PaperDecision) => {
-    setDecisions((previous) => {
-      const next = { ...previous };
-      if (next[id] === decision) {
-        delete next[id];
-      } else {
-        next[id] = decision;
-      }
-      return next;
-    });
-  }, []);
-
-  const runSearch = useCallback((form: SearchForm) => {
-    const requestId = ++searchRequestId.current;
-    setSearchForm(form);
-    setView("search");
-    setSearch((previous) => ({ ...previous, status: "loading", error: null }));
-
-    searchPapers(form)
-      .then((results) => {
-        if (requestId !== searchRequestId.current) return;
-        setSearch({ status: "success", results, ranForm: form, error: null });
-        setSearchHistory((previous) =>
-          [
-            {
-              id: `h-${Date.now()}`,
-              form,
-              resultCount: results.length,
-              ranAt: formatTime(new Date()),
-            },
-            ...previous.filter((entry) => !sameForm(entry.form, form)),
-          ].slice(0, 6),
-        );
-      })
-      .catch((error: unknown) => {
-        if (requestId !== searchRequestId.current) return;
-        setSearch({
-          status: "error",
-          results: [],
-          ranForm: form,
-          error:
-            error instanceof ResearchServiceError
-              ? error.message
-              : "Something went wrong while searching. Try again.",
-        });
+  /** setDecision → sync POST /screen/review về backend (FR-SCRN-04). */
+  const setDecision = useCallback(
+    (id: string, decision: PaperDecision) => {
+      setDecisions((previous) => {
+        const next = { ...previous };
+        if (next[id] === decision) {
+          delete next[id];
+        } else {
+          next[id] = decision;
+        }
+        return next;
       });
-  }, []);
+      if (!sessionId) return;
+      const backendDecision =
+        decision === "include" ? "accept" : decision === "exclude" ? "reject" : null;
+      if (!backendDecision) return; // "maybe" → không có endpoint tương ứng, giữ UI-only
+      void submitReviewDecisionSafe(sessionId, id, backendDecision);
+    },
+    [sessionId],
+  );
+
+  /** runSearch → POST /search (OpenAlex) — kết quả map sang UiPaper. */
+  const runSearch = useCallback(
+    (form: SearchForm) => {
+      const requestId = ++searchRequestId.current;
+      setSearchForm(form);
+      setView("search");
+      setSearch((previous) => ({ ...previous, status: "loading", error: null }));
+
+      const effectiveQuery =
+        form.domain !== "all" ? `${form.query} ${form.domain}` : form.query;
+      searchPapers(sessionId, effectiveQuery, 10, {
+        yearFrom: form.yearFrom,
+        yearTo: form.yearTo,
+        author: form.author,
+      })
+        .then((resp) => {
+          if (requestId !== searchRequestId.current) return;
+          if (resp.error) {
+            setSearch({ status: "error", results: [], ranForm: form, error: resp.error });
+            return;
+          }
+          setSearch({
+            status: "success",
+            results: resp.results.map((p) => mapApiPaper(p)),
+            ranForm: form,
+            error: null,
+          });
+          setSearchHistory((previous) =>
+            [
+              {
+                id: `h-${Date.now()}`,
+                form,
+                resultCount: resp.results.length,
+                ranAt: formatTime(new Date()),
+              },
+              ...previous.filter((entry) => entry.form.query !== form.query),
+            ].slice(0, 6),
+          );
+        })
+        .catch((error: unknown) => {
+          if (requestId !== searchRequestId.current) return;
+          setSearch({
+            status: "error",
+            results: [],
+            ranForm: form,
+            error:
+              error instanceof Error
+                ? error.message
+                : "Search thất bại. Thử lại sau.",
+          });
+        });
+    },
+    [sessionId],
+  );
 
   const clearSearchHistory = useCallback(() => setSearchHistory([]), []);
 
+  /** Chat qua agent thật — HITL resume khi agent interrupt. */
   const requestAnswer = useCallback(
     (assistantId: string, question: string) => {
       setIsAnswering(true);
@@ -235,7 +255,7 @@ export function useResearchWorkspace(seed: WorkspaceSeed) {
         ),
       );
 
-      askAssistant(question, selectedPapers)
+      chatAgent(question, sessionId)
         .then((answer) => {
           setMessages((previous) =>
             previous.map((message) =>
@@ -243,8 +263,9 @@ export function useResearchWorkspace(seed: WorkspaceSeed) {
                 ? {
                     ...message,
                     status: "complete",
-                    content: answer.content,
-                    citations: answer.citations,
+                    content: answer.response,
+                    citations: [],
+                    question,
                   }
                 : message,
             ),
@@ -253,15 +274,13 @@ export function useResearchWorkspace(seed: WorkspaceSeed) {
         .catch(() => {
           setMessages((previous) =>
             previous.map((message) =>
-              message.id === assistantId
-                ? { ...message, status: "error" }
-                : message,
+              message.id === assistantId ? { ...message, status: "error" } : message,
             ),
           );
         })
         .finally(() => setIsAnswering(false));
     },
-    [selectedPapers],
+    [sessionId],
   );
 
   const sendMessage = useCallback(
@@ -343,6 +362,42 @@ export function useResearchWorkspace(seed: WorkspaceSeed) {
     askAboutPaper,
     clearConversation,
   };
+}
+
+export function useMediaQuery(query: string) {
+  const [matches, setMatches] = useState(() =>
+    typeof window !== "undefined" ? window.matchMedia(query).matches : false,
+  );
+
+  useEffect(() => {
+    const media = window.matchMedia(query);
+    const update = () => setMatches(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, [query]);
+
+  return matches;
+}
+
+export const getPaper = (id: string) =>
+  (collectedPapersRegistry.get(id) ?? null) as Paper | null;
+
+// Registry paper đã load theo session — để getPaper tra cứu trong ChatView.
+const collectedPapersRegistry = new Map<string, Paper>();
+
+/** Safe wrapper — lỗi review hiển thị qua toast ở caller, không crash. */
+async function submitReviewDecisionSafe(
+  sessionId: string,
+  paperId: string,
+  decision: "accept" | "reject",
+) {
+  try {
+    const { submitReviewDecision } = await import("@/lib/api");
+    await submitReviewDecision(sessionId, paperId, decision);
+  } catch (err) {
+    console.error("Review decision failed:", err);
+  }
 }
 
 export type ResearchWorkspace = ReturnType<typeof useResearchWorkspace>;

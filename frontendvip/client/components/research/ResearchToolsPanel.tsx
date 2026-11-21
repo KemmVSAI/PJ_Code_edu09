@@ -24,6 +24,7 @@ interface ResearchToolsPanelProps {
   workspace: ResearchWorkspace;
   onSelectPaper: (id: string) => void;
   onNavigate?: () => void;
+  sessionId?: string;
 }
 
 const TOOLS: { view: WorkspaceView; label: string; icon: typeof Search }[] = [
@@ -45,6 +46,7 @@ export function ResearchToolsPanel({
   workspace,
   onSelectPaper,
   onNavigate,
+  sessionId = "",
 }: ResearchToolsPanelProps) {
   const {
     view,
@@ -122,7 +124,7 @@ export function ResearchToolsPanel({
             );
           })}
           <Link
-            to="/review-export"
+            to={`/review-export?session=${sessionId}`}
             onClick={onNavigate}
             className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-accent"
           >

@@ -37,6 +37,7 @@ export function PaperSummaries({
   const paper = review.summaryPaper;
   if (!paper) return null;
 
+  const hasSummary = Boolean(review.summaries[paper.id]);
   const approvedCount = (paperId: string) =>
     SUMMARY_FIELDS.filter(
       (field) => review.getFieldView(paperId, field).isApproved,
@@ -51,6 +52,7 @@ export function PaperSummaries({
         <ul className="flex gap-2 overflow-x-auto p-3 lg:flex-col lg:overflow-y-auto lg:overflow-x-visible">
           {papers.map((item) => {
             const isActive = item.id === paper.id;
+            const itemHasSummary = Boolean(review.summaries[item.id]);
             return (
               <li key={item.id} className="w-64 shrink-0 lg:w-auto">
                 <button
@@ -68,8 +70,7 @@ export function PaperSummaries({
                     {item.title}
                   </span>
                   <span className="mt-1 text-xs tabular-nums text-muted-foreground">
-                    {item.year} · {approvedCount(item.id)} of{" "}
-                    {SUMMARY_FIELDS.length} approved
+                    {item.year} · {itemHasSummary ? `${approvedCount(item.id)} of ${SUMMARY_FIELDS.length} approved` : "No summary yet"}
                   </span>
                 </button>
               </li>
@@ -97,6 +98,25 @@ export function PaperSummaries({
               {SUMMARY_FIELDS.map((field) => (
                 <Skeleton key={field} className="h-36 rounded-xl" />
               ))}
+            </div>
+          ) : !hasSummary ? (
+            <div className="rounded-xl border border-dashed border-border p-8 text-center">
+              <h3 className="text-base font-semibold text-foreground">
+                No summary yet
+              </h3>
+              <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+                Generate a structured summary (5 fields + provenance) from the
+                paper's abstract. Only abstract content is used — nothing is
+                invented.
+              </p>
+              <Button
+                size="sm"
+                className="mt-4"
+                disabled={(review.isGeneratingSummary ?? null) === paper.id}
+                onClick={() => void review.generateSummary(paper.id)}
+              >
+                Generate summary
+              </Button>
             </div>
           ) : (
             <div className="grid gap-4 md:grid-cols-2">

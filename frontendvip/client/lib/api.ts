@@ -1,0 +1,445 @@
+/**
+ * API client — điểm DUY NHẤT gọi backend FastAPI (mặc định http://localhost:8000).
+ *
+ * Thay thế mock data (research-data.ts / research-service.ts) bằng API thật
+ * khớp src/api/routes.py:
+ * - POST   /api/v1/sessions            — tạo Research Session (FR-SES-01)
+ * - GET    /api/v1/sessions            — danh sách (Dashboard)
+ * - GET    /api/v1/sessions/{id}       — chi tiết session (progress counts)
+ * - POST   /api/v1/search              — Search OpenAlex (FR-SRCH-*)
+ * - POST   /api/v1/sessions/papers     — thêm vào Working Set (FR-SRCH-03/04)
+ * - GET    /api/v1/sessions/{id}/papers— Working Set
+ * - POST   /api/v1/screen              — Smart Screening (FR-SCRN-*)
+ * - GET    /api/v1/sessions/{id}/screening
+ * - POST   /api/v1/screen/review       — Accept/Reject/Override (FR-SCRN-04)
+ * - GET    /api/v1/sessions/{id}/corpus— Confirmed Corpus
+ * - POST   /api/v1/summary             — Summary 5 trường (FR-SUMM-*)
+ * - GET    /api/v1/sessions/{id}/summaries
+ * - PATCH  /api/v1/sessions/{id}/papers/{pid}/summary — sửa trường
+ * - POST   /api/v1/rag                 — Evidence-based RAG (FR-RAG-*)
+ * - POST   /api/v1/generate            — Matrix + Draft (FR-GEN-*)
+ * - POST   /api/v1/draft/approve       — Approval Snapshot (FR-APR-02)
+ * - POST   /api/v1/export              — DOCX từ snapshot (FR-APR-05)
+ */
+
+export const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+
+async function handle<T>(resp: Response): Promise<T> {
+  if (!resp.ok) {
+    const body = (await resp.json().catch(() => ({}))) as { detail?: string };
+    throw new Error(body.detail ?? `Lỗi ${resp.status} từ API`);
+  }
+  return (await resp.json()) as T;
+}
+
+// ── Session ──
+
+export interface SessionInfo {
+  session_id: string;
+  research_question: string;
+  corpus_version: number;
+  created_at: string;
+  updated_at?: string | null;
+  papers_count?: number;
+  corpus_count?: number;
+  draft_status?: string | null;
+}
+
+export async function createSession(researchQuestion: string): Promise<SessionInfo> {
+  const resp = await fetch(`${API_BASE}/api/v1/sessions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message: researchQuestion }),
+  });
+  return handle<SessionInfo>(resp);
+}
+
+export async function listSessions(limit = 20): Promise<SessionInfo[]> {
+  return handle<SessionInfo[]>(await fetch(`${API_BASE}/api/v1/sessions?limit=${limit}`));
+}
+
+export async function getSession(sessionId: string): Promise<SessionInfo> {
+  return handle<SessionInfo>(await fetch(`${API_BASE}/api/v1/sessions/${sessionId}`));
+}
+
+// ── Search + Working Set ──
+
+export interface Paper {
+  paper_id: string;
+  session_id: string;
+  title: string;
+  authors: string[];
+  year: number | null;
+  venue: string;
+  doi: string;
+  abstract: string;
+  source_type: "metadata_only" | "abstract";
+  openalex_url: string;
+}
+
+export interface SearchResponse {
+  session_id: string;
+  query: string;
+  results: Paper[];
+  total_results: number;
+  truncated: boolean;
+  error: string;
+}
+
+export async function searchPapers(
+  sessionId: string,
+  query: string,
+  maxResults = 10,
+  filters?: { yearFrom?: string; yearTo?: string; author?: string },
+): Promise<SearchResponse> {
+  return handle<SearchResponse>(
+    await fetch(`${API_BASE}/api/v1/search`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        session_id: sessionId,
+        query,
+        max_results: maxResults,
+        ...(filters?.yearFrom && filters.yearFrom !== "all"
+          ? { year_from: Number(filters.yearFrom) }
+          : {}),
+        ...(filters?.yearTo && filters.yearTo !== "all" ? { year_to: Number(filters.yearTo) } : {}),
+        ...(filters?.author?.trim() ? { author: filters.author.trim() } : {}),
+      }),
+    }),
+  );
+}
+
+export interface AddPapersResponse {
+  session_id: string;
+  added: Paper[];
+  skipped_duplicates: string[];
+  working_set: Paper[];
+}
+
+export async function addPapers(sessionId: string, paperIds: string[]): Promise<AddPapersResponse> {
+  return handle<AddPapersResponse>(
+    await fetch(`${API_BASE}/api/v1/sessions/papers`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: sessionId, paper_ids: paperIds }),
+    }),
+  );
+}
+
+export async function getWorkingSet(sessionId: string): Promise<Paper[]> {
+  return handle<Paper[]>(await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/papers`));
+}
+
+// ── Screening ──
+
+export type ScreeningLabel = "Relevant" | "Partially Relevant" | "Not Relevant" | "Insufficient Evidence";
+export type ReviewStatus = "Pending Review" | "Accepted" | "Rejected" | "Overridden";
+
+export interface ScreeningEvidence {
+  source_type: "metadata_only" | "abstract";
+  source_reference: string;
+  snippet: string;
+}
+
+export interface ScreeningItem {
+  paper_id: string;
+  title: string;
+  classification_status: "pending" | "processing" | "completed" | "failed" | "timeout";
+  classification_error: string;
+  ai_classification: ScreeningLabel | null;
+  reason: string;
+  evidence: ScreeningEvidence | null;
+  review_status: ReviewStatus;
+  final_classification: ScreeningLabel | null;
+  override_note: string;
+}
+
+export async function screenPapers(sessionId: string, paperIds?: string[]) {
+  return handle<{ session_id: string; results: ScreeningItem[]; summary: Record<string, unknown> }>(
+    await fetch(`${API_BASE}/api/v1/screen`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: sessionId, ...(paperIds ? { paper_ids: paperIds } : {}) }),
+    }),
+  );
+}
+
+export async function getScreeningResults(sessionId: string): Promise<ScreeningItem[]> {
+  return handle<ScreeningItem[]>(await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/screening`));
+}
+
+export interface ReviewDecisionResponse {
+  session_id: string;
+  paper_id: string;
+  review_status: ReviewStatus;
+  final_classification: ScreeningLabel | null;
+  corpus_version: number;
+  in_corpus: boolean;
+}
+
+export async function submitReviewDecision(
+  sessionId: string,
+  paperId: string,
+  decision: "accept" | "reject" | "override",
+  finalClassification?: ScreeningLabel,
+  overrideNote?: string,
+): Promise<ReviewDecisionResponse> {
+  return handle<ReviewDecisionResponse>(
+    await fetch(`${API_BASE}/api/v1/screen/review`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        session_id: sessionId,
+        paper_id: paperId,
+        decision,
+        ...(finalClassification ? { final_classification: finalClassification } : {}),
+        ...(overrideNote ? { override_note: overrideNote } : {}),
+      }),
+    }),
+  );
+}
+
+export async function getCorpus(sessionId: string): Promise<Paper[]> {
+  return handle<Paper[]>(await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/corpus`));
+}
+
+// ── Summary ──
+
+export interface SummaryField {
+  value: string;
+  not_mentioned: boolean;
+  provenance: string;
+  user_edited?: boolean;
+}
+
+export interface SummaryInfo {
+  paper_id: string;
+  summary_status: "pending" | "processing" | "completed" | "failed" | "timeout";
+  fields: Record<string, SummaryField>;
+  source_type: string;
+  user_edited: boolean;
+  truncated: boolean;
+}
+
+export async function summarizePaper(sessionId: string, paperId: string): Promise<SummaryInfo> {
+  return handle<SummaryInfo>(
+    await fetch(`${API_BASE}/api/v1/summary`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: sessionId, paper_id: paperId }),
+    }),
+  );
+}
+
+export async function getSummaries(sessionId: string): Promise<SummaryInfo[]> {
+  return handle<SummaryInfo[]>(await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/summaries`));
+}
+
+export async function editSummaryField(
+  sessionId: string,
+  paperId: string,
+  fieldName: string,
+  value: string,
+): Promise<SummaryInfo> {
+  return handle<SummaryInfo>(
+    await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/papers/${paperId}/summary`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ field_name: fieldName, value }),
+    }),
+  );
+}
+
+// ── RAG ──
+
+export type AnswerStatus = "sufficient_evidence" | "insufficient_evidence" | "no_matching_evidence" | "failed";
+
+export interface RAGCitation {
+  paper_id: string;
+  chunk_id: string;
+  snippet: string;
+  source_type: string;
+  title: string;
+}
+
+export interface RAGResult {
+  session_id: string;
+  question: string;
+  answer_status: AnswerStatus;
+  answer: string;
+  citations: RAGCitation[];
+  corpus_version: number;
+}
+
+export async function askRAG(sessionId: string, question: string): Promise<RAGResult> {
+  return handle<RAGResult>(
+    await fetch(`${API_BASE}/api/v1/rag`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: sessionId, question }),
+    }),
+  );
+}
+
+export async function getRAGHistory(sessionId: string): Promise<RAGResult[]> {
+  return handle<RAGResult[]>(await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/rag`));
+}
+
+// ── Generator + Draft + Approval + Export ──
+
+export interface GeneratorClaim {
+  claim_text: string;
+  claim_type: "factual" | "synthesis" | "interpretation";
+  paper_ids: string[];
+  evidence_snippets: string[];
+  support_status: "supported" | "partially_supported" | "unsupported";
+}
+
+export interface DraftInfo {
+  session_id?: string;
+  generation_status?: "completed" | "failed" | "timeout" | "no_draft";
+  generation_error?: string;
+  draft_id?: number;
+  content: string;
+  matrix: Record<string, unknown>[];
+  claims: GeneratorClaim[];
+  unsupported_count: number;
+  status: string;
+  corpus_version: number;
+  content_hash: string;
+}
+
+export async function generateDraft(sessionId: string): Promise<DraftInfo> {
+  return handle<DraftInfo>(
+    await fetch(`${API_BASE}/api/v1/generate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: sessionId }),
+    }),
+  );
+}
+
+export async function getDraft(sessionId: string): Promise<DraftInfo> {
+  return handle<DraftInfo>(await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/draft`));
+}
+
+/** Sửa nội dung draft (FR-APR-03/07) — hash tính lại, status về Pending Review. */
+export async function updateDraftContent(
+  sessionId: string,
+  draftId: number,
+  content: string,
+): Promise<DraftInfo> {
+  return handle<DraftInfo>(
+    await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/draft/content`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ draft_id: draftId, content }),
+    }),
+  );
+}
+
+export interface ApprovalInfo {
+  approval_id: number;
+  session_id: string;
+  draft_id: number;
+  approved_version: number;
+  approved_content_hash: string;
+  approved_corpus_version: number;
+  status: "Active" | "Invalidated";
+  approved_at: string;
+}
+
+export async function approveDraft(sessionId: string, draftId: number): Promise<ApprovalInfo> {
+  return handle<ApprovalInfo>(
+    await fetch(`${API_BASE}/api/v1/draft/approve`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: sessionId, draft_id: draftId }),
+    }),
+  );
+}
+
+export async function getApproval(sessionId: string, draftId: number): Promise<ApprovalInfo> {
+  return handle<ApprovalInfo>(await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/approval?draft_id=${draftId}`));
+}
+
+export interface ExportRecord {
+  export_id: number;
+  approval_id: number;
+  file_name: string;
+  export_file_hash: string;
+  exported_at: string;
+}
+
+export async function getExportHistory(sessionId: string, approvalId: number): Promise<ExportRecord[]> {
+  return handle<ExportRecord[]>(
+    await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/exports?approval_id=${approvalId}`),
+  );
+}
+
+export interface ExportResult {
+  export_id: number;
+  approval_id: number;
+  file_name: string;
+  export_file_hash: string;
+  exported_at: string;
+  file_base64: string;
+  approved_content_hash: string;
+}
+
+export async function exportDocx(sessionId: string, draftId: number): Promise<ExportResult> {
+  return handle<ExportResult>(
+    await fetch(`${API_BASE}/api/v1/export`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: sessionId, draft_id: draftId }),
+    }),
+  );
+}
+
+/** Tải file DOCX từ base64 về máy người dùng. */
+export function downloadDocx(result: ExportResult): void {
+  const binary = atob(result.file_base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  const blob = new Blob([bytes], {
+    type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = result.file_name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+// ── Chat agent ──
+
+export interface ChatResponse {
+  response: string;
+  analysis: string;
+  session_id: string;
+}
+
+export async function chatAgent(message: string, sessionId: string): Promise<ChatResponse> {
+  return handle<ChatResponse>(
+    await fetch(`${API_BASE}/api/v1/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message, session_id: sessionId }),
+    }),
+  );
+}
+
+export async function resumeChatAgent(sessionId: string, decision: "approve" | "reject"): Promise<ChatResponse> {
+  return handle<ChatResponse>(
+    await fetch(`${API_BASE}/api/v1/chat/resume`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: sessionId, resume: decision }),
+    }),
+  );
+}

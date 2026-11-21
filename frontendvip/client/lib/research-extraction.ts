@@ -716,7 +716,7 @@ export function getPaperExtraction(paperId: string): PaperExtraction {
 }
 
 export const EVIDENCE_SUGGESTIONS = [
-  "What share of discharge summaries contained clinically significant errors?",
-  "Does retrieval grounding reduce unsupported statements?",
-  "Which models performed best on common presentations?",
+  "Tỷ lệ paper nào báo cáo kết quả giảm hallucination?",
+  "Retrieval grounding có làm giảm unsupported statements không?",
+  "Benchmark nào được dùng để đánh giá RAG?",
 ];

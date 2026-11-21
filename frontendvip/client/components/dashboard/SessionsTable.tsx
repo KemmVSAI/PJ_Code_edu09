@@ -148,7 +148,7 @@ export function SessionsTable({
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-48">
                       <DropdownMenuItem asChild>
-                        <Link to="/review-export">
+                        <Link to={`/review-export?session=${session.id}`}>
                           <FileDown className="size-4" />
                           Export review
                         </Link>

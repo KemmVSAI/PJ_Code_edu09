@@ -22,7 +22,6 @@ import { PaperSummaries } from "@/components/research/PaperSummaries";
 import { ResearchToolsPanel } from "@/components/research/ResearchToolsPanel";
 import { SmartScreening } from "@/components/research/SmartScreening";
 import {
-  getWorkspaceSeed,
   useMediaQuery,
   useResearchWorkspace,
   type WorkspaceView,
@@ -38,49 +37,54 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { INITIAL_SESSIONS, type ResearchSession } from "@/lib/research-data";
+import { useSessions, type LiveSession } from "@/lib/use-api";
 
 const TAB_CONTENT_CLASS =
   "mt-0 flex min-h-0 flex-1 flex-col focus-visible:outline-hidden";
 
 interface SessionRouteState {
-  session?: ResearchSession;
-}
-
-function resolveSession(
-  requestedId: string | null,
-  routedSession: ResearchSession | undefined,
-): ResearchSession {
-  if (requestedId) {
-    const known = INITIAL_SESSIONS.find((item) => item.id === requestedId);
-    if (known) return known;
-    if (routedSession?.id === requestedId) return routedSession;
-  }
-  return INITIAL_SESSIONS[0];
+  session?: LiveSession;
 }
 
 export default function ResearchChat() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const location = useLocation();
-  const routedSession = (location.state as SessionRouteState | null)?.session;
-  const session = resolveSession(searchParams.get("session"), routedSession);
-  const sessionOptions = INITIAL_SESSIONS.some((item) => item.id === session.id)
-    ? INITIAL_SESSIONS
-    : [session, ...INITIAL_SESSIONS];
+  const { sessions, loading } = useSessions();
+  const requestedId = searchParams.get("session");
+
+  if (loading) {
+    return (
+      <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+        Đang tải sessions…
+      </div>
+    );
+  }
+
+  const session: LiveSession | undefined =
+    sessions.find((item) => item.id === requestedId) ?? sessions[0];
+
+  if (!session) {
+    return (
+      <div className="flex h-full items-center justify-center p-6">
+        <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+          Chưa có session — tạo mới từ Dashboard.
+        </div>
+      </div>
+    );
+  }
 
   return (
     <ResearchWorkspace
       key={session.id}
       session={session}
-      sessionOptions={sessionOptions}
+      sessionOptions={sessions}
       onSessionChange={(id) => setSearchParams({ session: id })}
     />
   );
 }
 
 interface ResearchWorkspaceProps {
-  session: ResearchSession;
-  sessionOptions: ResearchSession[];
+  session: LiveSession;
+  sessionOptions: LiveSession[];
   onSessionChange: (id: string) => void;
 }
 
@@ -89,10 +93,11 @@ function ResearchWorkspace({
   sessionOptions,
   onSessionChange,
 }: ResearchWorkspaceProps) {
-  const workspace = useResearchWorkspace(getWorkspaceSeed(session.id));
+  const workspace = useResearchWorkspace(session.id);
   const review = useReviewTools(
     workspace.collectedPapers,
     workspace.selectedPapers,
+    session.id,
   );
   const isDetailsInline = useMediaQuery("(min-width: 1536px)");
   const [isToolsOpen, setIsToolsOpen] = useState(true);
@@ -125,6 +130,7 @@ function ResearchWorkspace({
         <ResearchToolsPanel
           workspace={workspace}
           onSelectPaper={handleSelectPaper}
+          sessionId={session.id}
         />
       </CollapsiblePanel>
 
@@ -135,7 +141,7 @@ function ResearchWorkspace({
       >
         <header className="flex shrink-0 items-center gap-3 border-b border-border px-5 py-3">
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium text-muted-foreground">
+            <p className="whitespace-nowrap text-xs font-medium text-muted-foreground">
               Research session
             </p>
             <Select value={session.id} onValueChange={onSessionChange}>
@@ -161,7 +167,8 @@ function ResearchWorkspace({
             onClick={() => setIsToolsSheetOpen(true)}
           >
             <PanelLeft className="size-4" />
-            Research tools
+            <span className="hidden sm:inline">Research tools</span>
+            <span className="sr-only sm:hidden">Tools</span>
           </Button>
           <Button
             variant="outline"
@@ -170,7 +177,8 @@ function ResearchWorkspace({
             onClick={() => setIsDetailsSheetOpen(true)}
           >
             <BookOpenText className="size-4" />
-            Paper details
+            <span className="hidden md:inline">Paper details</span>
+            <span className="sr-only md:hidden">Details</span>
           </Button>
         </header>
 
@@ -270,6 +278,7 @@ function ResearchWorkspace({
               handleSelectPaper(id);
             }}
             onNavigate={() => setIsToolsSheetOpen(false)}
+            sessionId={session.id}
           />
         </SheetContent>
       </Sheet>
