@@ -1,62 +1,101 @@
-# CLAUDE.md — Project context cho Claude Code (C4/C5)
+# CLAUDE.md
 
-> Inspire team 001 (PROJECT_CONTEXT Quick Rehydrate) + team 008 (CLAUDE.md structure).
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## Quick Rehydrate (≤ 60s)
 
-Đọc nhanh khi mất context:
-- **Đây là**: AI20K Agent Template — starter code cho học viên VinUni build AI Agent.
-- **Stack**: Python 3.12, FastAPI, LangGraph 1.x, LangChain 1.x, Pydantic v2.
-- **Mock-first**: agent chạy được KHÔNG cần OPENAI_API_KEY (xem `src/services/llm.py`).
-- **Chạy server**: `uvicorn src.main:app --reload` → http://localhost:8000/docs
-- **Chạy test**: `pytest tests/ -v`
-- **Chạy eval**: `python eval/run_eval.py`
+- **Đây là**: LitReview Agent (đội P-107, AI20K Build Phase) — web app hỗ trợ literature
+  review: search OpenAlex → screening AI + human review → summary → RAG → draft →
+  approval → export DOCX. PRD: `docs/prd.md` — mã FR-XXX (FR-SCRN-04, FR-GEN-03…) được
+  trích dẫn trong code comment là ràng buộc nghiệp vụ, không bỏ tùy tiện.
+- **Backend**: FastAPI + LangGraph 1.x + LangChain 1.x + Pydantic v2, SQLite (CI chạy
+  Python 3.11, venv local 3.13).
+- **Frontend**: `frontendvip/` — React 18 + Vite + TypeScript + TailwindCSS, pnpm
+  (thư mục `frontend/` Next.js là bản iterate cũ, không phát triển tiếp).
+- **Env**: copy `.env.example` → `.env`. Key LLM (OpenAI/OpenRouter) cần cho
+  screening/summary/RAG/generate; OpenAlex free không cần key (`OPENALEX_MOCK=true`
+  để test UI không cần network); `make eval` chạy offline stub không cần key.
 
-## Current Invariants (để không drift)
-
-- **Source of truth kỹ thuật**: code trong `src/`. File `.md` (kể cả file này) chỉ là
-  tóm tắt — khi mâu thuẫn, CODE WINS (inspire team 011 source-of-truth rule).
-- **Agent graph**: `src/agents/graph.py` — ReAct harness loop: guardrail → reason → act
-  (tools, HITL interrupt cho risky tools) → assess → finalize (escape hatch max-iterations).
-  Pattern pipeline thay thế: safety → retrieve → synthesize → validate (nodes/ còn lại,
-  dùng khi cần RAG pipeline tuyến tính thay vì ReAct loop). Đừng thêm node mà không cập nhật state schema.
-- **Prompts**: nằm ở `prompts/*.md` (external file, `{{placeholder}}`). KHÔNG nhúng
-  prompt dài trong Python string.
-- **Safety guardrail**: DANGER_KEYWORDS ở `nodes/safety_node.py`. Domain-specific →
-  team phải cập nhật theo app của mình.
-- **Logging hooks**: `.claude/.cursor/.codex/.gemini/.github` auto-log prompt vào
-  `.ai-log/`. KHÔNG disable, KHÔNG bypass `--no-verify`.
-
-## Commands hay dùng
+## Commands
 
 ```bash
-make test          # pytest
-make lint          # ruff check
-make run           # uvicorn
-python eval/run_eval.py
+# Backend (từ root repo)
+make run            # uvicorn src.main:app --reload → http://localhost:8000/docs
+make test           # pytest tests/ -v
+pytest tests/test_reliability.py -v               # một file
+pytest tests/test_reliability.py::test_xxx -v     # một test
+make lint           # ruff check src/ tests/  (line-length 120)
+make eval           # eval/run_eval.py — offline stub, không cần API key
+
+# Frontend (trong frontendvip/)
+pnpm install && pnpm dev    # dev server → http://localhost:8080
+pnpm test                   # vitest --run
+pnpm typecheck              # tsc
+pnpm build                  # build client + server
+
+# Eval / E2E — cần backend đang chạy trên :8000
+python scripts/run_e2e_scenarios.py    # 8 kịch bản PRD 15.3, có nhánh tiêu cực
+python scripts/eval_screening_f1.py    # Macro-F1 screening trên corpus eval
+python scripts/check_api_match.py      # đối chiếu route FE ↔ BE
 ```
 
-Slash commands (Claude Code): `/feature`, `/eval` (xem `.claude/commands/`).
+CI (`.github/workflows/ci.yml`): ruff + pytest với `APP_ENV=test` và key giả —
+**test không được phụ thuộc LLM thật** (mock LLM qua injectable fn, không mock graph).
 
-## Kiến trúc
+## Kiến trúc — hai đường LLM song song, đừng lẫn
 
-```
-src/agents/
-  graph.py            # LangGraph orchestration (retry loop, safety gate)
-  state.py            # AgentState TypedDict
-  prompts.py          # loader + SHARED_RULES
-  personas.py         # persona registry (frozen dataclass)
-  nodes/              # reason, act, assess, human_review, finalize (ReAct loop)
-  #                     # + safety, retrieve, synthesize, validate (pattern pipeline)
-  tools/knowledge.py  # @tool: search_knowledge (RAG+citation), calculate (safe eval)
-prompts/              # system_prompt.md, safeguards.md, citation_rules.md
-eval/                 # golden_dataset + runner + LLM-judge + cost + thresholds
-```
+1. **Agent graph** (`src/agents/graph.py`, endpoint `/api/v1/chat`): ReAct harness —
+   entry → guardrail → reason → act (tool thường → assess; tool trong
+   `RISKY_TOOL_NAMES` → human_review `interrupt()` → resume qua `POST /chat/resume`
+   với `Command(resume=...)`) → assess → finalize / finalize_with_partial (escape hatch
+   khi hết `agent_max_iterations`, default 8). Conditional edges THẬT (`route_after_*`
+   đọc state); checkpointer MemorySaver — invoke bắt buộc `thread_id`. `build_graph()`
+   nhận `reason_fn`/`generate_fn` injectable để test không cần API key.
+2. **Research pipeline** (W1–W5, các endpoint còn lại của `src/api/routes.py`): services
+   gọi `get_llm()` trực tiếp, KHÔNG đi qua graph — `openalex` → `screening` →
+   `summary_service` → `rag_service` / `generator_service` → `docx_service`.
+   Persistence tập trung tại `src/services/session_store.py` (SQLite WAL) — điểm DUY
+   NHẤT chạm DB, mọi query theo `(session_id, paper_id)` (session isolation), dedupe
+   theo OpenAlex ID / DOI chuẩn hóa.
 
-## Quyết định kỹ thuật (ADR ngắn)
+Data flow: Session (research_question) → Working Set → Screening AI + user
+Accept/Reject/Override → **Confirmed Corpus** (input duy nhất của Summary/RAG/Generator)
+→ Draft → Approval Snapshot (bất biến) → DOCX Export. `corpus_version` tăng khi
+membership corpus đổi → snapshot stale bị invalidate, export chặn nếu hash hay
+corpus_version không khớp.
 
-- **Mock-first LLM**: để template chạy được ngay khi clone → giảm friction sinh viên.
-- **External prompt files**: tách prompt khỏi code → mentor review được, diff rõ.
-- **Defence-in-depth safety**: guardrail ở cả prompt (safeguards.md) LẪN code
-  (safety_node) → chống jailbreak bỏ qua 1 lớp.
-- **Retry loop trong graph**: dùng conditional edge thay vì try/except đệ quy.
+## Invariants (để không drift)
+
+- **CODE WINS**: source of truth kỹ thuật là code trong `src/`; file `.md` (kể cả file
+  này) chỉ là tóm tắt — khi mâu thuẫn, code thắng.
+- **Fail loudly**: mọi except → log "FAILED" + raise. CẤM silent fallback (return rỗng
+  rồi cho qua) — xem docstring `src/agents/guardrails.py` (RCA team 002).
+- **Lỗi kỹ thuật ≠ nhãn nghiệp vụ**: screening/summary lỗi kỹ thuật →
+  `classification_status`/`summary_status` = failed/timeout, KHÔNG gán nhãn nghiệp vụ
+  giả; tách classification_status (thực thi) khỏi review_status (nghiệp vụ).
+- **Cascade LLM router**: `src/services/llm.py get_llm(task_type)` — "classify" model
+  rẻ, "generate" model mạnh, "judge" PHẢI khác generate (raise nếu trùng — chống
+  self-preference). Structured output bắt buộc `method="function_calling"` (json_schema
+  strict bị OpenRouter 400). max_tokens theo task — free-tier quota thấp.
+- **Không suy diễn**: thiếu dữ kiện → "Not available" / "Insufficient Evidence" / abstain
+  tường minh; snippet evidence phải chép nguyên văn; claim không resolve về paper có
+  citation không được vào nội dung duyệt (approval chặn unsupported, FR-APR-09).
+- **Đừng thêm node graph mà không cập nhật `src/agents/state.py`**. Các node
+  safety/retrieve/synthesize/validate trong `nodes/` là pattern pipeline tuyến tính
+  (tham khảo + test), KHÔNG được wire vào graph.py.
+- **Prompts**: prompt của agent nằm ở `prompts/*.md` (external file, `{{placeholder}}`,
+  loader `src/agents/prompts.py`). Prompt gắn riêng từng service (screening/RAG/
+  generator) hiện là Python string trong service đó — giữ nguyên pattern hiện tại.
+- **API contract FE↔BE**: mọi call từ frontend đi qua `frontendvip/client/lib/api.ts`
+  (điểm duy nhất gọi backend, base `VITE_API_URL`). Đổi route BE → chạy
+  `python scripts/check_api_match.py` và sửa `api.ts` cùng lúc.
+- **Logging hooks**: `.claude/` `.cursor/` `.codex/` `.gemini/` `.github/` auto-log prompt
+  vào `.ai-log/`. KHÔNG disable, KHÔNG bypass `--no-verify`.
+
+## Quy ước
+
+- Commit message và comment code bằng tiếng Việt (giữ phong cách hiện tại).
+- Guardrail defence-in-depth: chặn ở cả prompt (`prompts/safeguards.md`) LẪN code
+  (`guardrails.check_input` cho graph, `DANGER_KEYWORDS` trong `nodes/safety_node.py`
+  cho pattern pipeline); danh mục chặn theo domain app, cập nhật khi đổi domain.
+- Pytest `asyncio_mode = auto` (pytest.ini) — test async không cần mark từng cái.

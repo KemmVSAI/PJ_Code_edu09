@@ -1,0 +1,85 @@
+{
+  "built_at": "2026-11-21T08:34:17Z",
+  "n_total": 15,
+  "n_completed": 15,
+  "n_failed": 0,
+  "failures": {},
+  "labels_true": {
+    "W4393147129": "Relevant",
+    "W7169167934": "Relevant",
+    "W7108320559": "Relevant",
+    "W7162958668": "Relevant",
+    "W2973393575": "Not Relevant",
+    "W4378782828": "Not Relevant",
+    "W4323569640": "Not Relevant",
+    "W7127445483": "Not Relevant",
+    "W4409642485": "Partially Relevant",
+    "W4412888791": "Partially Relevant",
+    "W4403996111": "Partially Relevant",
+    "W7220441328": "Partially Relevant",
+    "W2751052002": "Insufficient Evidence",
+    "W2962839514": "Insufficient Evidence",
+    "W7213554556": "Insufficient Evidence"
+  },
+  "labels_pred": {
+    "W4393147129": "Partially Relevant",
+    "W7169167934": "Relevant",
+    "W7108320559": "Relevant",
+    "W7162958668": "Relevant",
+    "W2973393575": "Not Relevant",
+    "W4378782828": "Not Relevant",
+    "W4323569640": "Not Relevant",
+    "W7127445483": "Not Relevant",
+    "W4409642485": "Partially Relevant",
+    "W4412888791": "Partially Relevant",
+    "W4403996111": "Relevant",
+    "W7220441328": "Relevant",
+    "W2751052002": "Insufficient Evidence",
+    "W2962839514": "Insufficient Evidence",
+    "W7213554556": "Insufficient Evidence"
+  },
+  "disagreements": [
+    {
+      "paper_id": "W4393147129",
+      "reference": "Relevant",
+      "system": "Partially Relevant",
+      "reason_system": "Paper mentions RAG as an approach for mitigating hallucination, but its focus is benchmarking/evaluating RAG abilities and diagnosing challenges, not directly proposing or studying mitigation techniqu"
+    },
+    {
+      "paper_id": "W4403996111",
+      "reference": "Partially Relevant",
+      "system": "Relevant",
+      "reason_system": "Paper trực tiếp xử lý vấn đề ngữ cảnh ngoài không chính xác trong RAG và đề xuất phương pháp SCR/RCR để hiệu chỉnh độ tin cậy, giảm phụ thuộc quá mức vào thông tin ngoài sai lệch."
+    },
+    {
+      "paper_id": "W7220441328",
+      "reference": "Partially Relevant",
+      "system": "Relevant",
+      "reason_system": "Paper đề xuất trực tiếp một kỹ thuật (HARPO — RL framework với HA-GRM và SAM) nhằm mitigate hallucination, đồng thời đánh giá trên các benchmark RAG (RAGTruth, MultiHopRAG) và chứng minh giảm tỷ lệ ha"
+    }
+  ],
+  "adjudication_needed": 3,
+  "per_class": {
+    "Relevant": {
+      "precision": 0.6,
+      "recall": 0.75,
+      "f1": 0.6667,
+      "support": 4
+    },
+    "Partially Relevant": {
+      "precision": 0.6667,
+      "recall": 0.5,
+      "f1": 0.5714,
+      "support": 4
+    },
+    "Not Relevant": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 4
+    }
+  },
+  "macro_f1": 0.746,
+  "threshold_prd": 0.8,
+  "pass": false
+}

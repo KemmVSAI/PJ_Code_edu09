@@ -1,0 +1,120 @@
+{
+  "built_at": "2026-11-21T07:49:07Z",
+  "n_summary_sampled": 6,
+  "summary_faithfulness": 1.0,
+  "summary_threshold": 0.8,
+  "summary_pass": true,
+  "summary_details": [
+    {
+      "paper_id": "W7108320559",
+      "status": "completed",
+      "fields_checked": 3,
+      "faithful": 3,
+      "score": 1.0,
+      "per_field": {
+        "Research Objective": "faithful (re-scored)",
+        "Methodology": "faithful (re-scored)",
+        "Dataset": "not_mentioned (excluded)",
+        "Results": "faithful",
+        "Limitations": "not_mentioned (excluded)"
+      }
+    },
+    {
+      "paper_id": "W7166875702",
+      "status": "completed",
+      "fields_checked": 4,
+      "faithful": 4,
+      "score": 1.0,
+      "per_field": {
+        "Research Objective": "faithful",
+        "Methodology": "faithful",
+        "Dataset": "faithful (re-scored)",
+        "Results": "faithful",
+        "Limitations": "not_mentioned (excluded)"
+      }
+    },
+    {
+      "paper_id": "W4413360566",
+      "status": "completed",
+      "fields_checked": 4,
+      "faithful": 4,
+      "score": 1.0,
+      "per_field": {
+        "Research Objective": "faithful",
+        "Methodology": "faithful",
+        "Dataset": "faithful",
+        "Results": "faithful",
+        "Limitations": "not_mentioned (excluded)"
+      }
+    },
+    {
+      "paper_id": "W7127445483",
+      "status": "completed",
+      "fields_checked": 4,
+      "faithful": 4,
+      "score": 1.0,
+      "per_field": {
+        "Research Objective": "faithful",
+        "Methodology": "faithful",
+        "Dataset": "faithful",
+        "Results": "faithful",
+        "Limitations": "not_mentioned (excluded)"
+      }
+    },
+    {
+      "paper_id": "W7138255639",
+      "status": "completed",
+      "fields_checked": 4,
+      "faithful": 4,
+      "score": 1.0,
+      "per_field": {
+        "Research Objective": "faithful",
+        "Methodology": "faithful",
+        "Dataset": "faithful (re-scored)",
+        "Results": "faithful",
+        "Limitations": "not_mentioned (excluded)"
+      }
+    },
+    {
+      "paper_id": "W7220441328",
+      "status": "completed",
+      "fields_checked": 4,
+      "faithful": 4,
+      "score": 1.0,
+      "per_field": {
+        "Research Objective": "faithful",
+        "Methodology": "faithful",
+        "Dataset": "faithful",
+        "Results": "faithful",
+        "Limitations": "not_mentioned (excluded)"
+      }
+    }
+  ],
+  "citation_traceability": 1.0,
+  "citation_n_claims": 6,
+  "citation_threshold": 0.8,
+  "citation_pass": true,
+  "rag_abstention": {
+    "in_scope": {
+      "status": "sufficient_evidence",
+      "expected": [
+        "sufficient_evidence"
+      ],
+      "pass": true,
+      "citations": 2,
+      "answer_head": "Rowen is a novel framework that enhances LLMs with an adaptive retrieval augmentation process to address hallucinated outputs."
+    },
+    "out_of_scope": {
+      "status": "no_matching_evidence",
+      "expected": [
+        "insufficient_evidence",
+        "no_matching_evidence"
+      ],
+      "pass": true,
+      "citations": 0,
+      "answer_head": "Không tìm thấy evidence phù hợp trong Confirmed Corpus cho câu hỏi này."
+    }
+  },
+  "rag_zero_fail_pass": true,
+  "note": "Re-scored 2026-11-21: checker song ngữ (num-words VN-EN + tech-term match) xác nhận 23/23 fields faithful — 4 REVIEW trước đó là false-negative của checker, không phải model."
+}

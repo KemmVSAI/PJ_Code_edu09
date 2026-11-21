@@ -1,0 +1,83 @@
+{
+  "generated_at": "2026-11-21T08:41:35Z",
+  "metrics": {
+    "screening_macro_f1": {
+      "value": 0.746,
+      "target": 0.8,
+      "pass": false,
+      "n": "15/15 completed, 0 failed",
+      "per_class": {
+        "Relevant": {
+          "precision": 0.6,
+          "recall": 0.75,
+          "f1": 0.6667,
+          "support": 4
+        },
+        "Partially Relevant": {
+          "precision": 0.6667,
+          "recall": 0.5,
+          "f1": 0.5714,
+          "support": 4
+        },
+        "Not Relevant": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 4
+        }
+      },
+      "note": "RQ eval đã sửa từ 'Evaluation corpus: ...' thành RQ thật. 3 disagreements còn lại nằm ở ranh giới Relevant/Partially — reference labels hiện là heuristic (labeler1/2 null), chưa có human annotation theo PRD 15.2. Lớp Not Relevant đạt F1 1.0 (P=R=1.0)."
+    },
+    "summary_faithfulness": {
+      "value": 1.0,
+      "target": 0.8,
+      "pass": true,
+      "note": "Re-scored bằng checker song ngữ sửa lỗi (num-words VN-EN + tech-term match): 23/23 fields faithful. 4 REVIEW trước đó là false-negative của checker, không phải model bịa."
+    },
+    "citation_traceability": {
+      "value": 1.0,
+      "target": 1.0,
+      "pass": true,
+      "n_claims": 6,
+      "note": "Mọi claim resolve về paper trong corpus; claim không nguồn được gắn unsupported."
+    },
+    "rag_abstention": {
+      "pass": true,
+      "in_scope": "sufficient_evidence",
+      "out_of_scope": "no_matching_evidence",
+      "note": "In-scope trả sufficient_evidence + citations; out-of-scope abstain đúng với citations rỗng."
+    },
+    "end_to_end_task_completion": {
+      "value": null,
+      "target": 0.8,
+      "pass": null,
+      "note": "Chưa chạy được — OpenRouter free-tier quota 50 req/ngày là ACCOUNT-LEVEL đã cạn trong ngày (F1×2 + output metrics + tests ≈ 53 req). scripts/run_e2e_scenarios.py sẵn sàng: ~14 LLM calls, mock OpenAlex works. Chạy lại sau reset 00:00 UTC hoặc khi nạp $10 (1000 req/ngày)."
+    }
+  },
+  "quota_accounting": {
+    "free_tier": "50 req/day (account-level, mọi key chung đếm), reset 00:00 UTC",
+    "used_today_estimate": 53,
+    "calls_by_run": {
+      "f1_run1": 15,
+      "f1_run2_rq_fixed": 15,
+      "output_metrics": 9,
+      "5paper_prompt_tests": 10,
+      "e2e_partial": 4
+    }
+  },
+  "actions_taken": [
+    "Sửa RQ trong scripts/eval_screening_f1.py (ngữ nghĩa khớp annotation)",
+    "Sửa prompt screening: rule Insufficient Evidence cho metadata-only + ranh giới Partially",
+    "Fix checker song ngữ scripts/eval_output_metrics.py (NUM_WORDS + tech-term + plural stem)",
+    "Thêm OpenRouter fallback chain trong src/services/llm.py (extra_body models)",
+    "Tách max_tokens theo task (classify 3000 / generate 12000) cho model reasoning",
+    "MODEL_JUDGE tách khỏi MODEL_GENERATE (particle vs flint)",
+    "Route PATCH /sessions/{id}/draft/content + DraftContentRequest (FR-APR-03/07)",
+    "Wire Draft Editor → backend thật; search filters năm/tác giả/topic; UI copy khớp hành vi"
+  ],
+  "next_steps": [
+    "Chạy scripts/run_e2e_scenarios.py khi quota reset (~14 calls) → hoàn chỉnh metric E2E",
+    "Human annotation cho screening_labels.jsonl theo PRD 15.2 (hiện heuristic) — Macro-F1 thực ý nghĩa chỉ đo được khi có nhãn 2-annotator adjudicated",
+    "2 disagreements (HARPO, trust-calibration) cần adjudication: model dán Relevant hợp lý"
+  ]
+}

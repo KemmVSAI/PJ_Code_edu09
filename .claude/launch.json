@@ -1,0 +1,21 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "frontendvip",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["dev"],
+      "cwd": "C:\\code\\nhom404\\P-107\\frontendvip",
+      "port": 5173,
+      "url": "http://localhost:5173"
+    },
+    {
+      "name": "backend",
+      "runtimeExecutable": ".venv\\Scripts\\python.exe",
+      "runtimeArgs": ["-m", "uvicorn", "src.main:app", "--port", "8000"],
+      "cwd": "C:\\code\\nhom404\\P-107",
+      "port": 8000,
+      "url": "http://localhost:8000"
+    }
+  ]
+}
