@@ -93,7 +93,7 @@ export const PAPER_CATALOG: Paper[] = [
       "Frontier models matched resident-level accuracy on most common presentations but reasoned inconsistently on rare conditions.",
     limitation:
       "Vignettes were synthetic and drawn from a single training curriculum.",
-    relevance: 92,
+    relevance: 0,
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:
@@ -132,7 +132,7 @@ export const PAPER_CATALOG: Paper[] = [
     keyFinding:
       "Grounding answers in guideline passages cut unsupported statements from 22% to 7%.",
     limitation: "Only three English-language guideline bodies were indexed.",
-    relevance: 88,
+    relevance: 0,
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:
@@ -167,7 +167,7 @@ export const PAPER_CATALOG: Paper[] = [
       "About one in eight generated summaries contained a clinically significant omission or a fabricated medication.",
     limitation:
       "Each site used a single reviewer, so inter-rater agreement is unknown.",
-    relevance: 81,
+    relevance: 0,
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:
@@ -196,7 +196,7 @@ export const PAPER_CATALOG: Paper[] = [
     keyFinding:
       "Error-rate gaps between language groups reached six percentage points for the same triage category.",
     limitation: "Several ethnic subgroups had fewer than 30 cases each.",
-    relevance: 74,
+    relevance: 0,
     aiRecommendation: "maybe",
     aiClassification: null,
     aiRationale:
@@ -226,7 +226,7 @@ export const PAPER_CATALOG: Paper[] = [
       "Few-shot prompting was the most frequently reported technique, but prompt details were inconsistently published.",
     limitation:
       "The survey is a non-peer-reviewed preprint without clinical outcome data.",
-    relevance: 63,
+    relevance: 0,
     aiRecommendation: "maybe",
     aiClassification: null,
     aiRationale:
@@ -261,7 +261,7 @@ export const PAPER_CATALOG: Paper[] = [
       "Federated fine-tuning recovered most of the accuracy gap relative to centralized training.",
     limitation:
       "Only training privacy was evaluated, not decision-support outputs.",
-    relevance: 41,
+    relevance: 0,
     aiRecommendation: "exclude",
     aiClassification: null,
     aiRationale:
@@ -296,7 +296,7 @@ export const PAPER_CATALOG: Paper[] = [
       "The best-performing model omitted a critical finding in 4% of reports, compared with 9% for the weakest model.",
     limitation:
       "Reports came from one academic center and a single imaging protocol.",
-    relevance: 77,
+    relevance: 0,
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:
@@ -331,7 +331,7 @@ export const PAPER_CATALOG: Paper[] = [
       "Top-1 code agreement with certified coders was 71%, with most disagreements in procedure codes.",
     limitation:
       "Administrative coding accuracy does not measure clinical decision quality.",
-    relevance: 49,
+    relevance: 0,
     aiRecommendation: "exclude",
     aiClassification: null,
     aiRationale:
@@ -364,7 +364,7 @@ export const PAPER_CATALOG: Paper[] = [
     keyFinding:
       "Clinicians trusted short, evidence-linked explanations more than confidence scores alone.",
     limitation: "The qualitative sample came from two urban hospitals only.",
-    relevance: 85,
+    relevance: 0,
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:
@@ -398,7 +398,7 @@ export const PAPER_CATALOG: Paper[] = [
       "Validation and post-market monitoring requirements differ substantially across the three jurisdictions.",
     limitation:
       "This is a policy analysis without empirical evaluation of deployed tools.",
-    relevance: 67,
+    relevance: 0,
     aiRecommendation: "maybe",
     aiClassification: null,
     aiRationale:
@@ -432,7 +432,7 @@ export const PAPER_CATALOG: Paper[] = [
       "Long-context models produced more complete problem lists than chunked pipelines across multi-year timelines.",
     limitation:
       "Evaluation used de-identified extracts from a single EHR vendor.",
-    relevance: 90,
+    relevance: 0,
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:

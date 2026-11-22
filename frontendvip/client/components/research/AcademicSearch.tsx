@@ -93,25 +93,31 @@ function ResultCard({
       <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-slate-600">
         {paper.abstract}
       </p>
-      <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-700">
-        <span className="font-semibold text-foreground">Key finding: </span>
-        {paper.keyFinding}
-      </p>
+      {paper.keyFinding ? (
+        <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-700">
+          <span className="font-semibold text-foreground">Key finding: </span>
+          {paper.keyFinding}
+        </p>
+      ) : null}
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          Relevance
+          <span
+            title="Điểm relevance của OpenAlex cho query này — dùng sắp xếp, không phải độ tin cậy của AI Screening"
+          >
+            OpenAlex relevance
+          </span>
           <span className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-100">
             <span
               className={cn(
                 "block h-full rounded-full",
                 scoreBarTone(paper.relevance),
               )}
-              style={{ width: `${paper.relevance}%` }}
+              style={{ width: `${Math.min(100, paper.relevance)}%` }}
             />
           </span>
           <span className="font-semibold tabular-nums text-foreground">
-            {paper.relevance}
+            {paper.relevance || "—"}
           </span>
         </div>
         <div className="flex gap-2">

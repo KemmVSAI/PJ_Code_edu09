@@ -75,6 +75,8 @@ export interface Paper {
   abstract: string;
   source_type: "metadata_only" | "abstract";
   openalex_url: string;
+  cited_by_count: number;
+  relevance_score: number;
 }
 
 export interface SearchResponse {
@@ -115,6 +117,55 @@ export interface AddPapersResponse {
   added: Paper[];
   skipped_duplicates: string[];
   working_set: Paper[];
+}
+
+// ── Paper Ranking (tách biệt với AI Screening — ranking chỉ tính điểm + sắp xếp) ──
+
+export type RankingComponent = "semantic" | "keyword" | "methodology" | "recency";
+
+export interface RankingComponentScore {
+  component: RankingComponent;
+  score: number | null; // null = thiếu dữ kiện, không bịa
+  weight_applied: number; // trọng số đã chuẩn hoá/redistribute
+  weight_default: number;
+  available: boolean;
+}
+
+export interface RankedPaper {
+  paper_id: string;
+  title: string;
+  total_score: number | null;
+  rank: number; // 0 = không xếp được (thiếu dữ kiện)
+  components: RankingComponentScore[];
+  explanation: string;
+  data_complete: boolean;
+  missing: RankingComponent[];
+}
+
+export interface RankResponse {
+  session_id: string;
+  research_question: string;
+  ranked: RankedPaper[];
+  weights_default: Record<RankingComponent, number>;
+  error: string;
+}
+
+export async function rankPapers(
+  sessionId: string,
+  paperIds?: string[],
+  weights?: Partial<Record<RankingComponent, number>>,
+): Promise<RankResponse> {
+  return handle<RankResponse>(
+    await fetch(`${API_BASE}/api/v1/rank`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        session_id: sessionId,
+        ...(paperIds?.length ? { paper_ids: paperIds } : {}),
+        ...(weights ? { weights } : {}),
+      }),
+    }),
+  );
 }
 
 export async function addPapers(sessionId: string, paperIds: string[]): Promise<AddPapersResponse> {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -13,15 +13,42 @@ export interface AppOutletContext {
 
 const WORKSPACE_ROUTES = ["/research-chat", "/draft-editor", "/review-export"];
 
+/** Mock-mode flag từ /health — banner amber khi backend đang dùng OpenAlex mock
+ *  để kết quả search (W1000...) không bị nhầm là paper thật (task audit #3). */
+function useOpenAlexMode(): "mock" | "live" | "unknown" {
+  const [mode, setMode] = useState<"mock" | "live" | "unknown">("unknown");
+  useEffect(() => {
+    fetch(`${import.meta.env.VITE_API_URL ?? "http://localhost:8000"}/health`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { openalex_mode?: string } | null) => {
+        if (d?.openalex_mode === "mock" || d?.openalex_mode === "live") setMode(d.openalex_mode);
+      })
+      .catch(() => {
+        /* offline — banner ẩn, không giả định */
+      });
+  }, []);
+  return mode;
+}
+
 export function AppLayout() {
   const { pathname } = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const isWorkspace = WORKSPACE_ROUTES.includes(pathname);
+  const openalexMode = useOpenAlexMode();
 
   return (
     <div className="min-h-dvh bg-background">
+      {openalexMode === "mock" && (
+        <div
+          role="status"
+          className="bg-amber-100 px-4 py-1.5 text-center text-xs font-semibold text-amber-800"
+        >
+          ⚠ OpenAlex đang chạy MOCK MODE — kết quả search là dữ liệu mẫu (W1000…),
+          không phải paper thật. Tắt bằng cách bỏ OPENALEX_MOCK khi chạy backend.
+        </div>
+      )}
       {!isSidebarCollapsed && (
         <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 lg:block">
           <AppSidebar />
