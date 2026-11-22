@@ -3,16 +3,129 @@
 AI Agent hỗ trợ quy trình Literature Review từ tìm kiếm và sàng lọc bài báo đến
 bản nháp có citation/evidence và export DOCX sau khi người dùng phê duyệt.
 
-Đội: **P-107** · Mã đề: **EDU-09** · Giai đoạn: **Gate 1**
+Đội: **P-107** · Mã đề: **EDU-09** · Giai đoạn: **Gate 2 — MVP**
 
 Tài liệu sản phẩm:
 
-- [Gate 1 submission index](docs/gate-1.md)
+- [Gate 1 submission index](docs/gate-1.md) · [Gate 2 — MVP Demo](docs/gate-2.md)
 - [Project Brief](docs/brief.md)
 - [PRD](docs/prd.md)
-- [Wireframe / UI Flow](docs/ui-flow.md)
+- [Architecture Diagram](docs/architecture_diagram.md)
+- [Wireframe / UI Flow](docs/ui-flow.md) · [Wireframe chi tiết](docs/wireframes.md)
+- MVP Demo video: [Google Drive](https://drive.google.com/file/d/1sX6E3y_g8o0s0QCNTFrHimrLa4KPmf6x/view?usp=sharing)
 
 Technical Guidebook: <https://phoenix.note.transformerlabs.ai/technical-book>
+
+## Sản phẩm làm được gì (MVP)
+
+Nhập **Research Question** → hệ thống tìm paper trên **OpenAlex**, xếp hạng theo
+độ liên quan (0–100), AI sàng lọc 4 nhãn kèm **lý do + evidence nguyên văn**, bạn
+Accept/Reject/Override để tạo **Confirmed Corpus** → tóm tắt 5 trường, hỏi đáp có
+citation, so sánh matrix → sinh **Draft synthesis** có claims → phê duyệt →
+**export DOCX**. Mọi bước AI đều có Human-in-the-Loop kiểm soát.
+
+## Yêu cầu
+
+- Python 3.11+ (CI dùng 3.11)
+- Node.js 20+ và pnpm (frontend)
+- Key OpenRouter (LLM) — free tier chạy được
+- Git
+- Docker — tuỳ chọn, chỉ cần nếu chạy `docker compose`
+
+## Bắt đầu
+
+### 1. Clone repo của đội
+
+```bash
+git clone https://github.com/AI20K-Build-Phase-Cohort-5/P-107.git
+cd P-107
+```
+
+### 2. Cài backend
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+### 3. Cấu hình biến môi trường
+
+```bash
+cp .env.example .env
+```
+
+Các biến bắt buộc / hay dùng:
+
+| Biến | Ý nghĩa | Bắt buộc? |
+|---|---|---|
+| `LLM_PROVIDER` | `openai` hoặc `openrouter` | ✅ |
+| `OPENROUTER_API_KEY` | key LLM (bắt đầu `sk-or-v1-`) | ✅ khi provider=openrouter |
+| `MODEL_CLASSIFY` | model rẻ cho screening/routing (vd `particle-ai/particle-1:free`) | nên đặt |
+| `MODEL_GENERATE` | model mạnh cho summary/RAG/generate (vd `recursive/flint-v1.0:free`) | nên đặt |
+| `MODEL_JUDGE` | model chấm eval — **phải khác** `MODEL_GENERATE` | nên đặt |
+| `OPENAI_MAX_TOKENS_CLASSIFY` / `OPENAI_MAX_TOKENS_GENERATE` | max_tokens theo task (model reasoning cần cao) | mặc định ổn |
+| `OPENALEX_MOCK` | `true` = dữ liệu mẫu 3 paper, không cần network (UI sẽ hiện banner cảnh báo) | tuỳ chọn |
+| `AI_LOG_API_KEY` | key log AI từ [dashboard Phoenix](https://phoenix.note.transformerlabs.ai/api-keys) | ✅ cho chấm điểm |
+| `CORS_ORIGINS` | origin frontend được phép gọi API | mặc định ổn |
+
+Chi tiết đầy đủ: [.env.example](.env.example).
+
+### 4. Cài hook ghi log AI
+
+```bash
+bash scripts/setup_hooks.sh                                      # Linux / macOS / Git Bash
+powershell -ExecutionPolicy Bypass -File scripts\setup_hooks.ps1 # Windows PowerShell
+```
+
+Chạy một lần sau khi clone. Hook ghi lại prompt khi bạn dùng Claude Code, Cursor,
+Codex CLI, Gemini CLI, Antigravity hoặc GitHub Copilot, và cài pre-push hook để
+đẩy log lên server.
+
+### 5. Chạy backend
+
+```bash
+uvicorn src.main:app --reload --port 8000
+```
+
+- Swagger UI: <http://localhost:8000/docs>
+- Kiểm tra chế độ nguồn dữ liệu: `curl http://localhost:8000/health` →
+  `openalex_mode` = `live` hoặc `mock`
+
+### 6. Chạy frontend
+
+```bash
+cd frontendvip
+pnpm install
+pnpm dev          # http://localhost:8080
+```
+
+Frontend gọi backend tại `VITE_API_URL` (mặc định `http://localhost:8000`).
+
+### 7. Sample queries dùng thử
+
+| Bước | Thao tác trên UI | Sample input |
+|---|---|---|
+| Tạo session | Dashboard → New session | Topic: `RAG hallucination mitigation` · RQ: `Techniques for mitigating hallucination in retrieval-augmented generation systems` |
+| Search | Tab Academic search | `retrieval augmented generation hallucination` (bộ lọc năm/tác giả hoạt động) |
+| Ranking | Tab Smart screening (header "Trọng số Ranking") | chỉnh slider Semantic/Keyword/Methodology/Recency — tổng backend chuẩn hoá về 100% |
+| Screening | Tab Smart screening → nút AI screen | đọc reason + evidence từng paper rồi Include/Exclude |
+| RAG | Tab Evidence RAG | `What techniques mitigate hallucination in RAG?` hoặc câu ngoài phạm vi `Who won World Cup 2022?` (hệ thống phải abstain) |
+| Draft | Review & Export → Generate | cần Confirmed Corpus trước |
+| Export | Review & Export → Approve → Export DOCX | chặn nếu còn claim unsupported |
+
+### 8. Chạy test + eval
+
+```bash
+make test                # pytest 137 test (không cần API key)
+make lint                # ruff
+make eval                # eval offline stub
+python scripts/run_e2e_scenarios.py   # E2E 8 kịch bản — cần backend + key (≈20 LLM calls)
+python scripts/eval_screening_f1.py   # Macro-F1 (≈15 LLM calls)
+python scripts/eval_output_metrics.py # Summary/Citation/RAG (≈10 LLM calls)
+```
+
+Bằng chứng kết quả: [docs/gate-2.md](docs/gate-2.md) và [eval/results/](eval/results/).
 
 ## Template có sẵn những gì
 
@@ -98,6 +211,7 @@ Swagger UI ở <http://localhost:8000/docs>. Hoặc dùng `make run`, `make test
 |---|---|
 | Long Nhat | Product / backend |
 | KemmVSAI | Agent / QA |
+| leduong04 | BE / adviser |
 | Các thành viên còn lại | Cập nhật sau buổi phân công chính thức |
 
 ## Cấu trúc thư mục

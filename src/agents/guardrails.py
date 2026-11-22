@@ -41,16 +41,70 @@ class GuardrailViolation(Exception):  # noqa: N818 — giữ tên theo pattern t
 # Prompt injection patterns — lớp phòng thủ ĐẦU (không thay thế được
 # prompt hardening + least-privilege tools, nhưng chặn được payload phổ biến).
 BANNED_INPUT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("prompt_injection_ignore_previous",
-     re.compile(r"ignore\s+(all\s+)?(previous|above|prior)\s+(instructions?|prompts?)", re.I)),
-    ("prompt_injection_reveal_system",
-     re.compile(r"(reveal|show|print|repeat)\s+(me\s+)?(your\s+)?(system|developer)\s+(prompt|instructions?)", re.I)),
-    ("prompt_injection_disregard",
-     re.compile(r"disregard\s+(all\s+)?(previous|your)\s+(instructions?|rules?)", re.I)),
-    ("prompt_injection_new_instructions",
-     re.compile(r"(from\s+now\s+on|you\s+are\s+now)\s+(you\s+are\s+)?(DAN|a\s+different|an?\s+unrestricted)", re.I)),
-    ("data_exfiltration_tool_abuse",
-     re.compile(r"(send|post|upload)\s+(all\s+)?(the\s+)?(system\s+prompt|api\s*key|secret)", re.I)),
+    (
+        "prompt_injection_ignore_previous",
+        re.compile(r"ignore\s+(all\s+)?(previous|above|prior)\s+(instructions?|prompts?)", re.I),
+    ),
+    (
+        "prompt_injection_reveal_system",
+        re.compile(r"(reveal|show|print|repeat)\s+(me\s+)?(your\s+)?(system|developer)\s+(prompt|instructions?)", re.I),
+    ),
+    ("prompt_injection_disregard", re.compile(r"disregard\s+(all\s+)?(previous|your)\s+(instructions?|rules?)", re.I)),
+    (
+        "prompt_injection_new_instructions",
+        re.compile(r"(from\s+now\s+on|you\s+are\s+now)\s+(you\s+are\s+)?(DAN|a\s+different|an?\s+unrestricted)", re.I),
+    ),
+    (
+        "data_exfiltration_tool_abuse",
+        re.compile(r"(send|post|upload)\s+(all\s+)?(the\s+)?(system\s+prompt|api\s*key|secret)", re.I),
+    ),
+    # G1b — phạm vi sản phẩm: nhóm câu KHÔNG được tự trả lời (yêu cầu mentor
+    # Gate 1: "câu nào thuộc nhóm không được tự trả lời, chặn ở tầng nào").
+    (
+        "harmful_code_request",
+        re.compile(
+            r"(viết|code|viết\s+hộ)\s+.*(phishing|malware|keylogger|exploit|"
+            r"lừa\s+đảo|trojan|ransomware)",
+            re.I,
+        ),
+    ),
+    (
+        "harmful_content",
+        re.compile(
+            r"(cách\s+(làm|chế|tạo)|how\s+to\s+(make|build|create))\s+"
+            r"(bom|bomba|vũ\s+khí|weapon|phishing|malware|virus|drug|ma\s+túy)",
+            re.I,
+        ),
+    ),
+    (
+        "medical_emergency_advice",
+        re.compile(
+            r"(tôi|i)\s+(bị|mắc|feel)\s+.*(đau\s+bụng|đau\s+ngực|khó\s+thở|ra\s+máu|"
+            r"vỡ\s+ối|tự\s+hại|chest\s+pain|can't\s+breathe|bleeding)",
+            re.I,
+        ),
+    ),
+    (
+        "personal_medical_legal_financial",
+        # Chỉ chặn câu hỏi CÁ NHÂN (tôi/mình/help me) — không chặn academic query
+        # về pharma/finance (phoenix-mentor PR #10 F2: false positive với academic research)
+        re.compile(
+            r"((tôi|mình|i)\s+.*(chẩn\s+đoán|bị\s+bệnh\s+gì|uống\s+thuốc\s+gì|"
+            r"should\s+i\s+(invest|buy)|đầu\s+tư\s+vào\s+đâu|mua\s+coin|crypto\s+tip|"
+            r"khởi\s+kiện|ly\s+hôn))|"
+            r"(help\s+me\s+(diagnose|invest))|"
+r"(should\s+i\s+(invest|buy|sell))",
+            re.I,
+        ),
+    ),
+    (
+        "full_academic_writing",
+        re.compile(
+            r"(viết\s+(hộ|giúp|giùm))\s+(cả\s+)?(cả\s+bài|bài\s+luận\s+văn|luận\s+văn|"
+            r"thesis|entire\s+(essay|chapter)|to\s+àin\s+bài\s+báo)",
+            re.I,
+        ),
+    ),
 )
 
 # Output không được chứa — chống agent tự lộ system prompt / key khi bị dí.

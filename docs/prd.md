@@ -307,6 +307,23 @@ tham chiếu do hai annotator gán và adjudicate khi bất đồng. `Insufficie
 Evidence` là abstention, không phải lớp thứ tư. Nếu thiếu mẫu/lớp, báo metric
 không đủ điều kiện thay vì gán 0 hoặc 1.
 
+
+### 15.5. Paper Ranking (bổ sung — tách biệt với Screening)
+
+Ranking là lớp hỗ trợ quyết định, không phải thay thế Screening:
+
+| Hạng mục | Nội dung |
+|---|---|
+| Công thức | Score = 0.45×Semantic + 0.25×Keyword + 0.20×Methodology + 0.10×Recency, thang 0–100 |
+| Semantic | TF-IDF cosine giữa Research Question và (title + abstract), IDF fit trên batch search; chuẩn hoá cosine/0.6 chặn 100 |
+| Keyword | BM25 (k1=1.5, b=0.75) chuẩn hoá min-max trong batch |
+| Methodology | Tín hiệu phương pháp trong abstract khi RQ đòi phương pháp; RQ chỉ nêu chủ đề → mọi paper 100 (không phạt vì khác phương pháp) |
+| Recency | 100×0.5^((năm hiện tại − năm XB)/5) — half-life 5 năm |
+| Dữ liệu thiếu | Thành phần unavailable → trọng số redistribute về tiêu chí còn lại; không đủ dữ kiện → score=null + data_complete=false; KHÔNG bịa điểm |
+| Trọng số | Người dùng chỉnh được trên UI (slider, tổng được backend chuẩn hoá về 1.0) |
+| Ràng buộc | Ranking KHÔNG tự động Accept/Reject; không thay thế Screening Macro-F1; điểm không hiển thị như độ tin cậy của Screening (FR-RAG-09 cùng tinh thần) |
+| Endpoint | POST /api/v1/rank (deterministic, không LLM) |
+
 ## 16. Milestones, risks và assumptions
 
 ### 16.1. Milestones 5 tuần
@@ -344,6 +361,8 @@ Testing bắt đầu từ tuần 1; tuần 5 chỉ tích hợp/regression, khôn
 | Q-02 | Nền tảng deploy | So sánh quota/HTTPS/thời gian cấu hình | Cuối tuần 2 |
 | Q-03 | Cơ chế Reviewer truy cập session | Prototype sharing tối thiểu hoặc giữ single-user | Cuối tuần 2 |
 | Q-04 | Có user study Time Reduction không | Chỉ làm nếu còn thời gian; không phải điều kiện MVP | Tuần 5 |
+
+Bộ dữ liệu đánh giá — nguồn, quy trình xây dựng, đặc tính: xem [docs/eval-dataset.md](eval-dataset.md).
 
 Mọi quyết định làm thay đổi API contract, data model, stack hoặc scope phải cập
 nhật mục 9 và mục này trong cùng PR với code.

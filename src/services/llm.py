@@ -60,13 +60,42 @@ def get_llm(task_type: TaskType = "generate") -> ChatOpenAI:
 
     if not api_key:
         raise ValueError(
-            f"Thiếu API key cho LLM_PROVIDER={settings.llm_provider}. "
-            "Cấu hình key trong .env trước khi gọi LLM."
+            f"Thiếu API key cho LLM_PROVIDER={settings.llm_provider}. Cấu hình key trong .env trước khi gọi LLM."
         )
+
+    # max_tokens theo task. Model free reasoning (flint, nemotron) đốt phần lớn
+    # token cho trường `reasoning` TRƯỚC khi xuất content — max_tokens quá nhỏ
+    # → finish_reason=length với content rỗng (lỗi 21/11/2025: screening/
+    # summary failed 100% chỉ vì max_tokens 600/2000 < reasoning budget).
+    # Mức an toàn cho model reasoning: classify/judge 3000, generate 12000.
+    # Cấu hình được qua .env (OPENAI_MAX_TOKENS_CLASSIFY / OPENAI_MAX_TOKENS_GENERATE)
+    # — model non-reasoning (particle, gemma) chỉ cần ~600/2000, tiết kiệm quota.
+    if task_type in ("classify", "judge"):
+        task_max_tokens = settings.llm_max_tokens_classify
+    else:
+        task_max_tokens = settings.llm_max_tokens_generate
 
     return ChatOpenAI(
         model=model_name,
         api_key=api_key,
         base_url=base_url,
         temperature=temperature,
+        max_tokens=task_max_tokens,
+        # OpenRouter fallback chain: khi model chính bị upstream rate-limit
+        # ("temporarily rate-limited upstream"), OpenRouter tự thử model kế
+        # tiếp trong danh sách — hết cảnh 429 dăm ba paper trong batch eval.
+        # Chỉ có tác dụng qua OpenRouter (provider OpenAI bỏ qua trường này).
+        # ⚠️ Cost (review PR #11): fallback chạy SILENT — giữ danh sách này
+        # toàn model :free, hoặc review chi phí trước khi thêm model trả phí.
+        extra_body={"models": settings.llm_fallback_models},
     )
+
+
+def structured_llm(task_type: str, schema: type):
+    """LLM với structured output qua function_calling — OpenRouter-safe.
+
+    method mặc định của langchain (json_schema strict) bị OpenRouter 400
+    ("Provider returned error") với một số model; function_calling chạy ổn
+    trên cùng model. Đây là đường duy nhất để reason/finalize chạy thật.
+    """
+    return get_llm(task_type).with_structured_output(schema, method="function_calling")

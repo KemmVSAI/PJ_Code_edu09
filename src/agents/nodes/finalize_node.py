@@ -4,6 +4,12 @@ Vì sao tồn tại: output cuối là thứ user nhìn thấy — PHẢI qua l�
 (viền FinalAnswer + check_output_text chống leak system prompt / API key).
 Node partial là escape hatch: trả lời với dữ kiện có được + cảnh báo rõ
 ràng là thiếu, thay vì treo hay bịa.
+
+Fallback JSON thuần (BUG-01, eval-evidence-report MT-02): một số model free
+(particle, flint) trả arguments=None cho function_calling schema → structured
+output trả None → Pydantic raise → /chat 500. Đường 2: yêu cầu JSON thuần theo
+prompt + parse tay — cùng pattern screening/summary đã dùng. Fail loudly nếu
+cả 2 đường đều lỗi (không bịa).
 """
 
 from __future__ import annotations
@@ -14,7 +20,7 @@ from collections.abc import Awaitable, Callable
 from src.agents.guardrails import guardrails
 from src.agents.state import AgentState
 from src.models.schemas import FinalAnswer
-from src.services.llm import get_llm
+from src.services.llm import get_llm, structured_llm
 
 logger = logging.getLogger("ai20k.finalize")
 
@@ -32,21 +38,54 @@ Chỉ dùng dữ kiện trong tool trace. Thiếu thì nói thiếu. confidence 
 </instructions>
 <output_format>Đúng schema FinalAnswer (answer, confidence, used_tools).</output_format>"""
 
+_RAW_JSON_PROMPT = """{base_prompt}
+
+Trả về DUY NHẤT một JSON object (không markdown, không giải thích) đúng schema:
+{{
+  "answer": "<câu trả lời cuối cho user, tiếng Việt>",
+  "confidence": <số 0.0 đến 1.0>,
+  "used_tools": [<tên các tool đã dùng, mảng chuỗi>]
+}}"""
+
 
 async def llm_generate(state: AgentState, partial: bool = False) -> FinalAnswer:
-    """Default generate_fn — model mạnh (generate tier) vì đây là đầu ra chính."""
-    llm = get_llm("generate").with_structured_output(FinalAnswer)
+    """Default generate_fn — model mạnh (generate tier) vì đây là đầu ra chính.
+
+    Đường 1: structured output (function_calling). Model free đôi khi trả None
+    (arguments không parse được) → đường 2: JSON thuần + parse tay (BUG-01).
+    """
+    prompt = _build_prompt(state, partial)
+    try:
+        llm = structured_llm("generate", FinalAnswer)
+        result = await llm.ainvoke(prompt)
+        if result is not None:
+            return result
+        logger.warning("finalize: structured output trả None — fallback JSON thuần")
+    except Exception as exc:  # noqa: BLE001 — structured path lỗi → thử đường 2
+        logger.warning("finalize: structured output lỗi (%s) — fallback JSON thuần", str(exc)[:80])
+
+    # Đường 2 — JSON thuần, cùng pattern screening.py/summary_service.py
+    raw_llm = get_llm("generate")
+    resp = await raw_llm.ainvoke(_RAW_JSON_PROMPT.format(base_prompt=prompt))
+    content = resp.content if hasattr(resp, "content") else str(resp)
+    text = content.strip()
+    if text.startswith("```"):
+        text = text.split("```")[1].removeprefix("json").strip()
+    return FinalAnswer.model_validate_json(text)
+
+
+def _build_prompt(state: AgentState, partial: bool) -> str:
     trace = "\n".join(f"- {t['tool']}({t['args']}) -> {t['output']}" for t in state.get("tool_trace", []))
     partial_note = (
         "\nLƯU Ý: hết vòng lặp tối đa mà chưa đủ dữ kiện — trả lời phần có được và ghi rõ phần thiếu."
-        if partial else ""
+        if partial
+        else ""
     )
-    prompt = _GENERATE_PROMPT.format(
+    return _GENERATE_PROMPT.format(
         query=state.get("query", ""),
         tool_trace=trace or "(không có tool nào được gọi)",
         partial_note=partial_note,
     )
-    return await llm.ainvoke(prompt)
 
 
 def _make_finalize(generate_fn: GenerateFn | None, partial: bool):
@@ -56,10 +95,7 @@ def _make_finalize(generate_fn: GenerateFn | None, partial: bool):
         # Nhánh từ chối do guardrail input — không gọi LLM, trả lời canned tường minh.
         if state.get("refusal_reason"):
             refusal = FinalAnswer(
-                answer=(
-                    "Tôi không thể xử lý yêu cầu này: "
-                    f"{state['refusal_reason']}"
-                ),
+                answer=(f"Tôi không thể xử lý yêu cầu này: {state['refusal_reason']}"),
                 confidence=1.0,
                 used_tools=[],
             )

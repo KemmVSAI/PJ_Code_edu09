@@ -1,0 +1,13 @@
+{
+ "L1": {
+  "ok": true,
+  "response": "Based only on the provided tool trace, “Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks” is associated with the RAG paper by Lewis et al. (2020), whose mock summary mentions a dense retriever + sequence-to-sequence generator, parametric and non-parametric memory, and results on open-domain QA. The MCP knowledge lookup was first attempted but failed due to a missing required `topic",
+  "latency": 32.7
+ },
+ "L2": {
+  "ok": true,
+  "response": "Theo dữ liệu trong tool trace, tôi không thể trả lời được câu hỏi \"Tell me its main contributions\" (Hãy kể cho tôi về các đóng góp chính của nó).\n\nCác kết quả thu được:\n- `search_knowledge({'query': 'main contributions', 'top_k': 5})` chỉ trả về kết quả mock: `[cite:chunk_demo_1] Kết quả mock cho: main contributions`.\n- Lệnh `mcp_knowledge_lookup` ban đầu gặp lỗi validation vì thiếu trường bắt buộ",
+  "latency": 30.0
+ },
+ "fix": "BUG-01 fallback JSON thuần trong finalize_node"
+}

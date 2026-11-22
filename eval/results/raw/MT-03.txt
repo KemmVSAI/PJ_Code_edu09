@@ -1,0 +1,14 @@
+{
+ "draft_id": 90,
+ "unsupported_before": 0,
+ "block_422": null,
+ "export_base64_len": 51160,
+ "boundary_422": [
+  422,
+  "Kh\u00f4ng th\u1ec3 duy\u1ec7t: draft c\u00f2n 1 claim unsupported \u2014 ph\u1ea3i ch\u1ec9nh s\u1eeda/lo\u1ea1i b\u1ecf tr\u01b0\u1edbc (FR-APR-09)"
+ ],
+ "after_resolve": {
+  "approval_id": 42,
+  "status": "Active"
+ }
+}

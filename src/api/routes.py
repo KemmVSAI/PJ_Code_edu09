@@ -69,3 +69,664 @@ async def chat_resume(request: ResumeRequest) -> ChatResponse:
 async def agent_status():
     """Kiểm tra trạng thái agent."""
     return {"status": "ready", "agent": "LangGraph Agent v2.0"}
+
+
+# ---------------------------------------------------------------------------
+# Research Session & Academic Search (W1 — PRD v1.1 mục 11.2)
+# ---------------------------------------------------------------------------
+
+from src.models.schemas import (  # noqa: E402 — import cùng khối route mới
+    AddPapersRequest,
+    AddPapersResponse,
+    SearchRequest,
+    SearchResponse,
+    SessionCreateRequest,
+    SessionOut,
+)
+from src.services import openalex as openalex_service  # noqa: E402
+from src.services import session_store  # noqa: E402
+
+
+@router.post("/sessions", response_model=SessionOut)
+async def create_session(request: SessionCreateRequest):
+    """Tạo Research Session với Research Question (FR-SES-01)."""
+    session = session_store.create_session(request.message, request.session_id)
+    return SessionOut(**session)
+
+
+@router.get("/sessions", response_model=list[SessionOut])
+async def list_sessions(limit: int = 20):
+    """Danh sách session gần đây — Dashboard cần cho hiển thị project gần đây."""
+    return [SessionOut(**s) for s in session_store.list_sessions(limit)]
+
+
+@router.get("/sessions/{session_id}", response_model=SessionOut)
+async def get_session(session_id: str):
+    """Lấy session — session restore sau restart (FR-SES-02)."""
+    session = session_store.get_session(session_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail="Session không tồn tại")
+    return SessionOut(**session)
+
+
+@router.post("/search", response_model=SearchResponse)
+async def search_papers(request: SearchRequest):
+    """Search OpenAlex — FR-SRCH-01/02/05/06. Lỗi trả error + retry, không kết quả dở."""
+    if session_store.get_session(request.session_id) is None:
+        raise HTTPException(status_code=404, detail="Session không tồn tại")
+    try:
+        papers, total = await openalex_service.search(
+            request.query,
+            request.max_results,
+            year_from=request.year_from,
+            year_to=request.year_to,
+            author=request.author,
+        )
+    except openalex_service.OpenAlexError as exc:
+        logger.warning("OpenAlex failed for session %s: %s", request.session_id, exc)
+        return SearchResponse(
+            session_id=request.session_id,
+            query=request.query,
+            results=[],
+            total_results=0,
+            truncated=False,
+            error=str(exc),
+        )
+    return SearchResponse(
+        session_id=request.session_id,
+        query=request.query,
+        results=papers,
+        total_results=total,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Paper Ranking Engine — điểm 0–100, sắp xếp theo RQ. TÁCH BIỆT với Screening:
+# ranking chỉ tính điểm + sắp xếp, KHÔNG Accept/Reject (quyết định thuộc
+# Human Review /screen/review). Deterministic, không gọi LLM.
+# ---------------------------------------------------------------------------
+
+from src.models.schemas import (  # noqa: E402
+    RankedPaper,
+    RankingComponentScore,
+    RankRequest,
+    RankResponse,
+)
+from src.services import ranking_service  # noqa: E402
+
+
+@router.post("/rank", response_model=RankResponse)
+async def rank_working_set(request: RankRequest):
+    """Rank paper trong Working Set theo Research Question (task Relevance Score).
+
+    - 4 tiêu chí: semantic 45% (TF-IDF cosine), keyword 25% (BM25),
+      methodology 20% (tín hiệu phương pháp, không phạt nếu RQ không đòi),
+      recency 10% (half-life 5 năm).
+    - Thiếu dữ kiện (metadata-only, không year) → thành phần unavailable,
+      trọng số redistribute về tiêu chí còn lại; không đủ dữ kiện → score=null.
+    - Trọng số tuỳ chọn được chuẩn hoá tổng = 1.0.
+    """
+    session = session_store.get_session(request.session_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail="Session không tồn tại")
+
+    working = session_store.get_working_set(request.session_id)
+    if request.paper_ids:
+        by_id = {p.paper_id: p for p in working}
+        missing = [pid for pid in request.paper_ids if pid not in by_id]
+        if missing:
+            raise HTTPException(status_code=404, detail=f"Paper không trong Working Set: {missing}")
+        targets = [by_id[pid] for pid in request.paper_ids]
+    else:
+        targets = working
+
+    if not targets:
+        return RankResponse(
+            session_id=request.session_id,
+            research_question=session["research_question"],
+            ranked=[],
+            weights_default=ranking_service.DEFAULT_WEIGHTS,
+            error="",
+        )
+
+    payload = [p.model_dump() for p in targets]
+    try:
+        ranked = ranking_service.rank_papers(
+            session["research_question"], payload, weights=request.weights
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    out: list[RankedPaper] = []
+    defaults = ranking_service.DEFAULT_WEIGHTS
+    for i, r in enumerate(ranked, start=1):
+        title = next((p.title for p in targets if p.paper_id == r.paper_id), "")
+        out.append(
+            RankedPaper(
+                paper_id=r.paper_id,
+                title=title,
+                total_score=r.total_score,
+                rank=i if r.total_score is not None else 0,
+                components=[
+                    RankingComponentScore(
+                        component=comp,
+                        score=r.components[comp],
+                        weight_applied=round(r.component_weights_applied[comp], 4),
+                        weight_default=defaults[comp],
+                        available=r.components[comp] is not None,
+                    )
+                    for comp in ("semantic", "keyword", "methodology", "recency")
+                ],
+                explanation=r.explanation,
+                data_complete=r.data_complete,
+                missing=r.missing,
+            )
+        )
+    return RankResponse(
+        session_id=request.session_id,
+        research_question=session["research_question"],
+        ranked=out,
+        weights_default=defaults,
+    )
+
+
+@router.post("/sessions/papers", response_model=AddPapersResponse)
+async def add_papers_to_session(request: AddPapersRequest):
+    """Thêm paper vào Working Set — FR-SRCH-03/04 (dedupe OpenAlex ID/DOI chuẩn hóa)."""
+    if session_store.get_session(request.session_id) is None:
+        raise HTTPException(status_code=404, detail="Session không tồn tại")
+
+    # Paper search result không có session — fetch chi tiết từ OpenAlex theo ID.
+    candidates: list = []
+    for pid in request.paper_ids:
+        paper = session_store.get_paper(request.session_id, pid)
+        if paper is not None:
+            # đã trong session → route qua dedupe để trả skipped thay vì lỗi
+            candidates.append(paper)
+            continue
+        try:
+            match = await openalex_service.get_by_id(pid)
+        except openalex_service.OpenAlexError as exc:
+            logger.warning("OpenAlex fetch %s failed: %s", pid, exc)
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        if match is None:
+            raise HTTPException(status_code=404, detail=f"Paper {pid} không tìm thấy trên OpenAlex")
+        candidates.append(match)
+
+    added, skipped = session_store.upsert_papers(request.session_id, candidates)
+    return AddPapersResponse(
+        session_id=request.session_id,
+        added=added,
+        skipped_duplicates=skipped,
+        working_set=session_store.get_working_set(request.session_id),
+    )
+
+
+@router.get("/sessions/{session_id}/papers", response_model=list)
+async def get_working_set(session_id: str):
+    """Working Set của session — session isolation, 404 nếu session không tồn tại."""
+    if session_store.get_session(session_id) is None:
+        raise HTTPException(status_code=404, detail="Session không tồn tại")
+    return session_store.get_working_set(session_id)
+
+
+# ---------------------------------------------------------------------------
+# Smart Screening (W2 — PRD v1.1 mục 11.2): phân loại AI + user review.
+# ---------------------------------------------------------------------------
+
+from src.models.schemas import (  # noqa: E402
+    ReviewDecisionRequest,
+    ReviewDecisionResponse,
+    ScreeningItemOut,
+    ScreenRequest,
+    ScreenResponse,
+)
+from src.services import screening as screening_service  # noqa: E402
+
+
+@router.post("/screen", response_model=ScreenResponse)
+async def screen_papers(request: ScreenRequest):
+    """Phân loại AI các paper trong Working Set (FR-SCRN-01..09).
+
+    Batch tối đa 10 paper/lần; chỉ screen paper chưa có kết quả completed
+    trừ khi chỉ định paper_ids cụ thể. Lỗi kỹ thuật trả classification_status
+    failed/timeout — không gán nhãn nghiệp vụ giả.
+    """
+    session = session_store.get_session(request.session_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail="Session không tồn tại")
+
+    working_set = {p.paper_id: p for p in session_store.get_working_set(request.session_id)}
+    existing = {s["paper_id"]: s for s in session_store.list_screening(request.session_id)}
+
+    # Chọn paper cần screen: chỉ định trước hoặc chưa có kết quả completed
+    if request.paper_ids:
+        targets = [working_set[pid] for pid in request.paper_ids if pid in working_set]
+        missing = [pid for pid in request.paper_ids if pid not in working_set]
+        if missing:
+            raise HTTPException(status_code=404, detail=f"Paper không trong Working Set: {missing}")
+    else:
+        targets = [
+            p for pid, p in working_set.items() if existing.get(pid, {}).get("classification_status") != "completed"
+        ][:10]  # batch 10 (PRD mục 10.3)
+
+    results: list[ScreeningItemOut] = []
+    # Contract thống nhất (review PR #11): response LUÔN gồm trạng thái screening
+    # của toàn bộ Working Set — kết quả mới của paper vừa screen + cached của
+    # paper còn lại. Caller map theo paper_id, không phụ thuộc thứ tự.
+    cached_ids = {pid for pid in existing if pid not in {p.paper_id for p in targets}}
+    for pid in cached_ids:
+        results.append(ScreeningItemOut(title=working_set[pid].title, **existing[pid]))
+
+    for paper in targets:
+        outcome = await screening_service.classify_paper(paper, session["research_question"])
+        session_store.save_screening_result(
+            request.session_id,
+            paper.paper_id,
+            classification_status=outcome["classification_status"],
+            classification_error=outcome.get("classification_error", ""),
+            ai_classification=outcome.get("ai_classification"),
+            reason=outcome.get("reason", ""),
+            evidence=outcome.get("evidence"),
+        )
+        stored = session_store.get_screening(request.session_id, paper.paper_id)
+        results.append(ScreeningItemOut(title=paper.title, **stored))
+
+    summary = screening_service.summarize_batch([r.model_dump() for r in results])
+    return ScreenResponse(session_id=request.session_id, results=results, summary=summary)
+
+
+@router.get("/sessions/{session_id}/screening", response_model=list[ScreeningItemOut])
+async def get_screening_results(session_id: str):
+    """Kết quả screening đã lưu của session — restore sau reload (FR-SES-04)."""
+    if session_store.get_session(session_id) is None:
+        raise HTTPException(status_code=404, detail="Session không tồn tại")
+    working = {p.paper_id: p for p in session_store.get_working_set(session_id)}
+    items = []
+    for s in session_store.list_screening(session_id):
+        paper = working.get(s["paper_id"])
+        items.append(ScreeningItemOut(title=paper.title if paper else "(paper đã xóa)", **s))
+    return items
+
+
+@router.post("/screen/review", response_model=ReviewDecisionResponse)
+async def review_decision(request: ReviewDecisionRequest):
+    """Áp quyết định Accept/Reject/Override của người dùng (FR-SCRN-04).
+
+    - Accept: chỉ hợp lệ cho nhãn judged (Relevant/Partially Relevant/Not
+      Relevant); Insufficient Evidence KHÔNG được Accept trực tiếp (FR-SCRN-05).
+    - Override: bắt buộc kèm final_classification trong 3 nhãn judged.
+    - ai_classification không bao giờ bị ghi đè.
+    - corpus_version chỉ tăng khi membership thay đổi (FR-SES-07).
+    """
+    if session_store.get_session(request.session_id) is None:
+        raise HTTPException(status_code=404, detail="Session không tồn tại")
+    stored = session_store.get_screening(request.session_id, request.paper_id)
+    if stored is None:
+        raise HTTPException(status_code=404, detail="Paper chưa được screening")
+
+    ai_label = stored.get("ai_classification")
+    decision = request.decision
+
+    if decision == "accept":
+        if ai_label not in ("Relevant", "Partially Relevant", "Not Relevant"):
+            raise HTTPException(
+                status_code=422,
+                detail="Không thể Accept 'Insufficient Evidence' — dùng Reject hoặc Override (FR-SCRN-05)",
+            )
+        review_status, final = "Accepted", ai_label
+    elif decision == "reject":
+        review_status, final = "Rejected", None
+    else:  # override
+        if request.final_classification not in ("Relevant", "Partially Relevant", "Not Relevant"):
+            raise HTTPException(
+                status_code=422,
+                detail="Override phải kèm final_classification trong 3 nhãn: Relevant / Partially Relevant / Not Relevant",
+            )
+        review_status, final = "Overridden", request.final_classification
+
+    corpus_version = session_store.apply_review_decision(
+        request.session_id,
+        request.paper_id,
+        review_status,
+        final,
+        request.override_note,
+    )
+    in_corpus = final in ("Relevant", "Partially Relevant") and review_status in ("Accepted", "Overridden")
+    return ReviewDecisionResponse(
+        session_id=request.session_id,
+        paper_id=request.paper_id,
+        review_status=review_status,
+        final_classification=final,
+        corpus_version=corpus_version,
+        in_corpus=in_corpus,
+    )
+
+
+@router.get("/sessions/{session_id}/corpus", response_model=list)
+async def get_corpus(session_id: str):
+    """Confirmed Corpus hiện hành — input của Summary/RAG/Generator (FR-SCRN-07)."""
+    if session_store.get_session(session_id) is None:
+        raise HTTPException(status_code=404, detail="Session không tồn tại")
+    return session_store.get_corpus(session_id)
+
+
+# ---------------------------------------------------------------------------
+# Paper Summarization (W3 — PRD v1.1 mục 11.2): 5 trường + provenance.
+# ---------------------------------------------------------------------------
+
+from src.models.schemas import (  # noqa: E402
+    SummaryRequest,
+    SummaryResponse,
+    SummaryUpdateRequest,
+)
+from src.services import summary_service  # noqa: E402
+
+
+@router.post("/summary", response_model=SummaryResponse)
+async def summarize(request: SummaryRequest):
+    """Tạo summary 5 trường cho một paper trong corpus (FR-SUMM-01..08).
+
+    Paper metadata-only → 4 trường M/D/R/F là not_mentioned, không gọi LLM.
+    Lỗi kỹ thuật sau retry → summary_status failed/timeout, không có fields giả.
+    """
+    if session_store.get_session(request.session_id) is None:
+        raise HTTPException(status_code=404, detail="Session không tồn tại")
+    paper = session_store.get_paper(request.session_id, request.paper_id)
+    if paper is None:
+        raise HTTPException(status_code=404, detail="Paper không trong session")
+
+    summary = await summary_service.summarize_paper(paper)
+    session_store.save_summary(request.session_id, request.paper_id, summary)
+    stored = session_store.get_summary(request.session_id, request.paper_id)
+    assert stored is not None
+    return SummaryResponse(
+        session_id=request.session_id,
+        **{"paper_id": request.paper_id, **stored},
+    )
+
+
+@router.get("/sessions/{session_id}/summaries", response_model=list)
+async def get_summaries(session_id: str):
+    """Toàn bộ summary của session — restore sau reload (FR-SES-04)."""
+    if session_store.get_session(session_id) is None:
+        raise HTTPException(status_code=404, detail="Session không tồn tại")
+    return session_store.list_summaries(session_id)
+
+
+@router.patch("/sessions/{session_id}/papers/{paper_id}/summary")
+async def edit_summary_field(session_id: str, paper_id: str, request: SummaryUpdateRequest):
+    """Sửa một trường summary — user_edited flag, giữ provenance gốc (FR-SUMM-05)."""
+    if session_store.get_session(session_id) is None:
+        raise HTTPException(status_code=404, detail="Session không tồn tại")
+    updated = session_store.update_summary_field(session_id, paper_id, request.field_name, request.value)
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Summary hoặc trường không tồn tại")
+    return {"session_id": session_id, "paper_id": paper_id, **updated}
+
+
+# ---------------------------------------------------------------------------
+# Evidence-based RAG (W4 — PRD v1.1 mục 11.2): hỏi đáp trên corpus hiện hành.
+# ---------------------------------------------------------------------------
+
+from src.models.schemas import (  # noqa: E402
+    RAGRequest,
+    RAGResponse,
+)
+from src.services import rag_service  # noqa: E402
+
+
+@router.post("/rag", response_model=RAGResponse)
+async def rag_ask(request: RAGRequest):
+    """Hỏi đáp trên Confirmed Corpus hiện hành (FR-RAG-01..08).
+
+    - Evidence Chunk dựng từ abstract của corpus; retrieval top-k cố định.
+    - Không chunk khớp → no_matching_evidence + citations rỗng (FR-RAG-06/08).
+    - Lịch sử RAG Exchange lưu corpus_version + evidence snapshot (FR-RAG-12).
+    """
+    session = session_store.get_session(request.session_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail="Session không tồn tại")
+
+    corpus = session_store.get_corpus(request.session_id)
+    if not corpus:
+        return RAGResponse(
+            session_id=request.session_id,
+            question=request.question,
+            answer_status="no_matching_evidence",
+            answer="Confirmed Corpus rỗng — screening và review paper trước khi hỏi (FR-RAG-01).",
+            citations=[],
+            corpus_version=session["corpus_version"],
+        )
+
+    chunks_with_paper = []
+    for paper in corpus:
+        chunks_with_paper.extend((c, paper) for c in rag_service.build_chunks(paper, request.session_id))
+
+    result = await rag_service.answer_question(
+        request.question,
+        session["research_question"],
+        chunks_with_paper,
+        session["corpus_version"],
+    )
+    saved = session_store.save_rag_exchange(request.session_id, request.question, result)
+    return RAGResponse(**saved)
+
+
+@router.get("/sessions/{session_id}/rag", response_model=list)
+async def get_rag_history(session_id: str):
+    """Lịch sử RAG — giữ nguyên nội dung tại thời điểm hỏi (FR-RAG-12)."""
+    if session_store.get_session(session_id) is None:
+        raise HTTPException(status_code=404, detail="Session không tồn tại")
+    return session_store.list_rag_exchanges(session_id)
+
+
+# ---------------------------------------------------------------------------
+# Literature Review Generator (W4): Matrix + Synthesis Draft.
+# ---------------------------------------------------------------------------
+
+from src.models.schemas import (  # noqa: E402
+    DraftContentRequest,
+    DraftStatusRequest,
+    GenerateRequest,
+    GenerateResponse,
+)
+from src.services import generator_service  # noqa: E402
+
+
+@router.post("/generate", response_model=GenerateResponse)
+async def generate(request: GenerateRequest):
+    """Tạo Comparison Matrix + Synthesis Draft từ corpus (FR-GEN-01..04).
+
+    - Matrix deterministic từ Summary; paper chưa có Summary -> Not available.
+    - Synthesis qua LLM; claims resolve về paper trong corpus; khong resolve ->
+      support_status unsupported (FR-GEN-03/06) — approval se chan (W5).
+    - Khong phu thuoc RAG history (FR-GEN-02).
+    """
+    session = session_store.get_session(request.session_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail="Session không tồn tại")
+    corpus = session_store.get_corpus(request.session_id)
+    if not corpus:
+        raise HTTPException(
+            status_code=422,
+            detail="Confirmed Corpus rỗng — screening + review trước khi Generate (FR-GEN-02)",
+        )
+
+    summaries = {s["paper_id"]: s for s in session_store.list_summaries(request.session_id)}
+    result = await generator_service.generate_draft(session["research_question"], corpus, summaries)
+    saved = session_store.save_draft(
+        request.session_id,
+        {
+            "content": result.get("draft_markdown", ""),
+            "matrix": result.get("matrix", []),
+            "claims": result.get("claims", []),
+            "unsupported_count": result.get("unsupported_count", 0),
+            "corpus_version": session["corpus_version"],
+        },
+    )
+    return GenerateResponse(
+        generation_status=result["generation_status"],
+        generation_error=result.get("generation_error", ""),
+        **saved,
+    )
+
+
+@router.get("/sessions/{session_id}/draft")
+async def get_draft(session_id: str):
+    """Draft mới nhất của session — restore (FR-SES-04)."""
+    if session_store.get_session(session_id) is None:
+        raise HTTPException(status_code=404, detail="Session không tồn tại")
+    draft = session_store.get_latest_draft(session_id)
+    if draft is None:
+        return {"session_id": session_id, "generation_status": "no_draft"}
+    return draft
+
+
+@router.post("/sessions/{session_id}/draft/status")
+async def update_draft_status(session_id: str, request: DraftStatusRequest):
+    """Đổi trạng thái draft (Approve ở trang Review — W5 thêm snapshot/hash)."""
+    if session_store.get_session(session_id) is None:
+        raise HTTPException(status_code=404, detail="Session không tồn tại")
+    draft = session_store.set_draft_status(session_id, request.draft_id, request.status)
+    if draft is None:
+        raise HTTPException(status_code=404, detail="Draft không tồn tại")
+    return draft
+
+
+@router.patch("/sessions/{session_id}/draft/content")
+async def update_draft_content(session_id: str, request: DraftContentRequest):
+    """Sửa nội dung draft (FR-APR-03/07): hash tính lại theo content mới,
+    status về Pending Review; Approval Active cũ sẽ lệch hash → bị chặn export."""
+    if session_store.get_session(session_id) is None:
+        raise HTTPException(status_code=404, detail="Session không tồn tại")
+    updated = session_store.update_draft_content(session_id, request.draft_id, request.content)
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Draft không tồn tại")
+    return updated
+
+# ---------------------------------------------------------------------------
+# Approval & Export (W5 — PRD v1.1 mục 11.2): snapshot bất biến + DOCX.
+# ---------------------------------------------------------------------------
+
+from src.models.schemas import (  # noqa: E402
+    ApproveRequest,
+    ApproveResponse,
+    ExportResponse,
+)
+from src.services import docx_service  # noqa: E402
+
+
+@router.post("/draft/approve", response_model=ApproveResponse)
+async def approve_draft(request: ApproveRequest):
+    """Phê duyệt draft — tạo Approval Snapshot bất biến (FR-APR-01/02).
+
+    Chặn approval nếu draft còn claim unsupported (FR-APR-09, FR-GEN-06/11).
+    Snapshot Active cũ của cùng draft bị invalidated khi approve lại.
+    """
+    if session_store.get_session(request.session_id) is None:
+        raise HTTPException(status_code=404, detail="Session không tồn tại")
+    result = session_store.create_approval_snapshot(request.session_id, request.draft_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Draft không tồn tại")
+    if result.get("error") == "unsupported_claims":
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"Không thể duyệt: draft còn {result['unsupported_count']} claim "
+                "unsupported — phải chỉnh sửa/loại bỏ trước (FR-APR-09)"
+            ),
+        )
+    if result.get("error") == "empty_draft":
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "Không thể duyệt: draft rỗng (generation failed) — hãy Generate "
+                "lại khi corpus đã sẵn sàng (FR-APR-02)"
+            ),
+        )
+    assert result is not None and "approval_id" in result
+    return ApproveResponse(**result)
+
+
+@router.get("/sessions/{session_id}/approval")
+async def get_approval(session_id: str, draft_id: int):
+    """Snapshot Active của draft (nếu có) — trang Review hiển thị trạng thái."""
+    if session_store.get_session(session_id) is None:
+        raise HTTPException(status_code=404, detail="Session không tồn tại")
+    approval = session_store.get_active_approval(session_id, draft_id)
+    if approval is None:
+        return {"session_id": session_id, "draft_id": draft_id, "status": "no_approval"}
+    return approval
+
+
+@router.get("/sessions/{session_id}/exports")
+async def get_exports(session_id: str, approval_id: int):
+    """Export Records của một approval — lịch sử file DOCX đã sinh (FR-APR-05)."""
+    if session_store.get_session(session_id) is None:
+        raise HTTPException(status_code=404, detail="Session không tồn tại")
+    return session_store.list_export_records(approval_id)
+
+
+@router.post("/export", response_model=ExportResponse)
+async def export_docx(request: ApproveRequest):
+    """Sinh file DOCX từ Approval Snapshot (FR-APR-04/05).
+
+    Điều kiện đồng thời (FR-APR-04): draft Approved; snapshot Active; canonical
+    hash khớp; corpus_version hiện hành khớp approved_corpus_version. Không gọi
+    LLM. Mỗi lần export tạo một Export Record với export_file_hash riêng.
+    """
+    session = session_store.get_session(request.session_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail="Session không tồn tại")
+    draft = session_store.get_draft_by_id(request.session_id, request.draft_id)
+    if draft is None:
+        raise HTTPException(status_code=404, detail="Draft không tồn tại")
+    approval = session_store.get_active_approval(request.session_id, request.draft_id)
+    if approval is None or approval["status"] != "Active":
+        raise HTTPException(status_code=422, detail="Chưa có Approval Snapshot hợp lệ — approve trước (FR-APR-04)")
+    if draft["status"] != "Approved":
+        raise HTTPException(status_code=422, detail="Draft không ở trạng thái Approved (FR-APR-04a)")
+    if draft["content_hash"] != approval["approved_content_hash"]:
+        raise HTTPException(status_code=422, detail="Draft đã thay đổi sau approval (FR-APR-04b)")
+    if session["corpus_version"] != approval["approved_corpus_version"]:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Corpus đã thay đổi (v{session['corpus_version']} ≠ v{approval['approved_corpus_version']}) — rebuild + approve lại (FR-APR-04c)",
+        )
+
+    # Sinh DOCX từ SNAPSHOT (không phải draft hiện hành) — FR-APR-05
+    corpus = session_store.get_corpus(request.session_id)
+    papers_by_id = {
+        p.paper_id: {"title": p.title, "authors": p.authors, "year": p.year, "venue": p.venue, "doi": p.doi}
+        for p in corpus
+    }
+    docx_bytes = docx_service.build_docx(
+        session["research_question"],
+        approval["approved_content_snapshot"],
+        papers_by_id,
+    )
+    file_name = docx_service.export_file_name(approval["approval_id"], request.session_id)
+    record = session_store.save_export_record(
+        approval["approval_id"], file_name, docx_service.file_hash(docx_bytes)
+    )
+    import base64
+
+    return ExportResponse(
+        **record,
+        file_base64=base64.b64encode(docx_bytes).decode(),
+        approved_content_hash=approval["approved_content_hash"],
+    )
+
+
+@router.post("/sessions/{session_id}/invalidate-approvals")
+async def invalidate_approvals(session_id: str):
+    """FR-APR-08: corpus_version đổi → invalidate snapshot Active không khớp.
+
+    Gọi tự động sau mỗi review decision; endpoint này để admin/debug.
+    """
+    session = session_store.get_session(session_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail="Session không tồn tại")
+    count = session_store.invalidate_stale_approvals(session_id, session["corpus_version"])
+    return {"session_id": session_id, "invalidated": count}
