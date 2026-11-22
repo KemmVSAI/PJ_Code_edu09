@@ -120,20 +120,24 @@ export function PaperDetailsPanel({ workspace }: PaperDetailsPanelProps) {
         <div>
           <dt className="text-xs text-muted-foreground">Citations</dt>
           <dd className="font-medium tabular-nums text-foreground">
-            {paper.citations}
+            {paper.citations || "—"}
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-muted-foreground">Relevance</dt>
+          <dt className="text-xs text-muted-foreground">
+            <span title="Điểm relevance của OpenAlex cho query — sắp xếp nội bộ, không phải độ tin cậy AI">
+              OpenAlex relevance
+            </span>
+          </dt>
           <dd className="flex items-center gap-2 font-medium tabular-nums text-foreground">
-            {paper.relevance}
+            {paper.relevance || "—"}
             <span className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-200">
               <span
                 className={cn(
                   "block h-full rounded-full",
                   scoreBarTone(paper.relevance),
                 )}
-                style={{ width: `${paper.relevance}%` }}
+                style={{ width: `${Math.min(100, paper.relevance)}%` }}
               />
             </span>
           </dd>
@@ -146,29 +150,33 @@ export function PaperDetailsPanel({ workspace }: PaperDetailsPanelProps) {
         </div>
       </dl>
 
-      <DetailSection title="Key finding">
-        <p className="rounded-lg border border-indigo-100 bg-indigo-50/60 p-3 text-sm leading-relaxed text-foreground">
-          {paper.keyFinding}
-        </p>
-      </DetailSection>
+      {paper.keyFinding ? (
+        <DetailSection title="Key finding">
+          <p className="rounded-lg border border-indigo-100 bg-indigo-50/60 p-3 text-sm leading-relaxed text-foreground">
+            {paper.keyFinding}
+          </p>
+        </DetailSection>
+      ) : null}
 
-      <DetailSection title="Supporting evidence">
-        <ul className="space-y-3">
-          {paper.evidence.map((item) => (
-            <li
-              key={item.quote}
-              className="rounded-lg border-l-2 border-primary bg-white py-1 pl-3"
-            >
-              <p className="text-xs font-medium text-muted-foreground">
-                {item.section}
-              </p>
-              <blockquote className="mt-1 text-sm italic leading-relaxed text-foreground">
-                “{item.quote}”
-              </blockquote>
-            </li>
-          ))}
-        </ul>
-      </DetailSection>
+      {paper.evidence.length > 0 && (
+        <DetailSection title="Supporting evidence">
+          <ul className="space-y-3">
+            {paper.evidence.map((item) => (
+              <li
+                key={item.quote}
+                className="rounded-lg border-l-2 border-primary bg-white py-1 pl-3"
+              >
+                <p className="text-xs font-medium text-muted-foreground">
+                  {item.section}
+                </p>
+                <blockquote className="mt-1 text-sm italic leading-relaxed text-foreground">
+                  “{item.quote}”
+                </blockquote>
+              </li>
+            ))}
+          </ul>
+        </DetailSection>
+      )}
 
       <DetailSection title="Abstract">
         <p className="text-sm leading-relaxed text-muted-foreground">
@@ -176,11 +184,13 @@ export function PaperDetailsPanel({ workspace }: PaperDetailsPanelProps) {
         </p>
       </DetailSection>
 
-      <DetailSection title="Limitations">
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          {paper.limitation}
-        </p>
-      </DetailSection>
+      {paper.limitation ? (
+        <DetailSection title="Limitations">
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            {paper.limitation}
+          </p>
+        </DetailSection>
+      ) : null}
 
       <DetailSection title="AI screening">
         <div className="space-y-2 rounded-lg border border-border p-3">
@@ -196,18 +206,20 @@ export function PaperDetailsPanel({ workspace }: PaperDetailsPanelProps) {
         </div>
       </DetailSection>
 
-      <DetailSection title="Keywords">
-        <div className="flex flex-wrap gap-1.5">
-          {paper.keywords.map((keyword) => (
-            <span
-              key={keyword}
-              className="rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-700"
-            >
-              {keyword}
-            </span>
-          ))}
-        </div>
-      </DetailSection>
+      {paper.keywords.length > 0 && (
+        <DetailSection title="Keywords">
+          <div className="flex flex-wrap gap-1.5">
+            {paper.keywords.map((keyword) => (
+              <span
+                key={keyword}
+                className="rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-700"
+              >
+                {keyword}
+              </span>
+            ))}
+          </div>
+        </DetailSection>
+      )}
 
       {inSession && (
         <DetailSection title="Your decision">

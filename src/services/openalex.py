@@ -19,7 +19,10 @@ import httpx
 
 from src.models.schemas import PaperOut
 
-_OPENALEX_BASE = "https://api.openalex.org/works"
+# Base URL cấu hình được qua env — phục vụ fault-injection test (MT-05):
+# trỏ OPENALEX_BASE_URL tới server chết để mô phỏng OpenAlex down mà không
+# phải chặn network thật. Mặc định giữ nguyên URL production.
+_OPENALEX_BASE = os.getenv("OPENALEX_BASE_URL", "https://api.openalex.org/works")
 _TIMEOUT_S = 15.0
 _RECONSTRUCT_ABSTRACT = "abstract_inverted_index"
 
@@ -64,6 +67,8 @@ def _normalize_work(work: dict[str, Any]) -> PaperOut:
         abstract=abstract,
         source_type="abstract" if abstract else "metadata_only",
         openalex_url=str(work.get("id") or ""),
+        cited_by_count=int(work.get("cited_by_count") or 0),
+        relevance_score=float(work.get("relevance_score") or 0.0),
     )
 
 
@@ -137,6 +142,8 @@ async def get_by_id(paper_id: str) -> PaperOut:
 _MOCK_WORKS = [
     {
         "id": "https://openalex.org/W10000001",
+        "cited_by_count": 1850,
+        "relevance_score": 245.5,
         "display_name": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
         "publication_year": 2021,
         "doi": "https://doi.org/10.1234/rag-2021",
@@ -156,6 +163,8 @@ _MOCK_WORKS = [
     },
     {
         "id": "https://openalex.org/W10000002",
+        "cited_by_count": 920,
+        "relevance_score": 198.2,
         "display_name": "A Survey of Hallucination in Large Language Models",
         "publication_year": 2023,
         "doi": "https://doi.org/10.1234/hallu-2023",
@@ -178,6 +187,8 @@ _MOCK_WORKS = [
     },
     {
         "id": "https://openalex.org/W10000003",
+        "cited_by_count": 310,
+        "relevance_score": 87.0,
         "display_name": "Systematic Literature Review Methodology",
         "publication_year": 2022,
         "doi": "",

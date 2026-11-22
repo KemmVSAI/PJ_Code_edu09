@@ -168,8 +168,22 @@ def _conn() -> sqlite3.Connection:
         _LOCAL.conn.execute("PRAGMA busy_timeout = 30000")
         _LOCAL.conn.execute("PRAGMA journal_mode = WAL")
         _LOCAL.conn.executescript(_SCHEMA)
+        _migrate_paper_columns(_LOCAL.conn)
         _LOCAL.conn.commit()
     return _LOCAL.conn
+
+
+def _migrate_paper_columns(conn: sqlite3.Connection) -> None:
+    """Thêm cột cited_by_count/relevance_score cho DB cũ (migration nhẹ).
+
+    CREATE TABLE IF NOT EXISTS không thêm cột cho bảng đã tồn tại — DB của
+    session cũ thiếu 2 trường metadata OpenAlex mới. ALTER chỉ chạy khi thiếu.
+    """
+    existing = {r["name"] for r in conn.execute("PRAGMA table_info(paper)").fetchall()}
+    if "cited_by_count" not in existing:
+        conn.execute("ALTER TABLE paper ADD COLUMN cited_by_count INTEGER NOT NULL DEFAULT 0")
+    if "relevance_score" not in existing:
+        conn.execute("ALTER TABLE paper ADD COLUMN relevance_score REAL NOT NULL DEFAULT 0")
 
 
 def _now() -> str:
@@ -320,6 +334,7 @@ def list_sessions(limit: int = 20) -> list[dict]:
 
 
 def _row_to_paper(row: sqlite3.Row) -> PaperOut:
+    keys = row.keys()
     return PaperOut(
         paper_id=row["paper_id"],
         session_id=row["session_id"],
@@ -330,6 +345,8 @@ def _row_to_paper(row: sqlite3.Row) -> PaperOut:
         doi=row["doi"],
         abstract=row["abstract"],
         source_type=row["source_type"],
+        cited_by_count=row["cited_by_count"] if "cited_by_count" in keys else 0,
+        relevance_score=row["relevance_score"] if "relevance_score" in keys else 0.0,
     )
 
 
@@ -356,8 +373,8 @@ def upsert_papers(session_id: str, papers: list[PaperOut]) -> tuple[list[PaperOu
             skipped.append(paper.paper_id)
             continue
         conn.execute(
-            "INSERT INTO paper (paper_id, session_id, title, authors_json, year, venue, doi, abstract, source_type, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO paper (paper_id, session_id, title, authors_json, year, venue, doi, abstract, source_type, cited_by_count, relevance_score, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 paper.paper_id,
                 session_id,
@@ -368,6 +385,8 @@ def upsert_papers(session_id: str, papers: list[PaperOut]) -> tuple[list[PaperOu
                 _normalize_doi(paper.doi),
                 paper.abstract,
                 paper.source_type,
+                paper.cited_by_count,
+                paper.relevance_score,
                 now,
             ),
         )

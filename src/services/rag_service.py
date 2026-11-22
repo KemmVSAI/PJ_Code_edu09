@@ -188,7 +188,11 @@ async def answer_question(
         evidence=evidence_block,
     )
 
-    llm = get_llm("generate")
+    # Task "classify" (model rẻ, non-reasoning) thay vì "generate": RAG answer
+    # là trích dẫn evidence nguyên văn, không sáng tạo — model classify đủ chất
+    # lượng và nhanh ~7x (BUG-02: flint reasoning 12.4s vs particle 1.7s),
+    # giữ target <15s của PRD 13.1 với dư địa lớn.
+    llm = get_llm("classify")
     last_error = ""
     for attempt in range(2):
         try:

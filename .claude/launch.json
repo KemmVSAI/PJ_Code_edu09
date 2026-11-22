@@ -3,11 +3,11 @@
   "configurations": [
     {
       "name": "frontendvip",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["dev"],
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["--yes", "pnpm", "dev"],
       "cwd": "C:\\code\\nhom404\\P-107\\frontendvip",
-      "port": 5173,
-      "url": "http://localhost:5173"
+      "port": 8080,
+      "url": "http://localhost:8080"
     },
     {
       "name": "backend",

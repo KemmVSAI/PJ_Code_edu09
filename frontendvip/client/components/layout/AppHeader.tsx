@@ -20,31 +20,29 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { CURRENT_USER } from "@/lib/research-data";
 import { cn } from "@/lib/utils";
 
 import { NAV_ITEMS } from "./navigation";
 
+/** Mock duy nhất còn lại ở header — MVP PRD không có backend auth/notifications
+ *  (docs/prd.md mục 2: chỉ Researcher/Reviewer roles, không user account). UI
+ *  giữ placeholder NHƯNG có nhãn rõ: không tuyên bố đây là dữ liệu thật. */
 const NOTIFICATIONS = [
   {
     id: 1,
-    title: "Clinical NLP Evidence Map is ready for review",
-    time: "5 min ago",
+    title: "Chưa có hệ thống notification — đây là placeholder demo",
+    time: "—",
     unread: true,
-  },
-  {
-    id: 2,
-    title: "24 new papers matched your Edge AI keywords",
-    time: "1 hour ago",
-    unread: true,
-  },
-  {
-    id: 3,
-    title: "Freshwater export finished as CSV",
-    time: "Yesterday",
-    unread: false,
   },
 ];
+
+// Placeholder hiển thị — KHÔNG phải authentication thật (xem Login.tsx note).
+const CURRENT_USER = {
+  initials: "RS",
+  fullName: "Researcher (demo)",
+  email: "MVP chưa có đăng nhập — PRD mục 2",
+  role: "Research Lead",
+};
 
 interface AppHeaderProps {
   searchQuery: string;
