@@ -1,0 +1,31 @@
+{
+ "Q1": {
+  "session_id": "d26f119fd48a4a46b3865a211c3f2b22",
+  "question": "What is the superconducting coherence time for quantum error correction circuits?",
+  "answer_status": "no_matching_evidence",
+  "answer": "Không tìm thấy evidence phù hợp trong Confirmed Corpus cho câu hỏi này.",
+  "citations": [],
+  "corpus_version": 3
+ },
+ "Q1_latency_s": 2.1,
+ "Q2": {
+  "session_id": "d26f119fd48a4a46b3865a211c3f2b22",
+  "question": "How many qubits does the quantum processor described in these papers have?",
+  "answer_status": "no_matching_evidence",
+  "answer": "Không tìm thấy evidence phù hợp trong Confirmed Corpus cho câu hỏi này.",
+  "citations": [],
+  "corpus_version": 3
+ },
+ "Q2_latency_s": 2.04,
+ "in_scope_check": {
+  "status": "sufficient_evidence",
+  "citations": 1,
+  "latency_s": 12.37,
+  "answer": "According to [W10000001_c1], RAG reduces hallucination by combining retrieval with synthesis to reduce hallucination."
+ },
+ "in_scope_check_after_bug02_fix": {
+  "latency_s": 7.6,
+  "status": "sufficient_evidence",
+  "citations": 1
+ }
+}

@@ -52,8 +52,9 @@ CI (`.github/workflows/ci.yml`): ruff + pytest với `APP_ENV=test` và key gi�
    đọc state); checkpointer MemorySaver — invoke bắt buộc `thread_id`. `build_graph()`
    nhận `reason_fn`/`generate_fn` injectable để test không cần API key.
 2. **Research pipeline** (W1–W5, các endpoint còn lại của `src/api/routes.py`): services
-   gọi `get_llm()` trực tiếp, KHÔNG đi qua graph — `openalex` → `screening` →
-   `summary_service` → `rag_service` / `generator_service` → `docx_service`.
+   gọi `get_llm()` trực tiếp, KHÔNG đi qua graph — `openalex` → `ranking_service` (0–100,
+   không LLM) → `screening` → `summary_service` → `rag_service` / `generator_service` →
+   `docx_service`.
    Persistence tập trung tại `src/services/session_store.py` (SQLite WAL) — điểm DUY
    NHẤT chạm DB, mọi query theo `(session_id, paper_id)` (session isolation), dedupe
    theo OpenAlex ID / DOI chuẩn hóa.
@@ -70,6 +71,9 @@ corpus_version không khớp.
   này) chỉ là tóm tắt — khi mâu thuẫn, code thắng.
 - **Fail loudly**: mọi except → log "FAILED" + raise. CẤM silent fallback (return rỗng
   rồi cho qua) — xem docstring `src/agents/guardrails.py` (RCA team 002).
+- **Ranking ≠ Screening**: ranking (`ranking_service`, `/rank`) chỉ tính điểm + sắp xếp —
+  deterministic, không LLM, không Accept/Reject; screening (LLM 4 nhãn + evidence) mới là
+  phân loại; quyết định cuối thuộc Human Review. Điểm ranking không hiển thị như độ tin cậy.
 - **Lỗi kỹ thuật ≠ nhãn nghiệp vụ**: screening/summary lỗi kỹ thuật →
   `classification_status`/`summary_status` = failed/timeout, KHÔNG gán nhãn nghiệp vụ
   giả; tách classification_status (thực thi) khỏi review_status (nghiệp vụ).

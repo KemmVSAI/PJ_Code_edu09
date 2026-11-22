@@ -1,0 +1,7 @@
+{
+ "latency_s": 4.44,
+ "error": "OpenAlex kh\u00f4ng kh\u1ea3 d\u1ee5ng: All connection attempts failed",
+ "results_count": 0,
+ "total_results": 0,
+ "note": "OPENALEX_BASE_URL=http://localhost:9 (connection refused), OPENALEX_MOCK unset (live mode)"
+}
