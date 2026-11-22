@@ -46,6 +46,11 @@ _TOKEN_RE = re.compile(r"[a-zA-ZÀ-ỹ]{2,}")
 # Cờ phương pháp nghiên cứu — "Methodology Relevance": paper nêu phương pháp
 # tương thích với yêu cầu phương pháp trong RQ thì ghi nhận; RQ không yêu cầu
 # phương pháp cụ thể thì KHÔNG phạt (cả hai đều 100 trên thành phần này).
+# NOTE khác cách đo có chủ đích (mentor PR #12): methodology match PHRASE trên
+# raw abstract (sig in text.lower()) — vì "systematic review" là cụm từ, tách
+# token làm mất ý nghĩa; semantic/keyword dùng bag-of-words TF-IDF/BM25. Hai
+# thang đo khác bản chất nhưng cùng phục vụ một thành phần điểm, không so sánh
+# trực tiếp với nhau.
 _METHOD_SIGNALS = [
     "survey", "systematic review", "literature review", "meta-analysis",
     "benchmark", "evaluation framework", "empirical study", "case study",
@@ -108,6 +113,9 @@ class TfidfIndex:
         tf: dict[str, int] = {}
         for t in toks:
             tf[t] = tf.get(t, 0) + 1
+        # toks rỗng → tf rỗng → comprehension duyệt 0 phần tử, KHÔNG chia 0
+        # (mentor PR #12 nghi ZeroDivisionError — đã verify: 2 case stop-words-only
+        # và non-alpha đều trả 0.0 an toàn vì tf luôn rỗng khi toks rỗng).
         return {
             t: (count / len(toks)) * self._idf.get(t, 1.0)
             for t, count in tf.items()
