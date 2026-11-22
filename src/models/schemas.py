@@ -131,6 +131,12 @@ class PaperOut(BaseModel):
         ..., description="metadata_only = không có abstract; abstract = có abstract"
     )
     openalex_url: str = Field("", description="Link OpenAlex")
+    cited_by_count: int = Field(
+        default=0, description="Số lượt trích dẫn OpenAlex (thể hiện sức ảnh hưởng, không phải độ liên quan)"
+    )
+    relevance_score: float = Field(
+        default=0.0, description="Điểm relevance của OpenAlex cho query — chỉ dùng sắp xếp nội bộ (FR-RAG-09)"
+    )
 
 
 class SearchResponse(BaseModel):
@@ -140,6 +146,51 @@ class SearchResponse(BaseModel):
     total_results: int = Field(0, description="Tổng số kết quả OpenAlex báo về")
     truncated: bool = Field(False, description="True nếu OpenAlex lỗi một phần / kết quả tải dở")
     error: str = Field("", description="Thông báo lỗi nếu OpenAlex không khả dụng (FR-SRCH-05)")
+
+
+# ---------------------------------------------------------------------------
+# Paper Ranking Engine — điểm 0–100 theo 4 tiêu chí có trọng số. TÁCH BIỆT với
+# AI Screening (4 nhãn + evidence): ranking chỉ sắp xếp, không Accept/Reject.
+# ---------------------------------------------------------------------------
+
+RankingComponent = Literal["semantic", "keyword", "methodology", "recency"]
+
+
+class RankingComponentScore(BaseModel):
+    component: RankingComponent
+    score: float | None = Field(..., description="0–100; null = dữ liệu thiếu (không bịa)")
+    weight_applied: float = Field(..., description="Trọng số ĐÃ CHUẨN HOÁ thực tế dùng (sau redistribute)")
+    weight_default: float = Field(..., description="Trọng số mặc định ban đầu")
+    available: bool = Field(..., description="False = thiếu dữ kiện, không tính được")
+
+
+class RankedPaper(BaseModel):
+    paper_id: str
+    title: str = ""
+    total_score: float | None = Field(..., description="Điểm tổng 0–100; null = không đủ dữ kiện")
+    rank: int = Field(..., description="Thứ hạng trong danh sách (1 = cao nhất); 0 nếu không xếp được")
+    components: list[RankingComponentScore]
+    explanation: str = Field("", description="Giải thích ngắn gọn cách điểm được tính")
+    data_complete: bool = Field(..., description="True nếu đủ dữ kiện cho cả 4 tiêu chí")
+    missing: list[RankingComponent] = Field(default_factory=list)
+
+
+class RankRequest(BaseModel):
+    session_id: str = Field(..., description="Session — dùng research_question làm query ranking")
+    paper_ids: list[str] | None = Field(
+        None, description="Rank subset của Working Set; bỏ trống = rank toàn bộ Working Set"
+    )
+    weights: dict[RankingComponent, float] | None = Field(
+        None, description="Trọng số tuỳ chọn — sẽ được chuẩn hoá tổng = 1.0"
+    )
+
+
+class RankResponse(BaseModel):
+    session_id: str
+    research_question: str
+    ranked: list[RankedPaper]
+    weights_default: dict[RankingComponent, float]
+    error: str = Field("", description="Lỗi nếu không rank được (vd Working Set rỗng)")
 
 
 class AddPapersRequest(BaseModel):

@@ -140,6 +140,96 @@ async def search_papers(request: SearchRequest):
     )
 
 
+# ---------------------------------------------------------------------------
+# Paper Ranking Engine — điểm 0–100, sắp xếp theo RQ. TÁCH BIỆT với Screening:
+# ranking chỉ tính điểm + sắp xếp, KHÔNG Accept/Reject (quyết định thuộc
+# Human Review /screen/review). Deterministic, không gọi LLM.
+# ---------------------------------------------------------------------------
+
+from src.models.schemas import (  # noqa: E402
+    RankedPaper,
+    RankingComponentScore,
+    RankRequest,
+    RankResponse,
+)
+from src.services import ranking_service  # noqa: E402
+
+
+@router.post("/rank", response_model=RankResponse)
+async def rank_working_set(request: RankRequest):
+    """Rank paper trong Working Set theo Research Question (task Relevance Score).
+
+    - 4 tiêu chí: semantic 45% (TF-IDF cosine), keyword 25% (BM25),
+      methodology 20% (tín hiệu phương pháp, không phạt nếu RQ không đòi),
+      recency 10% (half-life 5 năm).
+    - Thiếu dữ kiện (metadata-only, không year) → thành phần unavailable,
+      trọng số redistribute về tiêu chí còn lại; không đủ dữ kiện → score=null.
+    - Trọng số tuỳ chọn được chuẩn hoá tổng = 1.0.
+    """
+    session = session_store.get_session(request.session_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail="Session không tồn tại")
+
+    working = session_store.get_working_set(request.session_id)
+    if request.paper_ids:
+        by_id = {p.paper_id: p for p in working}
+        missing = [pid for pid in request.paper_ids if pid not in by_id]
+        if missing:
+            raise HTTPException(status_code=404, detail=f"Paper không trong Working Set: {missing}")
+        targets = [by_id[pid] for pid in request.paper_ids]
+    else:
+        targets = working
+
+    if not targets:
+        return RankResponse(
+            session_id=request.session_id,
+            research_question=session["research_question"],
+            ranked=[],
+            weights_default=ranking_service.DEFAULT_WEIGHTS,
+            error="",
+        )
+
+    payload = [p.model_dump() for p in targets]
+    try:
+        ranked = ranking_service.rank_papers(
+            session["research_question"], payload, weights=request.weights
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    out: list[RankedPaper] = []
+    defaults = ranking_service.DEFAULT_WEIGHTS
+    for i, r in enumerate(ranked, start=1):
+        title = next((p.title for p in targets if p.paper_id == r.paper_id), "")
+        out.append(
+            RankedPaper(
+                paper_id=r.paper_id,
+                title=title,
+                total_score=r.total_score,
+                rank=i if r.total_score is not None else 0,
+                components=[
+                    RankingComponentScore(
+                        component=comp,
+                        score=r.components[comp],
+                        weight_applied=round(r.component_weights_applied[comp], 4),
+                        weight_default=defaults[comp],
+                        available=r.components[comp] is not None,
+                    )
+                    for comp in ("semantic", "keyword", "methodology", "recency")
+                ],
+                explanation=r.explanation,
+                data_complete=r.data_complete,
+                missing=r.missing,
+            )
+        )
+    return RankResponse(
+        session_id=request.session_id,
+        research_question=session["research_question"],
+        ranked=out,
+        weights_default=defaults,
+    )
+
+
 @router.post("/sessions/papers", response_model=AddPapersResponse)
 async def add_papers_to_session(request: AddPapersRequest):
     """Thêm paper vào Working Set — FR-SRCH-03/04 (dedupe OpenAlex ID/DOI chuẩn hóa)."""

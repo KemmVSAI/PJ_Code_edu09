@@ -36,4 +36,13 @@ app.include_router(router, prefix="/api/v1")
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "env": settings.app_env}
+    import os
+
+    return {
+        "status": "ok",
+        "env": settings.app_env,
+        # Mock mode phải nhìn thấy được — kết quả search mock (W1000...) không
+        # được nhầm với paper thật trong demo/eval (task audit: mock fallback
+        # không bị nhầm với kết quả thật).
+        "openalex_mode": "mock" if os.getenv("OPENALEX_MOCK", "").lower() in ("1", "true", "yes") else "live",
+    }
