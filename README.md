@@ -250,9 +250,9 @@ Swagger UI ở <http://localhost:8000/docs>. Hoặc dùng `make run`, `make test
 
 | Thành viên | MSSV | GitHub | Phạm vi phụ trách |
 |---|---|---|---|
-| Lê Đoàn Dương | 2A202603372 | [leduong04](https://github.com/leduong04) | Hoàn thiện module Review & Export: Approval Snapshot, kiểm tra điều kiện phê duyệt, DOCX Export và luồng bảo vệ dữ liệu trước khi xuất báo cáo. |
+| Lê Đoàn Dương | 2A202603372 | [leduong04](https://github.com/leduong04) | Hoàn thiện module Review & Export: Approval Snapshot, kiểm tra điều kiện phê duyệt và DOCX Export. |
 | Phạm Tuấn Cường | 2A202603584 | [Ptuancuong](https://github.com/Ptuancuong) | Xây dựng bộ dữ liệu đánh giá học thuật (Academic Evaluation Dataset), triển khai Guardrails 4 tầng, thiết kế Wireframes và thực hiện các Test Cases liên quan. |
-| Lê Sỹ Long Nhật | 2A202603881 | [LongNhat2kruoi](https://github.com/LongNhat2kruoi) | Phát triển Frontend, hoàn thiện giao diện và trải nghiệm người dùng, sản xuất Demo Video, kiểm thử từng chức năng, phát hiện và sửa lỗi, thực hiện E2E Testing. |
+| Lê Sỹ Long Nhật | 2A202603881 | [LongNhat2kruoi](https://github.com/LongNhat2kruoi) | Phát triển Frontend, hoàn thiện giao diện và trải nghiệm người dùng, sản xuất Demo Video, kiểm thử từng chức năng, phát hiện và sửa lỗi, thực hiện E2E Testing, phụ trách luồng bảo vệ dữ liệu trước khi xuất báo cáo. |
 | Đinh Quốc Việt | 2A202603885 | [KemmVSAI](https://github.com/KemmVSAI) | Hoàn thiện và tích hợp Research Chat: Screening, Summary, Evidence RAG, Comparison Matrix, Generate Draft; rà soát và kiểm thử các chức năng toàn hệ thống, định hướng kỹ thuật và điều phối/chốt các thay đổi quan trọng. |
 
 ## Cấu trúc thư mục
