@@ -45,8 +45,8 @@ export function AppLayout() {
           role="status"
           className="bg-amber-100 px-4 py-1.5 text-center text-xs font-semibold text-amber-800"
         >
-          ⚠ OpenAlex đang chạy MOCK MODE — kết quả search là dữ liệu mẫu (W1000…),
-          không phải paper thật. Tắt bằng cách bỏ OPENALEX_MOCK khi chạy backend.
+          ⚠ OpenAlex is running in MOCK MODE — search results are sample data (W1000…),
+          not real papers. Disable by removing OPENALEX_MOCK when starting the backend.
         </div>
       )}
       {!isSidebarCollapsed && (

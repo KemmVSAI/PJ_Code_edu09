@@ -108,7 +108,7 @@ export function SessionsTable({
                     aria-label={`${session.topic} progress`}
                     className="h-2 w-full bg-slate-100"
                   />
-                  <span className="w-10 text-right text-sm tabular-nums text-muted-foreground">
+                  <span className="w-12 shrink-0 whitespace-nowrap text-right text-sm tabular-nums text-muted-foreground">
                     {session.progress}%
                   </span>
                 </div>

@@ -3,7 +3,7 @@
  */
 import { CircleCheck, Clock, FileText, Layers, Plus, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useOutletContext } from "react-router-dom";
 import { toast } from "sonner";
 
 import { RecentProjects } from "@/components/dashboard/RecentProjects";
@@ -26,6 +26,7 @@ function getGreeting(hour: number) {
 export default function Index() {
   const navigate = useNavigate();
   const { sessions, loading, error, refresh, createNew } = useSessions();
+  const { searchQuery } = useOutletContext<{ searchQuery: string }>();
   const [dialogOpen, setDialogOpen] = useState(false);
 
   const now = new Date();
@@ -35,9 +36,19 @@ export default function Index() {
     day: "numeric",
   });
 
+  // Ô "Search sessions" ở header giờ lọc thật (trước đây dead — audit 23/11)
+  const query = searchQuery.trim().toLowerCase();
+  const filteredSessions = query
+    ? sessions.filter(
+        (s) =>
+          s.topic.toLowerCase().includes(query) ||
+          s.id.toLowerCase().includes(query),
+      )
+    : sessions;
+
   const tableSessions: ResearchSession[] = useMemo(
     () =>
-      sessions.map((s) => ({
+      filteredSessions.map((s) => ({
         id: s.id,
         topic: s.topic,
         domain: "Academic",
@@ -49,8 +60,10 @@ export default function Index() {
             : 0,
         status: s.status,
       })),
-    [sessions],
+    [filteredSessions],
   );
+
+  const isFiltered = Boolean(query);
 
   const papersCollected = sessions.reduce(
     (total, session) => total + (session.papers ?? 0),
@@ -112,12 +125,12 @@ export default function Index() {
       setDialogOpen(false);
       navigate(`/research-chat?session=${created.id}`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Tạo session thất bại");
+      toast.error(err instanceof Error ? err.message : "Failed to create session");
     }
   }
 
   function handleDelete(id: string) {
-    toast.info("Session delete thuộc Should-have (FR-SES-06) — chưa triển khai trong MVP.");
+    toast.info("Session delete is a Should-have (FR-SES-06) — not implemented in the MVP.");
   }
 
   return (
@@ -131,7 +144,7 @@ export default function Index() {
             Research Dashboard
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Metadata và abstract từ OpenAlex — không xử lý full-text PDF.
+            Metadata and abstracts from OpenAlex — no full-text PDF processing.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -161,17 +174,17 @@ export default function Index() {
         </div>
         {loading ? (
           <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-            Đang tải sessions…
+            Loading sessions…
           </div>
         ) : tableSessions.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-            Chưa có phiên nào. Nhấn “New session” và nhập Research Question để bắt
-            đầu — hệ thống chỉ dùng metadata và abstract từ OpenAlex.
+            No sessions yet. Click “New session” and enter a Research Question to get
+            point — the system only uses metadata and abstracts from OpenAlex.
           </div>
         ) : (
           <SessionsTable
             sessions={tableSessions}
-            isFiltered={false}
+            isFiltered={isFiltered}
             onDelete={handleDelete}
           />
         )}

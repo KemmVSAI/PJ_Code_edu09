@@ -127,26 +127,26 @@ class RAGAnswer(BaseModel):
     used_chunk_ids: list[str] = Field(default_factory=list)
 
 
-_RAG_PROMPT = """Trả lời câu hỏi CHỈ dựa trên các đoạn evidence dưới đây (trích nguyên văn
-từ abstract của các paper trong corpus). KHÔNG dùng kiến thức ngoài.
+_RAG_PROMPT = """Answer the question using ONLY the evidence passages below (verbatim
+quotes from the corpus papers' abstracts). Do NOT use outside knowledge.
 
 Research Question: {research_question}
-Câu hỏi: {question}
+Question: {question}
 
-Evidence chunks (định dạng [chunk_id] nội dung):
+Evidence chunks (format [chunk_id] content):
 {evidence}
 
-Trả về DUY NHẤT JSON:
+Return EXACTLY one JSON:
 {{
   "answer_status": "sufficient_evidence" | "insufficient_evidence" | "no_matching_evidence",
-  "answer": "<câu trả lời; khi không đủ căn cứ thì nêu rõ giới hạn, KHÔNG suy diễn>",
-  "used_chunk_ids": ["<chỉ các chunk thực sự dùng>"]
+  "answer": "<the answer IN ENGLISH; when evidence is insufficient state the limitation clearly, do NOT infer>",
+  "used_chunk_ids": ["<only the chunks actually used>"]
 }}
 
-Quy tắc:
-- sufficient_evidence: evidence đủ để trả lời trực tiếp; answer PHẢI dẫn [chunk_id].
-- insufficient_evidence: có liên quan nhưng chưa đủ kết luận — nêu rõ phần thiếu.
-- no_matching_evidence: không chunk nào liên quan đến câu hỏi.
+Rules:
+- sufficient_evidence: evidence answers the question directly; answer MUST cite [chunk_id].
+- insufficient_evidence: related but not conclusive — state clearly what is missing.
+- no_matching_evidence: no chunk relates to the question.
 """
 
 _CITED_RE = None
@@ -176,7 +176,7 @@ async def answer_question(
     if not retrieved:
         return {
             "answer_status": "no_matching_evidence",
-            "answer": "Không tìm thấy evidence phù hợp trong Confirmed Corpus cho câu hỏi này.",
+            "answer": "No matching evidence found in the Confirmed Corpus for this question.",
             "citations": [],
             "corpus_version": corpus_version,
         }
@@ -224,7 +224,7 @@ async def answer_question(
             status = out.answer_status
             if status == "sufficient_evidence" and not citations:
                 status = "no_matching_evidence"
-                out_answer = "Không tìm thấy evidence phù hợp trong Confirmed Corpus cho câu hỏi này."
+                out_answer = "No matching evidence found in the Confirmed Corpus for this question."
             else:
                 out_answer = out.answer
             return {
@@ -234,10 +234,10 @@ async def answer_question(
                 "corpus_version": corpus_version,
             }
         except ValidationError as exc:
-            last_error = f"Schema validation failed (lần {attempt + 1}): {exc.error_count()} lỗi"
+            last_error = f"Schema validation failed (attempt {attempt + 1}): {exc.error_count()} error(s)"
             logger.warning("rag: %s", last_error)
         except Exception as exc:  # noqa: BLE001
-            last_error = f"LLM error (lần {attempt + 1}): {exc}"
+            last_error = f"LLM error (attempt {attempt + 1}): {exc}"
             logger.warning("rag: %s", last_error)
 
     status = "timeout" if "timeout" in last_error.lower() else "failed"

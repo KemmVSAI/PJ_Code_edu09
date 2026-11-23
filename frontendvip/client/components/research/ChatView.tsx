@@ -68,11 +68,13 @@ function AssistantMessage({
   message,
   onSelectPaper,
   onRetry,
+  onResume,
   isAnswering,
 }: {
   message: ChatMessage;
   onSelectPaper: (id: string) => void;
   onRetry: (id: string) => void;
+  onResume: (id: string, decision: "approve" | "reject") => void;
   isAnswering: boolean;
 }) {
   if (message.status === "loading") {
@@ -92,6 +94,41 @@ function AssistantMessage({
           <Skeleton className="h-3 w-3/4" />
         </div>
       </article>
+    );
+  }
+
+  if (message.status === "pending_approval") {
+    // HITL: agent muốn chạy risky tool — user phải Approve/Reject (FR-…, PRD Human-in-the-loop)
+    return (
+      <div
+        role="alert"
+        className="rounded-xl border border-amber-300 bg-amber-50 p-5 shadow-card"
+      >
+        <p className="flex items-center gap-2 text-xs font-semibold text-amber-800">
+          <TriangleAlert className="size-4" />
+          Approval required — the agent wants to run a risky action
+        </p>
+        <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-amber-900">
+          {message.content.replace("[CẦN PHÊ DUYỆT] ", "")}
+        </p>
+        <div className="mt-4 flex gap-2">
+          <Button
+            size="sm"
+            onClick={() => onResume(message.id, "approve")}
+            disabled={isAnswering}
+          >
+            Approve
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => onResume(message.id, "reject")}
+            disabled={isAnswering}
+          >
+            Reject
+          </Button>
+        </div>
+      </div>
     );
   }
 
@@ -163,6 +200,7 @@ export function ChatView({ workspace, onSelectPaper }: ChatViewProps) {
     sendMessage,
     retryAnswer,
     clearConversation,
+    resumeAnswer,
   } = workspace;
   const collectedCount = collectedPapers.length;
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -186,8 +224,8 @@ export function ChatView({ workspace, onSelectPaper }: ChatViewProps) {
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border px-5">
         <p className="truncate text-sm text-muted-foreground">
-          Assistant trả lời trong phạm vi Research Question của session — không
-          truy cập papers ngoài session.
+          The assistant answers within the session's Research Question — it does not
+          access papers outside the session.
         </p>
         <Button
           variant="ghost"
@@ -235,6 +273,7 @@ export function ChatView({ workspace, onSelectPaper }: ChatViewProps) {
                 message={message}
                 onSelectPaper={onSelectPaper}
                 onRetry={retryAnswer}
+                onResume={resumeAnswer}
                 isAnswering={isAnswering}
               />
             ),
@@ -268,8 +307,8 @@ export function ChatView({ workspace, onSelectPaper }: ChatViewProps) {
           {collectedCount === 0 && (
             <p className="mb-3 flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
               <TriangleAlert className="size-3.5 shrink-0" />
-              Assistant trả lời theo Research Question của session — hỏi đáp có
-              evidence trên corpus hãy dùng tab Evidence RAG.
+              The assistant answers along the session's Research Question — for cited
+              Q&A over the corpus use the Evidence RAG tab.
             </p>
           )}
 

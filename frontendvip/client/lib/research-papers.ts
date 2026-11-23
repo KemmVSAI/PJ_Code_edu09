@@ -51,7 +51,7 @@ export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
   citations: string[];
-  status: "complete" | "loading" | "error";
+  status: "complete" | "loading" | "error" | "pending_approval";
   question?: string;
 }
 
@@ -489,10 +489,10 @@ export const SEED_MESSAGES: ChatMessage[] = [
 ];
 
 export const SUGGESTED_QUESTIONS = [
-  "Tổng hợp các phương pháp giảm hallucination trong RAG từ các paper đã chọn?",
-  "Các nghiên cứu chỉ ra hạn chế hay evidence gap nào?",
-  "Phương pháp đánh giá giữa các nghiên cứu khác nhau thế nào?",
-  "Dataset/benchmark nào được dùng nhiều nhất?",
+  "What techniques for reducing hallucination in RAG appear across the selected papers?",
+  "Which studies report limitations or evidence gaps?",
+  "How do the evaluation methods differ between these studies?",
+  "Which dataset or benchmark is used the most?",
 ];
 
 export const SEARCH_SUGGESTIONS = [

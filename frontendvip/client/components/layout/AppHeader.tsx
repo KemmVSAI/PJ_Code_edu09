@@ -30,7 +30,7 @@ import { NAV_ITEMS } from "./navigation";
 const NOTIFICATIONS = [
   {
     id: 1,
-    title: "Chưa có hệ thống notification — đây là placeholder demo",
+    title: "No notification system yet — demo placeholder",
     time: "—",
     unread: true,
   },
@@ -40,7 +40,7 @@ const NOTIFICATIONS = [
 const CURRENT_USER = {
   initials: "RS",
   fullName: "Researcher (demo)",
-  email: "MVP chưa có đăng nhập — PRD mục 2",
+  email: "No real login in MVP — see PRD section 2",
   role: "Research Lead",
 };
 

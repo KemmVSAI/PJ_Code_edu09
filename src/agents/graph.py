@@ -69,6 +69,10 @@ def make_entry_node(max_iterations: int):
             "pending_action": None,
             "human_decisions": [],
             "response": "",
+            # prev_query: query CŨ của lượt trước (checkpointer giữ state) —
+            # query mới chưa ghi vào query field lúc entry chạy (ainvoke input
+            # merge sau entry), nên state.get("query") tại đây VẪN là lượt trước.
+            "prev_query": state.get("query", ""),
         }
 
     return entry_node

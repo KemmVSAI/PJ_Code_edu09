@@ -716,7 +716,7 @@ export function getPaperExtraction(paperId: string): PaperExtraction {
 }
 
 export const EVIDENCE_SUGGESTIONS = [
-  "Tỷ lệ paper nào báo cáo kết quả giảm hallucination?",
-  "Retrieval grounding có làm giảm unsupported statements không?",
-  "Benchmark nào được dùng để đánh giá RAG?",
+  "How many papers report a reduction in hallucination?",
+  "Does retrieval grounding reduce unsupported statements?",
+  "Which benchmarks are used to evaluate RAG?",
 ];
