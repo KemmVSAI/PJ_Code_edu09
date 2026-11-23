@@ -33,6 +33,14 @@ async def act_node(state: AgentState) -> dict:
         raise ValueError(f"Tool ngoài registry: {tool_name!r}")
 
     tool = TOOL_REGISTRY[tool_name]
+    # Set session context từ state — tool (search_knowledge) đọc để truy vấn
+    # Confirmed Corpus của đúng session. ContextVar không propagating qua thread
+    # pool của LangGraph nên phải set tại nơi gọi tool.
+    from src.agents.tools.knowledge import current_session_id
+
+    session_id = state.get("session_id", "")
+    if session_id:
+        current_session_id.set(session_id)
     try:
         output = tool.invoke(tool_args)
     except Exception as exc:  # lỗi tool là DỮ KIỆN cho vòng reason sau

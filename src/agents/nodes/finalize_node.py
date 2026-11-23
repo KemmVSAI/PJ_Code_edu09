@@ -26,7 +26,7 @@ logger = logging.getLogger("ai20k.finalize")
 
 GenerateFn = Callable[..., Awaitable[FinalAnswer]]
 
-_GENERATE_PROMPT = """<role>Bạn viết câu trả lời cuối cho user.</role>
+_GENERATE_PROMPT = """<role>You write the final answer shown to the user.</role>
 <context>
 Query: {query}
 Tool trace:
@@ -34,17 +34,18 @@ Tool trace:
 {partial_note}
 </context>
 <instructions>
-Chỉ dùng dữ kiện trong tool trace. Thiếu thì nói thiếu. confidence theo mức chắc chắn thực tế.
+WRITE THE ANSWER IN ENGLISH. Use only facts from the tool trace. When facts are
+missing, say so. Confidence reflects actual certainty.
 </instructions>
-<output_format>Đúng schema FinalAnswer (answer, confidence, used_tools).</output_format>"""
+<output_format>Match the FinalAnswer schema (answer, confidence, used_tools).</output_format>"""
 
 _RAW_JSON_PROMPT = """{base_prompt}
 
-Trả về DUY NHẤT một JSON object (không markdown, không giải thích) đúng schema:
+Return EXACTLY one JSON object (no markdown, no explanation) matching the schema:
 {{
-  "answer": "<câu trả lời cuối cho user, tiếng Việt>",
-  "confidence": <số 0.0 đến 1.0>,
-  "used_tools": [<tên các tool đã dùng, mảng chuỗi>]
+  "answer": "<the final answer to the user, in English>",
+  "confidence": <number 0.0 to 1.0>,
+  "used_tools": [<names of tools used, array of strings>]
 }}"""
 
 

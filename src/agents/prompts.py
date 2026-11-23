@@ -17,10 +17,9 @@ from pathlib import Path
 _PROMPTS_DIR = Path(__file__).resolve().parent.parent.parent / "prompts"
 
 # Rules chung inject vào mọi prompt (DRY). Inspire team 002 SHARED_VOICE_RULES.
-SHARED_RULES = """- Trả lời tiếng Việt có dấu.
-- Không pha tiếng Anh không cần thiết; nếu dùng thuật ngữ Anh, giữ nguyên trong ngoặc.
-- Ngắn gọn, đúng trọng tâm. Không lặp ý.
-- Khi không chắc → nói "tôi không chắc", không bịa."""
+SHARED_RULES = """- Write the answer in English.
+- Be concise and on-topic. Do not repeat ideas.
+- When unsure, say "I'm not sure" — never fabricate."""
 
 
 @lru_cache(maxsize=16)

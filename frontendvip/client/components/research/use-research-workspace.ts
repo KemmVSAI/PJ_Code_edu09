@@ -102,6 +102,7 @@ export function useResearchWorkspace(sessionId: string) {
     Partial<Record<"semantic" | "keyword" | "methodology" | "recency", number>>
   >({});
   const rankingRequestId = useRef(0);
+  const refreshRankingRef = useRef<(() => void) | null>(null);
 
   const refreshRanking = useCallback(
     async (weights?: typeof customWeights) => {
@@ -124,6 +125,8 @@ export function useResearchWorkspace(sessionId: string) {
     },
     [sessionId, customWeights],
   );
+
+  refreshRankingRef.current = () => void refreshRanking();
 
   const setWeights = useCallback(
     (next: Partial<Record<"semantic" | "keyword" | "methodology" | "recency", number>>) => {
@@ -177,6 +180,9 @@ export function useResearchWorkspace(sessionId: string) {
           }
           return next;
         });
+        // Ranking luôn đồng bộ với working set mới — không phụ thuộc effect
+        // [collectedPapers.length] (có thể miss khi length trùng nhau giữa các luồng).
+        void refreshRankingRef.current?.();
       } catch {
         /* silent — empty state hiển thị */
       }
@@ -299,7 +305,15 @@ export function useResearchWorkspace(sessionId: string) {
       const backendDecision =
         decision === "include" ? "accept" : decision === "exclude" ? "reject" : null;
       if (!backendDecision) return; // "maybe" → không có endpoint tương ứng, giữ UI-only
-      void submitReviewDecisionSafe(sessionId, id, backendDecision);
+      void submitReviewDecisionSafe(sessionId, id, backendDecision, (reviewStatus) => {
+        // Đồng bộ review_status vào screeningItems — badge "awaiting your decision"
+        // tắt ngay khi user đã quyết định (BUG: trước đây state stale)
+        setScreeningItems((prev) =>
+          prev.map((item) =>
+            item.paper_id === id ? { ...item, review_status: reviewStatus } : item,
+          ),
+        );
+      });
     },
     [sessionId],
   );
@@ -375,12 +389,14 @@ export function useResearchWorkspace(sessionId: string) {
 
       chatAgent(question, sessionId)
         .then((answer) => {
+          // HITL: backend trả "[CẦN PHÊ DUYỆT] ..." khi agent muốn chạy risky tool
+          const isHitl = answer.response.startsWith("[CẦN PHÊ DUYỆT]");
           setMessages((previous) =>
             previous.map((message) =>
               message.id === assistantId
                 ? {
                     ...message,
-                    status: "complete",
+                    status: isHitl ? "pending_approval" : "complete",
                     content: answer.response,
                     citations: [],
                     question,
@@ -397,6 +413,46 @@ export function useResearchWorkspace(sessionId: string) {
           );
         })
         .finally(() => setIsAnswering(false));
+    },
+    [sessionId],
+  );
+
+  /** resumeAnswer → POST /chat/resume sau khi user Approve/Reject (HITL). */
+  const resumeAnswer = useCallback(
+    (assistantId: string, decision: "approve" | "reject") => {
+      setIsAnswering(true);
+      setMessages((previous) =>
+        previous.map((message) =>
+          message.id === assistantId
+            ? { ...message, status: "loading", content: "" }
+            : message,
+        ),
+      );
+      void import("@/lib/api").then(({ resumeChatAgent }) =>
+        resumeChatAgent(sessionId, decision)
+          .then((answer) => {
+            setMessages((previous) =>
+              previous.map((message) =>
+                message.id === assistantId
+                  ? {
+                      ...message,
+                      status: "complete",
+                      content: answer.response,
+                      question: message.question,
+                    }
+                  : message,
+              ),
+            );
+          })
+          .catch(() => {
+            setMessages((previous) =>
+              previous.map((message) =>
+                message.id === assistantId ? { ...message, status: "error" } : message,
+              ),
+            );
+          })
+          .finally(() => setIsAnswering(false)),
+      );
     },
     [sessionId],
   );
@@ -489,6 +545,7 @@ export function useResearchWorkspace(sessionId: string) {
     screeningStatus,
     screeningError,
     screenByPaper,
+    resumeAnswer,
   };
 }
 
@@ -519,10 +576,12 @@ async function submitReviewDecisionSafe(
   sessionId: string,
   paperId: string,
   decision: "accept" | "reject",
+  onDone?: (reviewStatus: string) => void,
 ) {
   try {
     const { submitReviewDecision } = await import("@/lib/api");
-    await submitReviewDecision(sessionId, paperId, decision);
+    const resp = await submitReviewDecision(sessionId, paperId, decision);
+    onDone?.(resp.review_status);
   } catch (err) {
     console.error("Review decision failed:", err);
   }

@@ -78,7 +78,7 @@ export default function ReviewExport() {
         setExports([]);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Lỗi tải draft");
+      setError(err instanceof Error ? err.message : "Failed to load draft");
     }
   }, [sessionId]);
 
@@ -96,10 +96,10 @@ export default function ReviewExport() {
       setApproval(ap);
       setDraft((prev) => (prev ? { ...prev, status: "Approved" } : prev));
       setMessage(
-        `Đã phê duyệt — snapshot #${ap.approval_id} · hash ${ap.approved_content_hash.slice(0, 12)}… · corpus v${ap.approved_corpus_version}`,
+        `Approved — snapshot #${ap.approval_id} · hash ${ap.approved_content_hash.slice(0, 12)}… · corpus v${ap.approved_corpus_version}`,
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Approve thất bại");
+      setError(err instanceof Error ? err.message : "Approve failed");
     } finally {
       setBusy(false);
     }
@@ -115,10 +115,10 @@ export default function ReviewExport() {
       downloadDocx(result);
       setExports(await getExportHistory(sessionId, result.approval_id));
       setMessage(
-        `Đã xuất ${result.file_name} (export #${result.export_id}, file hash ${result.export_file_hash.slice(0, 12)}…)`,
+        `Exported ${result.file_name} (export #${result.export_id}, file hash ${result.export_file_hash.slice(0, 12)}…)`,
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Export thất bại");
+      setError(err instanceof Error ? err.message : "Export failed");
     } finally {
       setBusy(false);
     }
@@ -135,10 +135,10 @@ export default function ReviewExport() {
       toast.success(
         d.generation_status === "completed"
           ? `Draft ${d.draft_id} — ${d.unsupported_count} claim unsupported`
-          : `Generate thất bại: ${d.generation_error ?? d.generation_status}`,
+          : `Generate failed: ${d.generation_error ?? d.generation_status}`,
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Generate thất bại");
+      setError(err instanceof Error ? err.message : "Generate failed");
     } finally {
       setBusy(false);
     }
@@ -161,11 +161,11 @@ export default function ReviewExport() {
     return (
       <div className="flex h-full items-center justify-center bg-slate-50 p-6">
         <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-muted-foreground">
-          Chọn một Research Session để review. Chưa có? Mở{" "}
+          Pick a Research Session to review. None yet? Open{" "}
           <a href="/" className="underline">
             Dashboard
           </a>{" "}
-          trước.
+          first.
         </div>
       </div>
     );
@@ -178,7 +178,7 @@ export default function ReviewExport() {
         <div className="min-w-[240px] flex-1">
           <p className="text-xs text-muted-foreground">Review & Export</p>
           <h2 className="text-base font-semibold">
-            {draft?.draft_id ? `Draft #${draft.draft_id}` : "Chưa có draft"}
+            {draft?.draft_id ? `Draft #${draft.draft_id}` : "No draft yet"}
           </h2>
         </div>
         {draft && (
@@ -211,8 +211,8 @@ export default function ReviewExport() {
       )}
       {unsupported.length > 0 && (
         <div className="border-b bg-rose-50 px-5 py-2 text-xs text-rose-700">
-          ⚠ {unsupported.length} claim unsupported — Approve bị chặn (FR-APR-09).
-          Sửa/loại bỏ trong Research Chat trước.
+          ⚠ {unsupported.length} unsupported claim(s) — Approve is blocked (FR-APR-09).
+          Fix or remove them in Research Chat first.
         </div>
       )}
 
@@ -229,7 +229,7 @@ export default function ReviewExport() {
           </div>
           {claims.length === 0 && (
             <p className="text-xs text-muted-foreground">
-              Chưa có claim. Generate draft từ Research Chat trước.
+              No claims yet. Generate a draft from Research Chat first.
             </p>
           )}
           {claims.map((claim) => (
@@ -266,19 +266,19 @@ export default function ReviewExport() {
           <div className="mx-auto max-w-3xl">
             {!draft?.draft_id ? (
               <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-muted-foreground">
-                Chưa có draft — cần Confirmed Corpus rồi Generate trong Research
+                No draft yet — you need a Confirmed Corpus, then Generate in Research
                 Chat.
               </div>
             ) : (
               <Card className="overflow-hidden border-slate-200 shadow-sm">
                 <div className="flex items-center justify-between border-b bg-slate-50 px-6 py-3">
                   <span className="text-xs font-medium text-muted-foreground">
-                    Literature Review Synthesis · từ Approval Snapshot
+                    Literature Review Synthesis
                   </span>
                   <span className="text-xs text-muted-foreground">
                     {approval
                       ? `Snapshot #${approval.approval_id} · Active`
-                      : "Chưa phê duyệt"}
+                      : "Not approved yet"}
                   </span>
                 </div>
                 <article className="space-y-4 p-7 sm:p-10">
@@ -356,7 +356,7 @@ export default function ReviewExport() {
               {selectedClaim.paper_ids.length > 0 && (
                 <dl className="mt-4 space-y-2 text-xs">
                   <div className="flex justify-between">
-                    <dt className="text-muted-foreground">Nguồn</dt>
+                    <dt className="text-muted-foreground">Sources</dt>
                     <dd className="text-primary">
                       {selectedClaim.paper_ids.join(", ")}
                     </dd>
@@ -369,8 +369,8 @@ export default function ReviewExport() {
                     <X className="size-3.5" /> Unsupported claim
                   </div>
                   <p className="mt-1 text-[11px] text-rose-700">
-                    Không có source hỗ trợ. Approve bị chặn cho đến khi sửa hoặc
-                    loại bỏ.
+                    No source supports this claim. Approve stays blocked until you fix
+                    or remove it.
                   </p>
                 </div>
               )}

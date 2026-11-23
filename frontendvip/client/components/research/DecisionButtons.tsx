@@ -31,7 +31,7 @@ export function DecisionButtons({
           aria-pressed={value === decision}
           onClick={() => onChange(decision)}
           className={cn(
-            "h-8 rounded-lg border border-input bg-white px-2 text-xs font-semibold text-muted-foreground shadow-sm transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+            "h-8 whitespace-nowrap rounded-lg border border-input bg-white px-2 text-xs font-semibold text-muted-foreground shadow-sm transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
             DECISION_BUTTON_STYLES[decision],
           )}
         >

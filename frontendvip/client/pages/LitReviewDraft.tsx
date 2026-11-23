@@ -44,7 +44,7 @@ export default function LitReviewDraft() {
       setDirty(false);
       setNoDraft(false);
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : "Lỗi tải draft");
+      setLoadError(err instanceof Error ? err.message : "Failed to load draft");
     } finally {
       setLoading(false);
     }
@@ -64,7 +64,7 @@ export default function LitReviewDraft() {
       setMessage("Draft saved — hash mới, status về Pending Review");
       window.setTimeout(() => setMessage(""), SAVED_TIMEOUT_MS);
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : "Lưu thất bại");
+      setMessage(err instanceof Error ? err.message : "Save failed");
     } finally {
       setBusy(false);
     }
@@ -78,7 +78,7 @@ export default function LitReviewDraft() {
           <h2 className="text-base font-semibold">
             {draft?.draft_id
               ? `Draft #${draft.draft_id} · corpus v${draft.corpus_version}`
-              : "Chưa có draft"}
+              : "No draft yet"}
           </h2>
         </div>
         {draft && (
@@ -104,15 +104,15 @@ export default function LitReviewDraft() {
         <div className="mx-auto max-w-3xl">
           {noDraft || !sessionId ? (
             <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-muted-foreground">
-              Chưa có draft cho session này. Cần Confirmed Corpus (screening + review paper)
-              rồi nhấn Generate trong Review & Export.
+              No draft for this session yet. You need a Confirmed Corpus (screening + review papers),
+              then click Generate in Review & Export.
             </div>
           ) : (
             <Card className="border-slate-200 shadow-sm">
               <div className="flex items-center justify-between border-b bg-slate-50 px-6 py-3">
                 <span className="text-xs font-medium text-muted-foreground">
                   Literature Review Synthesis ·{" "}
-                  {content.split("\n").filter((p) => p.trim()).length} đoạn
+                  {content.split("\n").filter((p) => p.trim()).length} paragraphs
                 </span>
                 <span className="text-xs text-muted-foreground">
                   hash {draft?.content_hash.slice(0, 16)}… · corpus v{draft?.corpus_version}

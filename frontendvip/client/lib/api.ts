@@ -267,6 +267,7 @@ export interface SummaryField {
 export interface SummaryInfo {
   paper_id: string;
   summary_status: "pending" | "processing" | "completed" | "failed" | "timeout";
+  summary_error?: string;
   fields: Record<string, SummaryField>;
   source_type: string;
   user_edited: boolean;

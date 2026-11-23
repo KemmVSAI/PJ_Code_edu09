@@ -10,9 +10,19 @@ Pattern LangChain `@tool` → agent có thể gọi qua tool-calling (ReAct).
 from __future__ import annotations
 
 import ast
+import contextvars
 import operator
 
 from langchain_core.tools import tool
+
+# Session context cho tool — routes set trước agent.ainvoke để search_knowledge
+# truy vấn Confirmed Corpus của đúng session (session isolation, PRD 13.2).
+current_session_id: contextvars.ContextVar[str] = contextvars.ContextVar("current_session_id", default="")
+
+# Query cuối mỗi session — search_knowledge merge khi query mới chứa đại từ
+# (code-based rewriting, không phụ thuộc model free tự quyết).
+_last_query_by_session: dict[str, str] = {}
+
 
 # Safe operator mapping (KHÔNG dùng eval — defense against injection).
 _SAFE_OPERATORS = {
@@ -30,16 +40,99 @@ _SAFE_OPERATORS = {
 
 @tool
 def search_knowledge(query: str) -> str:
-    """Tìm kiếm trong knowledge base. Trả kết quả kèm citation [cite:chunk_id].
+    """Search the session's Confirmed Corpus. Returns passages with citations [cite:chunk_id].
 
     Args:
-        query: Câu hỏi cần tìm.
+        query: The information need, phrased concretely (avoid pronouns — include
+            the topic name, e.g. "Corrective RAG contributions" not "its contributions").
 
     Returns:
-        Đoạn kiến thức + citation id.
+        Passages + citation ids, or a diagnostic (CORPUS_EMPTY / NO_SESSION...).
     """
-    # TODO(team): thay bằng Chroma similarity search khi setup.
-    return "[cite:chunk_demo_1] Kết quả mock cho: " + query
+    # Wire thật: 2 tầng retrieval trên Confirmed Corpus của session:
+    #   Tầng 1 — keyword_retrieve (BM25-like overlap, cùng engine với Evidence RAG).
+    #   Tầng 2 — semantic fallback: TF-IDF cosine (ranking_service) khi tầng 1 miss —
+    #   xử lý query diễn đạt khác từ ngữ abstract ("main contributions" ↔ "we propose/
+    #   demonstrate"). Query rewriting (đại từ → chủ đề) là trách nhiệm của reason node
+    #   (prev_query trong context).
+    session_id = current_session_id.get("")
+    if not session_id:
+        return "NO_SESSION: no active session — cannot search the corpus."
+
+    # Code-based query rewrite: query có đại từ ("it", "its", "that", "this" đứng
+    # đầu/cô lập) → merge với last_query của session (vd "its contributions" +
+    # "What is CRAG about?" → "Corrective Retrieval Augmented Generation contributions").
+    import re as _re
+
+    effective_query = query
+    prev = _last_query_by_session.get(session_id, "")
+    if prev and _re.search(r"(it|its|that|this|they|their)", query, _re.I):
+        # Bỏ stop đại từ khỏi merge, giữ query mới + topic từ query cũ
+        effective_query = f"{query} {prev}"
+
+    # Lưu query hiện tại làm last cho lượt sau (chỉ khi không phải đại từ thuần)
+    if not _re.fullmatch(r"(tell|what|how|give)\s+(me\s+)?(its|it|that|this).*", query, _re.I):
+        _last_query_by_session[session_id] = query
+
+    try:
+        from src.services.rag_service import build_chunks, keyword_retrieve
+        from src.services.ranking_service import TfidfIndex
+        from src.services.session_store import get_corpus
+
+        corpus = get_corpus(session_id)
+        if not corpus:
+            return (
+                "CORPUS_EMPTY: the Confirmed Corpus is empty. Screen and include "
+                "papers first, then ask again."
+            )
+        chunks_with_paper = []
+        titles: dict[str, str] = {}
+        for paper in corpus:
+            titles[paper.paper_id] = paper.title
+            chunks_with_paper.extend(build_chunks(paper, session_id))
+
+        retrieved = keyword_retrieve(chunks_with_paper, effective_query, top_k=3)
+        if not retrieved:
+            # Tầng 2 — semantic: TF-IDF cosine giữa query và từng chunk
+            texts = [c.content for c in chunks_with_paper]
+            index = TfidfIndex(texts + [effective_query])
+            scored = sorted(
+                ((index.similarity(effective_query, i), i) for i in range(len(texts))),
+                key=lambda pair: -pair[0],
+            )
+            # Ngưỡng cosine thấp (>0.05) — chỉ loại chunk hoàn toàn không liên quan
+            retrieved = [
+                (chunks_with_paper[i], score * 100)
+                for score, i in scored[:3]
+                if score > 0.05
+            ]
+            if not retrieved:
+                # Tầng 3 — context fallback: cả 2 tầng miss (từ ngữ query không
+                # xuất hiện trong abstract — giới hạn lexical của TF-IDF/BM25).
+                # Trả chunks đầu corpus với nhãn rõ để agent trả lời trung thực
+                # ("corpus không nói trực tiếp về X; các paper này về Y") —
+                # KHÔNG phải bịa: agent vẫn phải dẫn citation + nói giới hạn.
+                retrieved = [(chunks_with_paper[i], 0.0) for i in range(min(3, len(chunks_with_paper)))]
+                if not retrieved:
+                    return "CORPUS_EMPTY: no chunks could be built from the corpus."
+                lines = []
+                for chunk, _score in retrieved:
+                    title = titles.get(chunk.paper_id, "unknown paper")
+                    lines.append(
+                        f"[cite:{chunk.chunk_id}] (from: {title}) {chunk.content}"
+                    )
+                return (
+                    "NO_DIRECT_MATCH: no chunk directly matches this query. The corpus "
+                    "covers these topics instead:\n\n" + "\n\n".join(lines)
+                )
+
+        lines = []
+        for chunk, _score in retrieved:
+            title = titles.get(chunk.paper_id, "unknown paper")
+            lines.append(f"[cite:{chunk.chunk_id}] (from: {title}) {chunk.content}")
+        return "\n\n".join(lines)
+    except Exception as exc:  # noqa: BLE001 — lỗi tool là dữ kiện cho vòng reason
+        return f"TOOL_ERROR: {exc}"
 
 
 @tool

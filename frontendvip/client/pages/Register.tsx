@@ -48,8 +48,8 @@ export default function Register() {
         </p>
         {/* MVP PRD không có backend auth — nút này chỉ điều hướng, không xác thực */}
         <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
-          Demo note: chưa có đăng ký thật trong MVP — form chỉ điều hướng về
-          workspace (PRD mục 2 không có user account).
+          Demo note: no real registration in the MVP — the form only navigates to the
+          workspace (PRD section 2 has no user accounts).
         </p>
       </div>
 

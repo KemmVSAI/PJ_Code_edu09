@@ -54,7 +54,7 @@ export default function ResearchChat() {
   if (loading) {
     return (
       <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-        Đang tải sessions…
+        Loading sessions…
       </div>
     );
   }
@@ -66,7 +66,7 @@ export default function ResearchChat() {
     return (
       <div className="flex h-full items-center justify-center p-6">
         <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-          Chưa có session — tạo mới từ Dashboard.
+          No session yet — create one from the Dashboard.
         </div>
       </div>
     );

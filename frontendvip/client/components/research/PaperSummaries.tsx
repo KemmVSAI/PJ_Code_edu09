@@ -109,13 +109,23 @@ export function PaperSummaries({
                 paper's abstract. Only abstract content is used — nothing is
                 invented.
               </p>
+              {review.summaryError && (
+                <p
+                  role="alert"
+                  className="mx-auto mt-3 max-w-md rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700"
+                >
+                  {review.summaryError}
+                </p>
+              )}
               <Button
                 size="sm"
                 className="mt-4"
                 disabled={(review.isGeneratingSummary ?? null) === paper.id}
                 onClick={() => void review.generateSummary(paper.id)}
               >
-                Generate summary
+                {(review.isGeneratingSummary ?? null) === paper.id
+                  ? "Generating..."
+                  : "Generate summary"}
               </Button>
             </div>
           ) : (
