@@ -114,7 +114,48 @@ Frontend gọi backend tại `VITE_API_URL` (mặc định `http://localhost:800
 | Draft | Review & Export → Generate | cần Confirmed Corpus trước |
 | Export | Review & Export → Approve → Export DOCX | chặn nếu còn claim unsupported |
 
-### 8. Chạy test + eval
+### 8. Chạy REAL mode — không mock (dùng cho demo + chụp evidence)
+
+Mặc định backend đã chạy **real**: OpenAlex thật, LLM thật qua OpenRouter. Hai thứ
+dưới đây mới có thể khiến hệ thống rơi vào mock — kiểm tra để demo không bị "dữ liệu mẫu":
+
+**1. Tắt OpenAlex mock** — kiểm tra chế độ nguồn dữ liệu:
+
+```bash
+curl http://localhost:8000/health
+```
+
+- `"openalex_mode":"live"` → OpenAlex thật (đúng để demo).
+- `"openalex_mode":"mock"` → đang dùng dữ liệu mẫu 3 paper (W1000…) và UI hiện
+  banner vàng. Nguyên nhân: biến `OPENALEX_MOCK=true` đang set trong shell/docker
+  khi start backend. Tắt bằng cách **bỏ biến môi trường này** rồi restart backend
+  (`unset OPENALEX_MOCK` trên bash, hoặc mở PowerShell mới). UI không cần đổi gì —
+  banner tự ẩn khi backend chuyển về live.
+
+**2. Đảm bảo LLM thật** — `LLM_PROVIDER=openrouter` + `OPENROUTER_API_KEY` có trong
+`.env` (bắt đầu `sk-or-v1-`). Mọi nhãn Screening/Summary/RAG/Generate là output LLM
+thật; chỉ các message lỗi hệ thống (không phải content) là tiếng Việt từ backend.
+
+**Checklist demo real:**
+
+```bash
+# 1. Health check — openalex_mode phải là "live"
+curl http://localhost:8000/health
+
+# 2. Backend KHÔNG được start với OPENALEX_MOCK / OPENALEX_BASE_URL khác mặc định
+
+# 3. Frontend KHÔNG hiển thị banner vàng "MOCK MODE"
+
+# 4. Search thử: kết quả trả về có paper_id dạng W44xxxxx (thật),
+#    citations > 0, relevance_score > 0
+```
+
+⚠️ Lưu ý quota: OpenRouter free-tier giới hạn **50 request/ngày** (account-level,
+reset 00:00 UTC). Một luồng demo full (screen 3 papers → RAG 2 câu → generate →
+export) tốn ~8-10 calls. Nếu giữa demo gặp 429 → hệ thống trả `classification_status
+= failed` đúng thiết kế (không bịa nhãn); chờ reset hoặc nạp $10 để mở 1000 req/ngày.
+
+### 9. Chạy test + eval
 
 ```bash
 make test                # pytest 137 test (không cần API key)
@@ -207,12 +248,12 @@ Swagger UI ở <http://localhost:8000/docs>. Hoặc dùng `make run`, `make test
 
 ## Thành viên và vai trò
 
-| Thành viên | Vai trò |
-|---|---|
-| Long Nhat | Product / backend |
-| KemmVSAI | Agent / QA |
-| leduong04 | BE / adviser |
-| Các thành viên còn lại | Cập nhật sau buổi phân công chính thức |
+| Thành viên | MSSV | GitHub | Phạm vi phụ trách |
+|---|---|---|---|
+| Lê Đoàn Dương | 2A202603372 | [leduong04](https://github.com/leduong04) | Hoàn thiện module Review & Export: Approval Snapshot, kiểm tra điều kiện phê duyệt, DOCX Export và luồng bảo vệ dữ liệu trước khi xuất báo cáo. |
+| Phạm Tuấn Cường | 2A202603584 | [Ptuancuong](https://github.com/Ptuancuong) | Xây dựng bộ dữ liệu đánh giá học thuật (Academic Evaluation Dataset), triển khai Guardrails 4 tầng, thiết kế Wireframes và thực hiện các Test Cases liên quan. |
+| Lê Sỹ Long Nhật | 2A202603881 | [LongNhat2kruoi](https://github.com/LongNhat2kruoi) | Phát triển Frontend, hoàn thiện giao diện và trải nghiệm người dùng, sản xuất Demo Video, kiểm thử từng chức năng, phát hiện và sửa lỗi, thực hiện E2E Testing. |
+| Đinh Quốc Việt | 2A202603885 | [KemmVSAI](https://github.com/KemmVSAI) | Hoàn thiện và tích hợp Research Chat: Screening, Summary, Evidence RAG, Comparison Matrix, Generate Draft; rà soát và kiểm thử các chức năng toàn hệ thống, định hướng kỹ thuật và điều phối/chốt các thay đổi quan trọng. |
 
 ## Cấu trúc thư mục
 
