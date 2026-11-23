@@ -153,7 +153,7 @@ export function SmartScreening({
           <div className="flex items-center gap-3">
             <div className="w-full sm:w-64">
               <div className="flex items-baseline justify-between text-xs text-muted-foreground">
-                <span title="Số paper AI đã phân loại (có nhãn + lý do)">
+                <span title="Papers the AI has classified (with label + rationale)">
                   AI screened {aiScreenedCount} of {total}
                 </span>
                 <span className="font-semibold tabular-nums text-foreground">
@@ -169,9 +169,16 @@ export function SmartScreening({
             <Button
               onClick={() => void runAIScreening()}
               disabled={screeningStatus === "loading"}
-              title="Chạy AI screening cho toàn bộ Working Set (LLM thật — mỗi paper 1 call)"
+              title="Chạy AI screening cho toàn bộ Working Set (LLM thật — mỗi paper 1 call, ~30-60s/paper)"
             >
-              {screeningStatus === "loading" ? "Screening..." : "Run AI screening"}
+              {screeningStatus === "loading" ? (
+                <>
+                  <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  Screening {aiScreenedCount}/{total}...
+                </>
+              ) : (
+                "Run AI screening"
+              )}
             </Button>
           </div>
         </div>
@@ -200,9 +207,16 @@ export function SmartScreening({
           ))}
         </div>
 
+        {screeningStatus === "success" && (
+          <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+            ✓ AI screening done for {aiScreenedCount}/{total} papers — each card below
+            has an AI label + rationale. Click <strong>Include</strong> on the papers
+            you want in the Confirmed Corpus.
+          </p>
+        )}
         {screeningError && (
           <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
-            AI screening lỗi: {screeningError}
+            AI screening failed: {screeningError}
           </p>
         )}
 
@@ -284,10 +298,11 @@ export function SmartScreening({
                           <p className="flex items-center gap-1.5 text-xs font-semibold text-primary">
                             <Sparkles className="size-3.5" />
                             AI: {paper.aiClassification}
-                            {screenByPaper.get(paper.id)?.review_status ===
-                              "Pending Review" && (
+                            {!decisions[paper.id] &&
+                              screenByPaper.get(paper.id)?.review_status ===
+                                "Pending Review" && (
                               <span className="ml-auto rounded-full bg-amber-100 px-1.5 py-px text-[10px] font-semibold text-amber-700">
-                                chờ bạn quyết định
+                                awaiting your decision
                                 </span>
                             )}
                           </p>
@@ -298,7 +313,7 @@ export function SmartScreening({
                       ) : (
                         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                           <Sparkles className="size-3.5" />
-                          Chưa có AI screening — bấm "Run AI screening" ở trên để chạy LLM thật.
+                          No AI screening yet — click "Run AI screening" above (real LLM call).
                         </p>
                       )}
                     </div>
@@ -355,7 +370,7 @@ function RelevanceScoreBlock({
   if (rankingStatus === "error") {
     return (
       <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
-        Ranking lỗi: {rankingError}
+        Ranking failed: {rankingError}
       </p>
     );
   }
@@ -363,7 +378,7 @@ function RelevanceScoreBlock({
   if (!entry) {
     return (
       <p className="text-xs text-muted-foreground">
-        Chưa có điểm ranking cho paper này.
+        No ranking score for this paper yet.
       </p>
     );
   }
@@ -375,7 +390,7 @@ function RelevanceScoreBlock({
           Relevance score
           {!entry.data_complete && (
             <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 py-px text-[10px] font-semibold text-amber-700">
-              thiếu dữ kiện
+              incomplete data
             </span>
           )}
         </span>
@@ -395,7 +410,7 @@ function RelevanceScoreBlock({
           <li key={c.component} className="flex items-center justify-between text-[11px]">
             <span className={c.available ? "text-slate-600" : "text-amber-600"}>
               {COMPONENT_LABELS[c.component]}
-              {!c.available && " — thiếu dữ kiện"}
+              {!c.available && " — incomplete data"}
             </span>
             <span className="tabular-nums text-slate-500">
               {c.score != null ? c.score : "—"}
@@ -407,7 +422,7 @@ function RelevanceScoreBlock({
         ))}
       </ul>
       <p className="mt-1 text-[10px] leading-3 text-slate-400">
-        Điểm ranking chỉ để sắp xếp — không phải độ tin cậy của Screening.
+        Ranking score is for ordering only — not the reliability of AI Screening.
       </p>
     </div>
   );
@@ -439,14 +454,14 @@ function WeightEditor({
       <div className="mb-3 flex items-center justify-between">
         <div>
           <p className="text-xs font-semibold text-foreground">
-            Trọng số Ranking
+            Ranking weights
           </p>
           <p className="text-[11px] text-muted-foreground">
-            Tổng {Math.round(sum * 100)}% — backend chuẩn hoá về 100% khi tổng lệch.
+            Total {Math.round(sum * 100)}% — the backend normalizes to 100% if off.
           </p>
         </div>
         <Button variant="ghost" size="sm" onClick={onReset}>
-          <RotateCcw className="size-3.5" /> Mặc định
+          <RotateCcw className="size-3.5" /> Reset
         </Button>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -470,7 +485,7 @@ function WeightEditor({
                   [c]: Number(e.target.value) / 100,
                 })
               }
-              aria-label={`Trọng số ${COMPONENT_LABELS[c]}`}
+              aria-label={`${COMPONENT_LABELS[c]} weight`}
               className="mt-1 w-full accent-indigo-600"
             />
           </label>

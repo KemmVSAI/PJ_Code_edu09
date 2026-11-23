@@ -385,13 +385,28 @@ export function useReviewTools(
   );
 
   /** Tạo summary cho paper chưa có (gọi POST /summary — LLM thật). */
+  const [summaryError, setSummaryError] = useState<string | null>(null);
+
   const generateSummary = useCallback(
     async (paperId: string) => {
       if (!sessionId || summaries[paperId]) return;
       setGeneratingSummary(paperId);
+      setSummaryError(null);
       try {
         const info = await summarizePaper(sessionId, paperId);
         setSummaries((previous) => ({ ...previous, [paperId]: info }));
+        if (info.summary_status !== "completed") {
+          setSummaryError(
+            info.summary_error ||
+              `Summary failed (${info.summary_status}) — check LLM quota and retry.`,
+          );
+        }
+      } catch (err) {
+        setSummaryError(
+          err instanceof Error
+            ? `Summary failed: ${err.message}`
+            : "Summary failed — check LLM quota and retry.",
+        );
       } finally {
         setGeneratingSummary(null);
       }
@@ -420,6 +435,7 @@ export function useReviewTools(
     ragHistory,
     generateSummary,
     isGeneratingSummary: generatingSummary,
+    summaryError,
     summaries,
   };
 }

@@ -260,7 +260,8 @@ function AnswerView({
                           : ""} · {source.paper.year}
                       </p>
                       <p className="mt-2 text-xs font-medium text-muted-foreground">
-                        {source.passage.section}, page {source.passage.page}
+                        {source.passage.section}
+                        {source.passage.page > 0 && `, page ${source.passage.page}`}
                       </p>
                       <blockquote className="mt-1 border-l-2 border-primary/60 pl-3 text-sm italic leading-relaxed text-slate-700">
                         “{source.passage.text}”

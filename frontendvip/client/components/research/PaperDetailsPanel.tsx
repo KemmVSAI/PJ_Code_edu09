@@ -125,7 +125,7 @@ export function PaperDetailsPanel({ workspace }: PaperDetailsPanelProps) {
         </div>
         <div>
           <dt className="text-xs text-muted-foreground">
-            <span title="Điểm relevance của OpenAlex cho query — sắp xếp nội bộ, không phải độ tin cậy AI">
+            <span title="OpenAlex relevance score for this query — internal ordering, not AI reliability">
               OpenAlex relevance
             </span>
           </dt>

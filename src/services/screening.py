@@ -43,8 +43,8 @@ class ScreeningResult(BaseModel):
     evidence: ScreeningEvidence
 
 
-_SCREENING_PROMPT = """Bạn là trợ lý sàng lọc tài liệu nghiên cứu. Đánh giá mức độ liên quan
-giữa paper và câu hỏi nghiên cứu, CHỈ dựa trên dữ liệu đã cho — không suy diễn ngoài đó.
+_SCREENING_PROMPT = """You are a research-paper screening assistant. Assess the relevance
+between the paper and the research question, using ONLY the data given — do not infer beyond it.
 
 Research Question: {research_question}
 
@@ -56,31 +56,31 @@ Paper:
 - Source type: {source_type}
 - Abstract: {abstract}
 
-Trả về DUY NHẤT một JSON object (không markdown, không giải thích) đúng schema:
+Return EXACTLY one JSON object (no markdown, no explanation) matching this schema:
 {{
   "ai_classification": "Relevant" | "Partially Relevant" | "Not Relevant" | "Insufficient Evidence",
-  "reason": "<lý do ngắn gọn, chỉ dựa trên dữ liệu trên>",
+  "reason": "<short rationale in ENGLISH, based only on the data above>",
   "evidence": {{
     "source_type": "{source_type}",
-    "source_reference": "<tên trường hoặc đoạn nguồn>",
-    "snippet": "<trích NGUYÊN VĂN phần dữ liệu bạn dùng; nếu không có abstract thì snippet rỗng>"
+    "source_reference": "<name of the field or passage used>",
+    "snippet": "<VERBATIM quote of the data you used; empty string if no abstract>"
   }}
 }}
 
-Quy tắc — đọc theo thứ tự:
-1. "Insufficient Evidence" khi KHÔNG có abstract (chỉ metadata: title/authors/venue) VÀ
-   tiêu đề không tự khẳng định ngoài phạm vi câu hỏi. Không đọc được nội dung thì
-   không thể kết luận — kể cả khi bạn nghi là không liên quan. Đây là abstention.
-   Ví dụ: abstract rỗng + tiêu đề "Deep learning for protein folding" ngoài chủ đề →
-   vẫn chọn "Insufficient Evidence", vì việc xác định "không liên quan" cần nội dung.
-   Chỉ chọn "Not Relevant" khi abstract RỖNG và tiêu đề ĐÃ trực tiếp khẳng định
-   không liên quan đến chủ đề câu hỏi.
-2. "Partially Relevant" khi paper chỉ chạm MỘT PHẦN phạm vi câu hỏi: cùng lĩnh vực
-   nền (vd LLM, evaluation) nhưng không giải quyết trực tiếp trọng tâm câu hỏi
-   (vd benchmark/trust-calibration/đánh giá trust ≠ mitigation; survey một nhánh
-   nhỏ ≠ tổng thể). Chỉ "Relevant" khi paper TRỰC TIẾP giải quyết trọng tâm.
-3. "Not Relevant" chỉ khi dữ liệu đủ (có abstract) và khẳng định được không liên quan.
-- snippet phải chép nguyên văn, không viết lại; không có abstract → snippet rỗng.
+Rules — read in order:
+1. "Insufficient Evidence" when there is NO abstract (metadata only: title/authors/venue) AND
+   the title alone does not conclusively place it outside the question's scope. Without
+   content you cannot conclude — even if you suspect it is unrelated. This is abstention.
+   Example: empty abstract + title "Deep learning for protein folding" (off-topic) ->
+   still choose "Insufficient Evidence", because deciding "not relevant" needs content.
+   Choose "Not Relevant" only when the abstract is EMPTY and the title DIRECTLY asserts
+   irrelevance to the question's topic.
+2. "Partially Relevant" when the paper only touches PART of the question's scope: same
+   background field (e.g. LLM, evaluation) but does not directly address the question's
+   focus (e.g. benchmark/trust-calibration != mitigation; a sub-area survey != the whole).
+   Choose "Relevant" only when the paper DIRECTLY addresses the focus.
+3. "Not Relevant" only when data is sufficient (abstract present) and irrelevance is certain.
+- snippet must be a verbatim quote, not rewritten; empty string when no abstract.
 """
 
 
@@ -92,7 +92,7 @@ def _paper_payload(paper: PaperOut, research_question: str) -> str:
         year=paper.year or "n/a",
         venue=paper.venue or "n/a",
         source_type=paper.source_type,
-        abstract=(paper.abstract[:2000] if paper.abstract else "(không có abstract — chỉ có metadata)"),
+        abstract=(paper.abstract[:2000] if paper.abstract else "(no abstract — metadata only)"),
     )
 
 
@@ -128,10 +128,10 @@ async def classify_paper(paper: PaperOut, research_question: str) -> dict:
                 "evidence": result.evidence.model_dump(),
             }
         except ValidationError as exc:
-            last_error = f"Schema validation failed (lần {attempt + 1}): {exc.error_count()} lỗi"
+            last_error = f"Schema validation failed (attempt {attempt + 1}): {exc.error_count()} error(s)"
             logger.warning("screening %s: %s", paper.paper_id, last_error)
         except Exception as exc:  # noqa: BLE001 — LLM/network lỗi kỹ thuật
-            last_error = f"LLM error (lần {attempt + 1}): {exc}"
+            last_error = f"LLM error (attempt {attempt + 1}): {exc}"
             logger.warning("screening %s: %s", paper.paper_id, last_error)
 
     # Sau retry vẫn lỗi → trạng thái thực thi, không gán nhãn nghiệp vụ (FR-SCRN-08)

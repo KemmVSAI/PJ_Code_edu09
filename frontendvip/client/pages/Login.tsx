@@ -39,8 +39,8 @@ export default function Login() {
         </p>
         {/* MVP PRD không có backend auth — nút này chỉ điều hướng, không xác thực */}
         <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
-          Demo note: chưa có đăng nhập thật trong MVP — mọi email/password đều
-          vào được workspace (PRD mục 2 không có user account).
+          Demo note: no real authentication in the MVP — any email/password enters the
+          workspace (PRD section 2 has no user accounts).
         </p>
       </div>
 

@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useSearchParams } from "react-router-dom";
 
 import { cn } from "@/lib/utils";
 
@@ -10,6 +10,11 @@ interface AppSidebarProps {
 }
 
 export function AppSidebar({ onNavigate }: AppSidebarProps) {
+  // Giữ ?session= khi điều hướng giữa các trang workspace — không thì
+  // sang Review & Export/Draft Editor sẽ mất session đang làm (audit 23/11).
+  const [searchParams] = useSearchParams();
+  const session = searchParams.get("session");
+
   return (
     <div className="flex h-full flex-col bg-sidebar px-4 py-6 text-sidebar-foreground">
       <Logo className="px-2 text-white" />
@@ -18,7 +23,7 @@ export function AppSidebar({ onNavigate }: AppSidebarProps) {
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
-            to={to}
+            to={session && to !== "/" ? `${to}?session=${session}` : to}
             end
             onClick={onNavigate}
             className={({ isActive }) =>

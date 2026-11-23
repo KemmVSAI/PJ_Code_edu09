@@ -24,7 +24,7 @@ from src.services.session_store import PaperOut
 logger = logging.getLogger("ai20k.summary")
 
 SUMMARY_FIELDS = ["Research Objective", "Methodology", "Dataset", "Results", "Limitations"]
-NOT_MENTIONED = "Không đề cập trong nguồn hiện có"
+NOT_MENTIONED = "Not mentioned in the available source"
 
 # Giới hạn vận hành Summarization (PRD mục 10.3) — abstract gốc giữ nguyên
 ABSTRACT_WORD_LIMIT = 2000
@@ -46,8 +46,8 @@ class SummaryOutput(BaseModel):
     limitations: SummaryField
 
 
-_SUMMARY_PROMPT = """Tóm tắt paper dưới đây theo đúng 5 trường. CHỈ dùng thông tin
-có trong nguồn — không suy diễn, không bổ sung kiến thức ngoài.
+_SUMMARY_PROMPT = """Summarize the paper below into exactly 5 fields. Use ONLY information
+present in the source — no inference, no outside knowledge. WRITE EACH FIELD VALUE IN ENGLISH.
 
 Title: {title}
 Authors: {authors}
@@ -57,7 +57,7 @@ Source type: {source_type}
 Abstract:
 {abstract}
 
-Trả về DUY NHẤT JSON object (không markdown):
+Return EXACTLY one JSON object (no markdown):
 {{
   "research_objective": {{"value": "...", "not_mentioned": false, "provenance": "abstract"}},
   "methodology": {{"value": "...", "not_mentioned": false, "provenance": "abstract"}},
@@ -66,12 +66,12 @@ Trả về DUY NHẤT JSON object (không markdown):
   "limitations": {{"value": "...", "not_mentioned": false, "provenance": "abstract"}}
 }}
 
-Quy tắc:
-- Trường không có thông tin trong nguồn: value = "{not_mentioned}", not_mentioned = true,
-  provenance vẫn ghi nguồn đã xem (vd "abstract").
-- value chép/suy ra NGẮN GỌN từ câu chữ trong abstract; không diễn giải thêm.
-- Với source_type = metadata_only (không abstract): 4 trường Methodology, Dataset,
-  Results, Limitations PHẢI not_mentioned = true (metadata không đủ làm căn cứ).
+Rules:
+- Field with no information in the source: value = "{not_mentioned}", not_mentioned = true,
+  provenance still records the source consulted (e.g. "abstract").
+- value must be a CONCISE quote/paraphrase of wording in the abstract; no added interpretation.
+- For source_type = metadata_only (no abstract): the 4 fields Methodology, Dataset,
+  Results, Limitations MUST have not_mentioned = true (metadata alone is not sufficient basis).
 """
 
 

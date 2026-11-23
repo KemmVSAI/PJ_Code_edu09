@@ -103,7 +103,7 @@ function ResultCard({
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <span
-            title="Điểm relevance của OpenAlex cho query này — dùng sắp xếp, không phải độ tin cậy của AI Screening"
+            title="OpenAlex relevance score for this query — used for ordering, not the reliability of AI Screening"
           >
             OpenAlex relevance
           </span>
@@ -302,7 +302,7 @@ export function AcademicSearch({
                 htmlFor="filter-domain"
                 className="text-xs text-muted-foreground"
               >
-                Topic (thêm vào query)
+                Topic (appended to query)
               </Label>
               <Select
                 value={searchForm.domain}
