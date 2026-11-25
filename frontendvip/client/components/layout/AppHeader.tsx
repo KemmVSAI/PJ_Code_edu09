@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 
+import { useAuth } from "@/lib/auth";
+
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -37,10 +39,10 @@ const NOTIFICATIONS = [
   },
 ];
 
-// Placeholder hiển thị — KHÔNG phải authentication thật (xem Login.tsx note).
-const CURRENT_USER = {
-  initials: "RS",
-};
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  return (parts.length >= 2 ? parts[0][0] + parts[parts.length - 1][0] : name.slice(0, 2)).toUpperCase();
+}
 
 interface AppHeaderProps {
   searchQuery: string;
@@ -58,6 +60,7 @@ export function AppHeader({
   onToggleSidebar,
 }: AppHeaderProps) {
   const { t } = useTranslation();
+  const { user, logout } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const title =
@@ -169,15 +172,15 @@ export function AppHeader({
           <DropdownMenuTrigger className="flex items-center gap-2 rounded-lg p-1 pr-1 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring lg:pr-2">
             <Avatar className="size-8">
               <AvatarFallback className="bg-navy text-xs font-semibold text-white">
-                {CURRENT_USER.initials}
+                {user ? initialsOf(user.display_name) : "—"}
               </AvatarFallback>
             </Avatar>
             <span className="hidden text-left lg:block">
               <span className="block text-sm font-medium leading-tight text-foreground">
-                {t("header.userDemoName")}
+                {user?.display_name ?? t("header.userDemoName")}
               </span>
               <span className="block text-xs text-muted-foreground">
-                {t("header.userRole")}
+                {user?.email ?? t("header.userRole")}
               </span>
             </span>
             <ChevronDown className="hidden size-4 text-muted-foreground lg:block" />
@@ -185,14 +188,19 @@ export function AppHeader({
           <DropdownMenuContent align="end" className="w-60">
             <DropdownMenuLabel className="font-normal">
               <p className="text-sm font-medium text-foreground">
-                {t("header.userDemoName")}
+                {user?.display_name ?? t("header.userDemoName")}
               </p>
               <p className="truncate text-xs text-muted-foreground">
-                {t("header.userEmail")}
+                {user?.email ?? t("header.userEmail")}
               </p>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => navigate("/login")}>
+            <DropdownMenuItem
+              onSelect={async () => {
+                await logout();
+                navigate("/login", { replace: true });
+              }}
+            >
               <LogOut className="size-4" />
               {t("header.signOut")}
             </DropdownMenuItem>

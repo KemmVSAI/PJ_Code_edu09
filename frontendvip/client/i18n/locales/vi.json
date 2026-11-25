@@ -150,7 +150,7 @@
   "auth": {
     "welcomeBack": "Chào mừng trở lại",
     "signInSubtitle": "Đăng nhập để tiếp tục với không gian nghiên cứu của bạn.",
-    "demoNoteLogin": "Lưu ý demo: MVP chưa có xác thực thật — email/mật khẩu bất kỳ vẫn vào được workspace (PRD mục 2 không có user account).",
+    "demoNoteLogin": "Tài khoản dùng cho demo nội bộ — không dùng mật khẩu thật của bạn.",
     "email": "Email",
     "emailPlaceholder": "you@university.edu",
     "emailInvalid": "Nhập địa chỉ email hợp lệ",
@@ -178,7 +178,9 @@
     "haveAccount": "Đã có tài khoản?",
     "forgotTitle": "Quên mật khẩu",
     "rememberedIt": "Nhớ ra rồi?",
-    "backToSignIn": "Quay lại đăng nhập"
+    "backToSignIn": "Quay lại đăng nhập",
+    "signingIn": "Đang đăng nhập…",
+    "creatingAccount": "Đang tạo tài khoản…"
   },
   "notFound": {
     "title": "Không tìm thấy trang",

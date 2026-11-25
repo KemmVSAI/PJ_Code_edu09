@@ -1,17 +1,21 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useAuth } from "@/lib/auth";
 import { useTranslation } from "@/i18n";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export default function Login() {
   const { t } = useTranslation();
+  const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
   const loginSchema = z.object({
     email: z.email(t("auth.emailInvalid")),
     password: z.string().min(1, t("auth.passwordRequired")),
@@ -24,11 +28,28 @@ export default function Login() {
     register,
     control,
     handleSubmit,
-    formState: { errors },
+    setError,
+    formState: { errors, isSubmitting },
   } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "", rememberMe: false },
   });
+
+  async function onSubmit(values: LoginValues) {
+    try {
+      await login(values.email, values.password);
+      const from = (location.state as { from?: { pathname: string } } | null)?.from?.pathname;
+      navigate(from ?? "/", { replace: true });
+    } catch (err) {
+      setError("password", {
+        type: "server",
+        message:
+          err instanceof Error
+            ? err.message
+            : "Đăng nhập thất bại — kiểm tra lại email/mật khẩu",
+      });
+    }
+  }
 
   return (
     <>
@@ -47,7 +68,7 @@ export default function Login() {
 
       <form
         noValidate
-        onSubmit={handleSubmit(() => navigate("/"))}
+        onSubmit={handleSubmit(onSubmit)}
         className="mt-8 space-y-5"
       >
         <div className="space-y-2">
@@ -84,7 +105,7 @@ export default function Login() {
             {...register("password")}
           />
           {errors.password && (
-            <p className="text-sm text-destructive">
+            <p className="text-sm text-destructive-soft-foreground" role="alert">
               {errors.password.message}
             </p>
           )}
@@ -109,8 +130,8 @@ export default function Login() {
           </Label>
         </div>
 
-        <Button type="submit" size="lg" className="w-full">
-          {t("auth.signIn")}
+        <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+          {isSubmitting ? t("auth.signingIn") : t("auth.signIn")}
         </Button>
       </form>
 
