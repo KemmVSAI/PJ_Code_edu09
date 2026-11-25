@@ -18,7 +18,8 @@ Technical Guidebook: <https://phoenix.note.transformerlabs.ai/technical-book>
 
 ## Sản phẩm làm được gì (MVP)
 
-Nhập **Research Question** → hệ thống tìm paper trên **OpenAlex**, xếp hạng theo
+**Đăng ký / đăng nhập tài khoản** (email + mật khẩu, bearer token) → nhập
+**Research Question** → hệ thống tìm paper trên **OpenAlex**, xếp hạng theo
 độ liên quan (0–100), AI sàng lọc 4 nhãn kèm **lý do + evidence nguyên văn**, bạn
 Accept/Reject/Override để tạo **Confirmed Corpus** → tóm tắt 5 trường, hỏi đáp có
 citation, so sánh matrix → sinh **Draft synthesis** có claims → phê duyệt →
@@ -106,6 +107,8 @@ Frontend gọi backend tại `VITE_API_URL` (mặc định `http://localhost:800
 
 | Bước | Thao tác trên UI | Sample input |
 |---|---|---|
+| Đăng ký | `/register` | Email + tên + mật khẩu (≥8 ký tự) — tạo xong tự đăng nhập |
+| Đăng nhập | `/login` | Email + mật khẩu đã đăng ký |
 | Tạo session | Dashboard → New session | Topic: `RAG hallucination mitigation` · RQ: `Techniques for mitigating hallucination in retrieval-augmented generation systems` |
 | Search | Tab Academic search | `retrieval augmented generation hallucination` (bộ lọc năm/tác giả hoạt động) |
 | Ranking | Tab Smart screening (header "Trọng số Ranking") | chỉnh slider Semantic/Keyword/Methodology/Recency — tổng backend chuẩn hoá về 100% |

@@ -198,6 +198,39 @@ class AddPapersRequest(BaseModel):
     paper_ids: list[str] = Field(..., min_length=1, description="Danh sách OpenAlex ID cần thêm")
 
 
+# ---------------------------------------------------------------------------
+# Auth — đăng ký / đăng nhập (MVP scope: email + password + bearer token)
+# ---------------------------------------------------------------------------
+
+
+class RegisterRequest(BaseModel):
+    email: str = Field(..., min_length=3, max_length=254, description="Email đăng nhập (duy nhất)")
+    display_name: str = Field(..., min_length=1, max_length=80, description="Tên hiển thị")
+    password: str = Field(..., min_length=8, max_length=128, description="Mật khẩu (tối thiểu 8 ký tự)")
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(..., min_length=3, max_length=254)
+    password: str = Field(..., min_length=1, max_length=128)
+
+
+class UserOut(BaseModel):
+    user_id: str = Field(..., description="ID user (u_...)")
+    email: str
+    display_name: str
+    created_at: str
+
+
+class AuthResponse(BaseModel):
+    user: UserOut
+    token: str = Field(..., description="Bearer token — client gửi kèm header Authorization")
+
+
+class MeResponse(BaseModel):
+    user: UserOut
+
+
+
 class AddPapersResponse(BaseModel):
     session_id: str
     added: list[PaperOut] = Field(default_factory=list, description="Paper thêm mới thành công")

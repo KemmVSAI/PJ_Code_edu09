@@ -32,6 +32,78 @@ async function handle<T>(resp: Response): Promise<T> {
   return (await resp.json()) as T;
 }
 
+// ── Auth (đăng ký / đăng nhập — bearer token) ──
+
+export interface AuthUser {
+  user_id: string;
+  email: string;
+  display_name: string;
+  created_at: string;
+}
+
+export interface AuthResponse {
+  user: AuthUser;
+  token: string;
+}
+
+/** Header chuẩn kèm token (nếu có) — mọi call cần auth dùng helper này. */
+export function authHeaders(): Record<string, string> {
+  const token = localStorage.getItem("litreview.token");
+  return token
+    ? { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }
+    : { "Content-Type": "application/json" };
+}
+
+export async function registerUser(
+  email: string,
+  displayName: string,
+  password: string,
+): Promise<AuthResponse> {
+  return handle<AuthResponse>(
+    await fetch(`${API_BASE}/api/v1/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, display_name: displayName, password }),
+    }),
+  );
+}
+
+export async function loginUser(email: string, password: string): Promise<AuthResponse> {
+  return handle<AuthResponse>(
+    await fetch(`${API_BASE}/api/v1/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    }),
+  );
+}
+
+export async function logoutUser(): Promise<void> {
+  const token = localStorage.getItem("litreview.token");
+  if (!token) return;
+  await fetch(`${API_BASE}/api/v1/auth/logout`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+  }).catch(() => {
+    /* logout server fail — vẫn xoá token local (fail-safe cho UX, không mất dữ liệu) */
+  });
+}
+
+export async function fetchMe(): Promise<AuthUser> {
+  const token = localStorage.getItem("litreview.token");
+  if (!token) throw new Error("Chưa đăng nhập");
+  const resp = await fetch(`${API_BASE}/api/v1/auth/me`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!resp.ok) {
+    // Token chết → xoá luôn để không lặp lỗi mỗi request
+    localStorage.removeItem("litreview.token");
+    throw new Error("Token không hợp lệ");
+  }
+  const body = (await resp.json()) as { user: AuthUser };
+  return body.user;
+}
+
 // ── Session ──
 
 export interface SessionInfo {

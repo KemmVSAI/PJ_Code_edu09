@@ -7,7 +7,7 @@ gửi lại kèm Command(resume=...) khi user duyệt/từ chối hành động 
 
 import logging
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from langgraph.types import Command
 from pydantic import BaseModel
 
@@ -75,6 +75,73 @@ async def chat_resume(request: ResumeRequest) -> ChatResponse:
 async def agent_status():
     """Kiểm tra trạng thái agent."""
     return {"status": "ready", "agent": "LangGraph Agent v2.0"}
+
+
+# ---------------------------------------------------------------------------
+# Auth — đăng ký / đăng nhập / thông tin user (MVP scope, bearer token)
+# ---------------------------------------------------------------------------
+
+from src.models.schemas import (  # noqa: E402 — import cùng khối route mới
+    AuthResponse,
+    LoginRequest,
+    MeResponse,
+    RegisterRequest,
+    UserOut,
+)
+from src.services import auth_service  # noqa: E402
+
+
+def _current_user(request: Request) -> dict | None:
+    """Đọc Bearer token từ header → user, hoặc None (endpoint không bắt buộc auth)."""
+    auth = request.headers.get("authorization", "")
+    if not auth.startswith("Bearer "):
+        return None
+    return auth_service.resolve_token(auth.removeprefix("Bearer ").strip())
+
+
+@router.post("/auth/register", response_model=AuthResponse, status_code=201)
+async def auth_register(request: RegisterRequest) -> AuthResponse:
+    """Đăng ký user mới — email trùng/validate fail → 400/409."""
+    try:
+        user = auth_service.create_user(request.email, request.display_name, request.password)
+    except ValueError as exc:
+        msg = str(exc)
+        if "đã được đăng ký" in msg:
+            raise HTTPException(status_code=409, detail=msg) from exc
+        raise HTTPException(status_code=400, detail=msg) from exc
+    token = auth_service.issue_token(user["user_id"])
+    return AuthResponse(user=UserOut(**user), token=token)
+
+
+@router.post("/auth/login", response_model=AuthResponse)
+async def auth_login(request: LoginRequest) -> AuthResponse:
+    """Đăng nhập — sai email/password → 401 (không tiết lộ cái nào sai)."""
+    user = auth_service.authenticate(request.email, request.password)
+    if user is None:
+        raise HTTPException(status_code=401, detail="Email hoặc mật khẩu không đúng")
+    token = auth_service.issue_token(user["user_id"])
+    return AuthResponse(user=UserOut(**user), token=token)
+
+
+@router.post("/auth/logout")
+async def auth_logout(request: Request) -> dict:
+    """Đăng xuất — thu hồi token hiện tại."""
+    auth = request.headers.get("authorization", "")
+    if not auth.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Thiếu Bearer token")
+    removed = auth_service.revoke_token(auth.removeprefix("Bearer ").strip())
+    if not removed:
+        raise HTTPException(status_code=401, detail="Token không hợp lệ hoặc đã thu hồi")
+    return {"ok": True}
+
+
+@router.get("/auth/me", response_model=MeResponse)
+async def auth_me(request: Request) -> MeResponse:
+    """Thông tin user từ token — dùng client khôi phục session sau reload."""
+    user = _current_user(request)
+    if user is None:
+        raise HTTPException(status_code=401, detail="Token không hợp lệ hoặc đã hết hạn")
+    return MeResponse(user=UserOut(**user))
 
 
 # ---------------------------------------------------------------------------

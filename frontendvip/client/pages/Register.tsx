@@ -1,6 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
+
+import { useAuth } from "@/lib/auth";
 import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
@@ -10,6 +12,7 @@ import { Label } from "@/components/ui/label";
 
 export default function Register() {
   const { t } = useTranslation();
+  const { register: registerAccount } = useAuth();
   const navigate = useNavigate();
   const registerSchema = z
     .object({
@@ -28,7 +31,8 @@ export default function Register() {
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    setError,
+    formState: { errors, isSubmitting },
   } = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
@@ -48,15 +52,19 @@ export default function Register() {
         <p className="mt-2 text-sm text-muted-foreground">
           {t("auth.registerSubtitle")}
         </p>
-        {/* MVP PRD không có backend auth — nút này chỉ điều hướng, không xác thực */}
-        <p className="mt-3 rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning-soft-foreground">
-          {t("auth.demoNoteRegister")}
-        </p>
       </div>
 
       <form
         noValidate
-        onSubmit={handleSubmit(() => navigate("/"))}
+        onSubmit={handleSubmit(async (values) => {
+          try {
+            await registerAccount(values.email, values.fullName, values.password);
+            navigate("/", { replace: true });
+          } catch (err) {
+            const message = err instanceof Error ? err.message : "Đăng ký thất bại";
+            setError("email", { type: "server", message });
+          }
+        })}
         className="mt-8 space-y-5"
       >
         <div className="space-y-2">
@@ -124,8 +132,8 @@ export default function Register() {
           )}
         </div>
 
-        <Button type="submit" size="lg" className="w-full">
-          {t("auth.createAccountButton")}
+        <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+          {isSubmitting ? t("auth.creatingAccount") : t("auth.createAccountButton")}
         </Button>
       </form>
 

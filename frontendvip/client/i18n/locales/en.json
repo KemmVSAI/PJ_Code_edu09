@@ -150,7 +150,7 @@
   "auth": {
     "welcomeBack": "Welcome back",
     "signInSubtitle": "Sign in to continue to your research workspace.",
-    "demoNoteLogin": "Demo note: no real authentication in the MVP — any email/password enters the workspace (PRD section 2 has no user accounts).",
+    "demoNoteLogin": "Demo account only — do not reuse a real password.",
     "email": "Email",
     "emailPlaceholder": "you@university.edu",
     "emailInvalid": "Enter a valid email address",
@@ -179,7 +179,9 @@
     "signInLink": "Sign in",
     "forgotTitle": "Forgot password",
     "rememberedIt": "Remembered it?",
-    "backToSignIn": "Back to sign in"
+    "backToSignIn": "Back to sign in",
+    "signingIn": "Signing in…",
+    "creatingAccount": "Creating account…"
   },
   "notFound": {
     "title": "Page not found",

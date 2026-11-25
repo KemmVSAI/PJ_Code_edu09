@@ -18,7 +18,9 @@ class Settings(BaseSettings):
     app_port: int = Field(default=8000, ge=1, le=65535)
     app_host: str = "0.0.0.0"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
-    cors_origins: str = "http://localhost:3000"
+    # CORS — FE dev chạy ở 8080 (vite frontendvip), 5173 (vite legacy), 3000
+    # (Next.js cũ). Production set CORS_ORIGINS trong .env explicitly.
+    cors_origins: str = "http://localhost:3000,http://localhost:5173,http://localhost:8080"
 
     # LLM — cascade router: mỗi task type một model (bài học cost-management:
     # không đốt model mạnh cho việc classify). Judge PHẢI khác model generator

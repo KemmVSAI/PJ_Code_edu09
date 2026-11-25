@@ -23,6 +23,16 @@ pnpm start      # Chạy bản build production
 
 ## Các trang và chức năng
 
+### Đăng nhập / Đăng ký — `/login`, `/register`
+
+- Đăng ký: email + tên hiển thị + mật khẩu (≥8 ký tự, xác nhận 2 lần).
+- Đăng nhập: bearer token lưu `localStorage` ("litreview.token"); reload giữ
+  phiên qua `GET /auth/me`; logout thu hồi token server-side.
+- Mọi trang app (Dashboard, Research Chat, Draft Editor, Review & Export) bắt
+  buộc đăng nhập (route guard); chưa đăng nhập → đá về `/login`.
+- Backend: `src/services/auth_service.py` (scrypt hash + token) + routes
+  `/api/v1/auth/register|login|logout|me` — test `tests/test_auth.py`.
+
 ### Dashboard — `/`
 
 - Tổng quan các research session.
