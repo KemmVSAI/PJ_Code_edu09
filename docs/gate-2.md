@@ -17,7 +17,7 @@ abstract hay tự viết citation.
 
 | Deliverable | File / Link | Trạng thái |
 |---|---|---|
-| MVP Demo video (3 phút, user flow end-to-end) | [Google Drive — P-107 G2MVP demo](https://drive.google.com/file/d/1sX6E3y_g8o0s0QCNTFrHimrLa4KPmf6x/view?usp=sharing) | ✅ |
+| MVP Demo video (3 phút, user flow end-to-end) | [Google Drive — P-107 G2MVP demo](https://drive.google.com/file/d/1N_WBlErEW4P9sCbdTrIZkeILd4tMFh2t/view?usp=sharing) | ✅ |
 | Architecture diagram | [docs/architecture_diagram.md](architecture_diagram.md) | ✅ cập nhật đúng hệ thống thật |
 | Repo có ≥ 10 PR merged | [GitHub PRs](https://github.com/AI20K-Build-Phase-Cohort-5/P-107/pulls?q=is%3Apr+is%3Aclosed) | ✅ 11 PR merged |
 | README setup instructions + env vars + sample queries | [README.md](../README.md) | ✅ cập nhật cho MVP 2 frontend |
