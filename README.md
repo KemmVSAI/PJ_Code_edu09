@@ -12,7 +12,7 @@ Tài liệu sản phẩm:
 - [PRD](docs/prd.md)
 - [Architecture Diagram](docs/architecture_diagram.md)
 - [Wireframe / UI Flow](docs/ui-flow.md) · [Wireframe chi tiết](docs/wireframes.md)
-- MVP Demo video: [Google Drive](https://drive.google.com/file/d/1sX6E3y_g8o0s0QCNTFrHimrLa4KPmf6x/view?usp=sharing)
+- MVP Demo video: [Google Drive](https://drive.google.com/file/d/1N_WBlErEW4P9sCbdTrIZkeILd4tMFh2t/view?usp=sharing)
 
 Technical Guidebook: <https://phoenix.note.transformerlabs.ai/technical-book>
 
