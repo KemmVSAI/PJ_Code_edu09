@@ -6,15 +6,14 @@ team cần tài khoản thật để demo Human-in-the-Loop theo user. Scope MVP
 - Mỗi user: email (duy nhất) + tên hiển thị + password hash scrypt
   (hashlib chuẩn library — KHÔNG thêm dependency, không passlib/jose).
 - Password hash: scrypt n=2**14, r=8, p=1 + salt 16 byte ngẫu nhiên, format
-  ``scrypt$<n>$<r>$<p>$<salt_hex>$<hash_hex>`` — tự kiểm chứng khi verify.
-- Token: secrets.token_urlsafe(32) lưu plain trong DB (đủ MVP, single server,
-  SQLite); client gửi ``Authorization: Bearer <token>``.
+  ``scrypt$<n>$<r>$<p>$<salt_hex>$<hash_hex>`` — verify dùng hằng số module
+  (không tin n/r/p trong chuỗi — chống tamper, xem PR review).
+- Token: secrets.token_urlsafe(32); DB CHỈ lưu SHA-256(token) (hash-at-rest
+  — DB bị đọc trộm không hijack được session) + expires_at 30 ngày (quá hạn
+  → từ chối + xoá ngay khi gặp). Client gửi ``Authorization: Bearer <token>``.
 
 Fail loudly theo invariant repo: lỗi log "FAILED" + raise, không silent
-fallback. Mọi query theo user_id / token, session isolation giữ nguyên.
-
-Token KHÔNG có expiry trong MVP (đơn giản, demo nội bộ) — ghi rõ ở đây để
-mở rộng sau: thêm cột expires_at + kiểm tra khi verify_token.
+fallback. Mọi query theo user_id / token_hash, session isolation giữ nguyên.
 """
 
 from __future__ import annotations
@@ -26,7 +25,7 @@ import re
 import secrets
 import sqlite3
 import threading
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from src.config import get_settings
@@ -52,9 +51,10 @@ CREATE TABLE IF NOT EXISTS auth_user (
 );
 
 CREATE TABLE IF NOT EXISTS auth_token (
-    token TEXT PRIMARY KEY,
+    token_hash TEXT PRIMARY KEY,
     user_id TEXT NOT NULL,
     created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
     FOREIGN KEY (user_id) REFERENCES auth_user (user_id) ON DELETE CASCADE
 );
 
@@ -82,8 +82,23 @@ def _conn() -> sqlite3.Connection:
         _LOCAL.conn.execute("PRAGMA busy_timeout = 30000")
         _LOCAL.conn.execute("PRAGMA journal_mode = WAL")
         _LOCAL.conn.executescript(_SCHEMA)
+        _migrate_auth_token_schema(_LOCAL.conn)
         _LOCAL.conn.commit()
     return _LOCAL.conn
+
+
+def _migrate_auth_token_schema(conn: sqlite3.Connection) -> None:
+    """DB build trước PR-review fix lưu token PLAIN (cột `token`) — schema cũ
+    không tương thích với hash-at-rest. DROP bảng token cũ (bắt tất cả phiên
+    cũ đăng nhập lại — an toàn hơn giữ token plain trong DB). Bảng auth_user
+    giữ nguyên."""
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(auth_token)").fetchall()}
+    if cols and "token_hash" not in cols:
+        conn.execute("DROP TABLE auth_token")
+        logger.warning(
+            "FAILED-safe migration: auth_token schema cũ (token plain) đã DROP "
+            "— mọi phiên cũ bị đăng xuất, user cần đăng nhập lại."
+        )
 
 
 def _now() -> str:
@@ -110,20 +125,30 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(password: str, stored: str) -> bool:
-    """Verify constant-time (hmac.compare_digest). Hash sai format → False (không crash)."""
+    """Verify constant-time (hmac.compare_digest).
+
+    Harden (PR review): tham số scrypt và độ dài key lấy từ HẰNG SỐ của module
+    (không tin cờ trong chuỗi lưu trữ — chuỗi bị tamper có thể khai báo r/n/p
+    khác hoặc hash ngắn để làm sai lệch so sánh). Chuỗi sai format → False.
+    """
     try:
-        algo, n, r, p, salt_hex, hash_hex = stored.split("$")
+        algo, _n, _r, _p, salt_hex, hash_hex = stored.split("$")
         if algo != "scrypt":
+            return False
+        salt = bytes.fromhex(salt_hex)
+        stored_digest = bytes.fromhex(hash_hex)
+        if len(stored_digest) != _KEY_LEN or len(salt) != _SALT_BYTES:
+            # Salt/hash sai độ dài so với format chuẩn → tamper/sai format
             return False
         digest = hashlib.scrypt(
             password.encode("utf-8"),
-            salt=bytes.fromhex(salt_hex),
-            n=int(n),
-            r=int(r),
-            p=int(p),
-            dklen=len(bytes.fromhex(hash_hex)),
+            salt=salt,
+            n=_SCRYPT_N,
+            r=_SCRYPT_R,
+            p=_SCRYPT_P,
+            dklen=_KEY_LEN,
         )
-        return hmac.compare_digest(digest, bytes.fromhex(hash_hex))
+        return hmac.compare_digest(digest, stored_digest)
     except (ValueError, TypeError):
         return False
 
@@ -207,12 +232,30 @@ def authenticate(email: str, password: str) -> dict | None:
     return _user_out(row)
 
 
+def _hash_token(token: str) -> str:
+    """SHA-256 hex của token — DB chỉ lưu hash-at-rest, không lưu token plain.
+
+    PR review (security): DB bị đọc trộm không còn hijack được session vì
+    token trong DB là hash của chuỗi chỉ client giữ. SHA-256 đủ ở đây vì token
+    ngẫu nhiên 256-bit (không cần slow hash như password — không có entropy
+    thấp để brute-force).
+    """
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+# TTL token — ngày; None/vượt hạn → resolve_token trả None (login lại).
+_TOKEN_TTL_DAYS = 30
+
+
 def issue_token(user_id: str) -> str:
-    """Sinh token mới cho user (login)."""
+    """Sinh token mới cho user (login). DB lưu SHA-256(token) + hạn 30 ngày."""
     token = secrets.token_urlsafe(32)
+    expires = (
+        datetime.now(UTC) + timedelta(days=_TOKEN_TTL_DAYS)
+    ).isoformat()
     _conn().execute(
-        "INSERT INTO auth_token (token, user_id, created_at) VALUES (?, ?, ?)",
-        (token, user_id, _now()),
+        "INSERT INTO auth_token (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+        (_hash_token(token), user_id, _now(), expires),
     )
     _conn().commit()
     return token
@@ -220,7 +263,9 @@ def issue_token(user_id: str) -> str:
 
 def revoke_token(token: str) -> bool:
     """Xoá token (logout). Trả True nếu xoá được, False nếu token không tồn tại."""
-    cur = _conn().execute("DELETE FROM auth_token WHERE token = ?", (token,))
+    cur = _conn().execute(
+        "DELETE FROM auth_token WHERE token_hash = ?", (_hash_token(token),)
+    )
     _conn().commit()
     if cur.rowcount:
         return True
@@ -228,12 +273,23 @@ def revoke_token(token: str) -> bool:
 
 
 def resolve_token(token: str) -> dict | None:
-    """Token → user dict, hoặc None nếu token không hợp lệ."""
-    row = _conn().execute(
-        "SELECT u.* FROM auth_token t JOIN auth_user u ON u.user_id = t.user_id "
-        "WHERE t.token = ?",
-        (token,),
+    """Token → user dict; None nếu token sai, đã thu hồi hoặc quá hạn.
+
+    Token quá hạn bị xoá ngay khi gặp (dọn dẹp lười — không cần job chạy nền).
+    """
+    conn = _conn()
+    row = conn.execute(
+        "SELECT u.*, t.expires_at AS _expires_at FROM auth_token t "
+        "JOIN auth_user u ON u.user_id = t.user_id WHERE t.token_hash = ?",
+        (_hash_token(token),),
     ).fetchone()
     if row is None:
+        return None
+    expires = row["_expires_at"]
+    if expires and datetime.fromisoformat(expires) < datetime.now(UTC):
+        # Hết hạn — xoá và từ chối (fail loudly: ghi log, không im lặng)
+        conn.execute("DELETE FROM auth_token WHERE token_hash = ?", (_hash_token(token),))
+        conn.commit()
+        logger.info("auth.resolve_token — token hết hạn, đã xoá (user_id=%s)", row["user_id"])
         return None
     return _user_out(row)

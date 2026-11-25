@@ -1,11 +1,13 @@
 """Test auth service + /auth routes — scrypt hash, token, register/login/logout/me.
 
-DB auth dùng cùng database_url với app; test dùng DB tạm qua monkeypatch
-env DATABASE_URL trước khi import app (pattern conftest: set env trước).
+DB auth dùng database_url; file này set DATABASE_URL tạm TRƯỚC khi import
+src.* (get_settings lru_cache). Email test unique mỗi lần chạy (_run_id) —
+chống DB persist giữa các lần chạy.
 """
 
 from __future__ import annotations
 
+import hashlib
 import os
 import tempfile
 import uuid
@@ -171,3 +173,67 @@ class TestAuthRoutes:
     async def test_me_without_token_401(self, client: AsyncClient):
         r = await client.get("/api/v1/auth/me")
         assert r.status_code == 401
+
+
+# ---------------------------------------------------------------------------
+# PR-review fixes: token hash-at-rest, expiry, password verify hardening
+# ---------------------------------------------------------------------------
+
+
+class TestTokenHashAtRest:
+    def test_db_stores_hash_not_plain_token(self):
+        """DB chỉ lưu SHA-256(token) — token plain không bao giờ xuất hiện."""
+        user = auth_service.create_user(f"hash-{_run_id}@test.io", "H", "password123")
+        token = auth_service.issue_token(user["user_id"])
+
+        row = auth_service._conn().execute(
+            "SELECT token_hash FROM auth_token WHERE user_id = ?", (user["user_id"],)
+        ).fetchone()
+        assert row is not None
+        # token_hash = sha256(token), KHÔNG phải token plain
+        expected_hash = hashlib.sha256(token.encode()).hexdigest()
+        assert row["token_hash"] == expected_hash
+        assert row["token_hash"] != token
+
+    def test_plain_token_not_found_in_db(self):
+        """Quét toàn bộ bảng token — không cell nào chứa token plain."""
+        user = auth_service.create_user(f"plain-{_run_id}@test.io", "P", "password123")
+        token = auth_service.issue_token(user["user_id"])
+        rows = auth_service._conn().execute("SELECT token_hash FROM auth_token").fetchall()
+        assert all(r["token_hash"] != token for r in rows)
+
+
+class TestTokenExpiry:
+    def test_expired_token_rejected_and_deleted(self):
+        """Token quá hạn → resolve trả None + bị xoá khỏi DB."""
+        user = auth_service.create_user(f"exp-{_run_id}@test.io", "E", "password123")
+        token = auth_service.issue_token(user["user_id"])
+        # Lùi expires_at về quá khứ — mô phỏng token hết hạn
+        auth_service._conn().execute(
+            "UPDATE auth_token SET expires_at = ? WHERE token_hash = ?",
+            ("2000-01-01T00:00:00+00:00", hashlib.sha256(token.encode()).hexdigest()),
+        )
+        auth_service._conn().commit()
+        assert auth_service.resolve_token(token) is None
+        remaining = auth_service._conn().execute(
+            "SELECT 1 FROM auth_token WHERE token_hash = ?",
+            (hashlib.sha256(token.encode()).hexdigest(),),
+        ).fetchone()
+        assert remaining is None  # đã bị xoá
+
+
+class TestPasswordVerifyHardening:
+    def test_tampered_hash_rejected(self):
+        """Hash bị tamper → False, không crash, không dùng tham số từ chuỗi."""
+        h = auth_service.hash_password("S3cret-pass")
+        # Tham số n trong chuỗi bị đổi — verify BỎ QUA n (dùng hằng số module):
+        # đây là hành vi harden đúng — chuỗi lưu trữ không đáng tin.
+        tampered = h.replace("scrypt$16384", "scrypt$2048", 1)
+        assert auth_service.verify_password("S3cret-pass", tampered) is True  # n bị ignore
+        # Hash ngắn hơn 64 byte — trước đây dklen lấy từ hash → verify lạ
+        short = h.rsplit("$", 1)[0] + "$abcd"
+        assert auth_service.verify_password("S3cret-pass", short) is False
+        # Salt sai độ dài (16 byte chuẩn)
+        parts = h.split("$")
+        parts[4] = "00"
+        assert auth_service.verify_password("S3cret-pass", "$".join(parts)) is False

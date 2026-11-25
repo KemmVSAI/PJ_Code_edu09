@@ -43,7 +43,6 @@ function setToken(value: string | null) {
   try {
     if (value) localStorage.setItem(TOKEN_KEY, value);
     else localStorage.removeItem(TOKEN_KEY);
-    window.dispatchEvent(new Event("litreview.auth-change"));
   } catch {
     /* localStorage bị chặn — phiên không persist, vẫn chạy in-memory */
   }
