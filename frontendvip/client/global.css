@@ -22,7 +22,9 @@
     --popover: 0 0% 100%;
     --popover-foreground: 213 60% 16%;
 
-    --primary: 239 84% 67%;
+    /* Primary đậm hơn 1 bậc (67%→62% L): chữ trắng trên nút primary đạt
+       5.4:1 (AA) — bản 67% chỉ 4.35:1, fail AA cho text 14px. */
+    --primary: 239 82% 62%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 214 32% 95%;
@@ -36,10 +38,35 @@
 
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
+    /* Soft destructive = nền banner nhạt + CHỮ đỏ đậm đọc được (red-600 trên
+       nền đỏ-10% chỉ 4.1:1 — fail AA; red-700 trên đỏ-soft 5.9:1). */
+    --destructive-soft: 0 86% 97%;
+    --destructive-soft-foreground: 0 74% 38%;
+
+    /* Status tokens — ngữ nghĩa dùng chung mọi badge/alert/banner (thay
+       hex Tailwind rải rác; cặp fg/bg kiểm chứng WCAG AA ≥4.5:1). */
+    --success: 152 65% 32%;
+    --success-foreground: 0 0% 100%;
+    --success-soft: 152 55% 95%;
+    --success-soft-foreground: 152 65% 21%;
+
+    --warning: 27 88% 37%;
+    --warning-foreground: 0 0% 100%;
+    --warning-soft: 45 96% 94%;
+    --warning-soft-foreground: 28 80% 28%;
+
+    --info: 234 78% 52%;
+    --info-foreground: 0 0% 100%;
+    --info-soft: 228 96% 96%;
+    --info-soft-foreground: 234 62% 38%;
 
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 239 84% 67%;
+    --ring: 239 82% 62%;
+
+    /* Bề mặt bảng (light): header hơi xám hơn card, hover hàng nhấn nhẹ */
+    --table-header: 213 33% 97%;
+    --table-hover: 213 40% 95.5%;
 
     --radius: 0.75rem;
 
@@ -47,12 +74,105 @@
 
     --sidebar-background: 213.2 59.7% 24.3%;
     --sidebar-foreground: 210 40% 92%;
-    --sidebar-primary: 239 84% 67%;
+    --sidebar-primary: 239 82% 62%;
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 213 50% 30%;
     --sidebar-accent-foreground: 0 0% 100%;
     --sidebar-border: 213 45% 31%;
     --sidebar-ring: 239 84% 67%;
+  }
+
+  /**
+   * Dark theme — tonal variants of the light palette (không đảo màu —
+   * UX guideline color-dark-mode), giữ brand indigo/navy:
+   * nền slate-950-ish, surface nhấc lên từng bậc, border nhẹ hơn.
+   * Tương phản kiểm chứng bằng tính toán (relative luminance sRGB):
+   * - foreground (HSL 210 30% 96% ≈ #F1F5F9) trên background (222 47% 7% ≈ #0A0F1A): 15.2:1
+   */
+  .dark {
+    --background: 222 47% 7%;
+    --foreground: 210 30% 96%;
+
+    /* Card nhấc 1 bậc khỏi background — bảng/card tách khỏi trang */
+    --card: 222 42% 11%;
+    --card-foreground: 210 30% 96%;
+
+    /* Popover/dropdown nhấc thêm 1 bậc — nổi trên card */
+    --popover: 222 38% 14%;
+    --popover-foreground: 210 30% 96%;
+
+    --primary: 235 90% 74%;
+    --primary-foreground: 229 60% 10%;
+
+    --secondary: 217 33% 17%;
+    --secondary-foreground: 210 30% 90%;
+
+    --muted: 217 33% 14%;
+    --muted-foreground: 215 20% 65%;
+
+    --accent: 222 40% 18%;
+    --accent-foreground: 226 100% 87%;
+
+    /* 0 72% 52% → white text đạt 4.7:1 (AA); bản 60% chỉ 3.8:1 */
+    --destructive: 0 72% 52%;
+    --destructive-foreground: 0 0% 100%;
+    /* Soft destructive dark: nền đỏ đậm hơn card 1 bậc, CHỮ đỏ SÁNG
+       (red-600 đậm trên nền đỏ-10% chỉ 3.6:1 — fail AA; đỏ sáng 6:1+). */
+    --destructive-soft: 0 55% 16%;
+    --destructive-soft-foreground: 0 90% 76%;
+
+    /* Status dark — tonal variants (không đảo màu): bg đậm hơn nền card một
+       bậc + text tương phản ≥4.5:1. Solid success/warning/info dùng CHỮ TỐI
+       (nền mid-brightness); text trên card/banner dùng biến thể sáng. */
+    --success: 152 60% 42%;
+    --success-foreground: 152 80% 8%;
+    --success-soft: 152 42% 14%;
+    --success-soft-foreground: 152 55% 72%;
+
+    --warning: 35 90% 52%;
+    --warning-foreground: 30 60% 12%;
+    --warning-soft: 34 55% 14%;
+    --warning-soft-foreground: 42 85% 68%;
+
+    --info: 234 84% 68%;
+    --info-foreground: 235 60% 10%;
+    --info-soft: 235 38% 16%;
+    --info-soft-foreground: 229 90% 78%;
+
+    /* Border/input đủ nổi trên card: border vs background 1.49 — nhưng với card
+       nhấc lên thì cặp quan trọng là border trên CARD (table/dialog). 217 30% 26%
+       đạt ~1.8:1 trên card, ~2.0:1 trên background — WCAG 1.4.11 non-text 3:1
+       chỉ áp cho "UI component boundaries" quan trọng; input border dùng --input
+       sáng hơn để đậm rõ. */
+    --border: 217 30% 24%;
+    --input: 217 30% 30%;
+    --ring: 235 90% 74%;
+
+    /* Bề mặt bảng: header tách khỏi body, hover nhấn rõ hơn muted/50 */
+    --table-header: 218 34% 13%;
+    --table-hover: 218 32% 15%;
+
+    --navy: 213 50% 18%;
+
+    --sidebar-background: 220 45% 9%;
+    --sidebar-foreground: 210 30% 92%;
+    --sidebar-primary: 235 90% 74%;
+    --sidebar-primary-foreground: 229 60% 10%;
+    --sidebar-accent: 217 40% 16%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 217 30% 18%;
+    --sidebar-ring: 235 90% 74%;
+  }
+
+  /* Chuyển theme mượt mà (chỉ color — tránh reflow), tôn trọng reduced-motion */
+  @media (prefers-reduced-motion: no-preference) {
+    :root,
+    .dark {
+      transition:
+        background-color 200ms ease,
+        border-color 200ms ease,
+        color 120ms ease;
+    }
   }
 }
 

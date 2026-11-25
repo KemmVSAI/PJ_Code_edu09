@@ -20,9 +20,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 
+import { LanguageSwitcher } from "./LanguageSwitcher";
 import { NAV_ITEMS } from "./navigation";
+import { ThemeToggle } from "./ThemeToggle";
 
 /** Mock duy nhất còn lại ở header — MVP PRD không có backend auth/notifications
  *  (docs/prd.md mục 2: chỉ Researcher/Reviewer roles, không user account). UI
@@ -30,8 +33,6 @@ import { NAV_ITEMS } from "./navigation";
 const NOTIFICATIONS = [
   {
     id: 1,
-    title: "No notification system yet — demo placeholder",
-    time: "—",
     unread: true,
   },
 ];
@@ -39,9 +40,6 @@ const NOTIFICATIONS = [
 // Placeholder hiển thị — KHÔNG phải authentication thật (xem Login.tsx note).
 const CURRENT_USER = {
   initials: "RS",
-  fullName: "Researcher (demo)",
-  email: "No real login in MVP — see PRD section 2",
-  role: "Research Lead",
 };
 
 interface AppHeaderProps {
@@ -59,20 +57,25 @@ export function AppHeader({
   isSidebarCollapsed,
   onToggleSidebar,
 }: AppHeaderProps) {
+  const { t } = useTranslation();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const title =
-    NAV_ITEMS.find((item) => item.to === pathname)?.label ?? "Dashboard";
+    NAV_ITEMS.find((item) => item.to === pathname)
+      ? t(
+          NAV_ITEMS.find((item) => item.to === pathname)!.labelKey,
+        )
+      : t("nav.dashboardDefault");
   const unreadCount = NOTIFICATIONS.filter((item) => item.unread).length;
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-white/90 px-4 backdrop-blur sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/90 px-4 backdrop-blur sm:px-6 lg:px-8">
       <Button
         variant="ghost"
         size="icon"
         className="-ml-2 lg:hidden"
         onClick={onOpenNav}
-        aria-label="Open navigation"
+        aria-label={t("nav.openNavigation")}
       >
         <Menu className="size-5" />
       </Button>
@@ -82,8 +85,10 @@ export function AppHeader({
         size="icon"
         className="hidden lg:inline-flex"
         onClick={onToggleSidebar}
-        aria-label={isSidebarCollapsed ? "Show sidebar" : "Hide sidebar"}
-        title={isSidebarCollapsed ? "Show sidebar" : "Hide sidebar"}
+        aria-label={
+          isSidebarCollapsed ? t("nav.showSidebar") : t("nav.hideSidebar")
+        }
+        title={isSidebarCollapsed ? t("nav.showSidebar") : t("nav.hideSidebar")}
       >
         {isSidebarCollapsed ? (
           <PanelLeft className="size-5" />
@@ -103,11 +108,14 @@ export function AppHeader({
             type="search"
             value={searchQuery}
             onChange={(event) => onSearchChange(event.target.value)}
-            placeholder="Search sessions"
-            aria-label="Search sessions"
+            placeholder={t("nav.searchSessions")}
+            aria-label={t("nav.searchSessions")}
             className="pl-9"
           />
         </div>
+
+        <ThemeToggle />
+        <LanguageSwitcher />
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -115,19 +123,21 @@ export function AppHeader({
               variant="outline"
               size="icon"
               className="relative"
-              aria-label={`Notifications, ${unreadCount} unread`}
+              aria-label={t("header.notificationsUnread", { count: unreadCount })}
             >
               <Bell className="size-[18px]" />
               {unreadCount > 0 && (
-                <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-primary ring-2 ring-white" />
+                <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-primary ring-2 ring-background" />
               )}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-80 overflow-hidden p-0">
             <div className="flex items-center justify-between px-4 py-3">
-              <span className="text-sm font-semibold">Notifications</span>
+              <span className="text-sm font-semibold">
+                {t("header.notificationsTitle")}
+              </span>
               <span className="text-xs font-medium text-primary">
-                {unreadCount} new
+                {t("header.notificationsNew", { count: unreadCount })}
               </span>
             </div>
             <DropdownMenuSeparator className="m-0" />
@@ -140,14 +150,14 @@ export function AppHeader({
                   <span
                     className={cn(
                       "mt-1.5 size-2 shrink-0 rounded-full",
-                      item.unread ? "bg-primary" : "bg-slate-300",
+                      item.unread ? "bg-primary" : "bg-border",
                     )}
                   />
                   <div className="min-w-0">
-                    <p className="text-sm text-foreground">{item.title}</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {item.time}
+                    <p className="text-sm text-foreground">
+                      {t("header.noNotifications")}
                     </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">—</p>
                   </div>
                 </li>
               ))}
@@ -164,10 +174,10 @@ export function AppHeader({
             </Avatar>
             <span className="hidden text-left lg:block">
               <span className="block text-sm font-medium leading-tight text-foreground">
-                {CURRENT_USER.fullName}
+                {t("header.userDemoName")}
               </span>
               <span className="block text-xs text-muted-foreground">
-                {CURRENT_USER.role}
+                {t("header.userRole")}
               </span>
             </span>
             <ChevronDown className="hidden size-4 text-muted-foreground lg:block" />
@@ -175,16 +185,16 @@ export function AppHeader({
           <DropdownMenuContent align="end" className="w-60">
             <DropdownMenuLabel className="font-normal">
               <p className="text-sm font-medium text-foreground">
-                {CURRENT_USER.fullName}
+                {t("header.userDemoName")}
               </p>
               <p className="truncate text-xs text-muted-foreground">
-                {CURRENT_USER.email}
+                {t("header.userEmail")}
               </p>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => navigate("/login")}>
               <LogOut className="size-4" />
-              Sign out
+              {t("header.signOut")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

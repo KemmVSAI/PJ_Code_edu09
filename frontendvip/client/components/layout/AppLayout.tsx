@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 import { AppHeader } from "./AppHeader";
@@ -31,6 +32,7 @@ function useOpenAlexMode(): "mock" | "live" | "unknown" {
 }
 
 export function AppLayout() {
+  const { t } = useTranslation();
   const { pathname } = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
@@ -43,10 +45,9 @@ export function AppLayout() {
       {openalexMode === "mock" && (
         <div
           role="status"
-          className="bg-amber-100 px-4 py-1.5 text-center text-xs font-semibold text-amber-800"
+          className="bg-warning-soft px-4 py-1.5 text-center text-xs font-semibold text-warning-soft-foreground"
         >
-          ⚠ OpenAlex is running in MOCK MODE — search results are sample data (W1000…),
-          not real papers. Disable by removing OPENALEX_MOCK when starting the backend.
+          {t("mockBanner.message")}
         </div>
       )}
       {!isSidebarCollapsed && (
@@ -60,7 +61,7 @@ export function AppLayout() {
           side="left"
           className="w-64 border-none p-0 text-sidebar-foreground sm:max-w-none"
         >
-          <SheetTitle className="sr-only">Navigation</SheetTitle>
+          <SheetTitle className="sr-only">{t("nav.navigation")}</SheetTitle>
           <AppSidebar onNavigate={() => setIsMobileNavOpen(false)} />
         </SheetContent>
       </Sheet>

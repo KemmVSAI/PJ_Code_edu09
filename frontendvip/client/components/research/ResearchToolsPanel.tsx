@@ -12,9 +12,10 @@ import { Link } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 
-import { DECISION_BADGE_STYLES, DECISION_LABELS } from "./research-ui";
+import { DECISION_BADGE_STYLES, DECISION_LABEL_KEYS } from "./research-ui";
 import type {
   ResearchWorkspace,
   WorkspaceView,
@@ -27,20 +28,49 @@ interface ResearchToolsPanelProps {
   sessionId?: string;
 }
 
-const TOOLS: { view: WorkspaceView; label: string; icon: typeof Search }[] = [
-  { view: "search", label: "Academic search", icon: Search },
-  { view: "screening", label: "Smart screening", icon: ListChecks },
-  { view: "chat", label: "Assistant", icon: MessageSquareText },
-  { view: "summary", label: "Paper summaries", icon: FileText },
-  { view: "evidence", label: "Evidence RAG", icon: Quote },
-  { view: "matrix", label: "Comparison matrix", icon: Table2 },
+const TOOLS: {
+  view: WorkspaceView;
+  labelKey: string;
+  detailKey: string;
+  icon: typeof Search;
+}[] = [
+  {
+    view: "search",
+    labelKey: "toolsPanel.academicSearch",
+    detailKey: "toolsPanel.findAndFilter",
+    icon: Search,
+  },
+  {
+    view: "screening",
+    labelKey: "toolsPanel.smartScreening",
+    detailKey: "toolsPanel.decidedDetail",
+    icon: ListChecks,
+  },
+  {
+    view: "chat",
+    labelKey: "toolsPanel.assistant",
+    detailKey: "toolsPanel.papersInContext",
+    icon: MessageSquareText,
+  },
+  {
+    view: "summary",
+    labelKey: "toolsPanel.paperSummaries",
+    detailKey: "toolsPanel.structuredExtraction",
+    icon: FileText,
+  },
+  {
+    view: "evidence",
+    labelKey: "toolsPanel.evidenceRag",
+    detailKey: "toolsPanel.citedAnswers",
+    icon: Quote,
+  },
+  {
+    view: "matrix",
+    labelKey: "toolsPanel.comparisonMatrix",
+    detailKey: "toolsPanel.compareSideBySide",
+    icon: Table2,
+  },
 ];
-
-const TOOL_DETAILS: Partial<Record<WorkspaceView, string>> = {
-  summary: "Structured field extraction",
-  evidence: "Cited answers from selected papers",
-  matrix: "Compare papers side by side",
-};
 
 export function ResearchToolsPanel({
   workspace,
@@ -48,6 +78,7 @@ export function ResearchToolsPanel({
   onNavigate,
   sessionId = "",
 }: ResearchToolsPanelProps) {
+  const { t } = useTranslation();
   const {
     view,
     setView,
@@ -81,16 +112,19 @@ export function ResearchToolsPanel({
           id="research-tools-heading"
           className="px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
         >
-          Research tools
+          {t("toolsPanel.researchTools")}
         </h3>
         <div className="mt-2 flex flex-col gap-1">
-          {TOOLS.map(({ view: target, label, icon: Icon }) => {
+          {TOOLS.map(({ view: target, labelKey, detailKey, icon: Icon }) => {
             const detail =
               target === "screening"
-                ? `${decidedCount} of ${collectedPapers.length} decided`
+                ? t(detailKey, {
+                    decided: decidedCount,
+                    total: collectedPapers.length,
+                  })
                 : target === "chat"
-                  ? `${selectedCount} papers in context`
-                  : (TOOL_DETAILS[target] ?? "Find and filter papers");
+                  ? t(detailKey, { count: selectedCount })
+                  : t(detailKey);
             return (
               <button
                 key={target}
@@ -107,14 +141,14 @@ export function ResearchToolsPanel({
                     "flex size-8 shrink-0 items-center justify-center rounded-md",
                     view === target
                       ? "bg-primary text-primary-foreground"
-                      : "bg-slate-100 text-slate-600",
+                      : "bg-muted text-muted-foreground",
                   )}
                 >
                   <Icon className="size-4" />
                 </span>
                 <span className="min-w-0">
                   <span className="block text-sm font-medium text-foreground">
-                    {label}
+                    {t(labelKey)}
                   </span>
                   <span className="block truncate text-xs text-muted-foreground">
                     {detail}
@@ -128,15 +162,15 @@ export function ResearchToolsPanel({
             onClick={onNavigate}
             className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-accent"
           >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-slate-100 text-slate-600">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
               <FileDown className="size-4" />
             </span>
             <span className="min-w-0">
               <span className="block text-sm font-medium text-foreground">
-                Review & Export
+                {t("toolsPanel.reviewExport")}
               </span>
               <span className="block truncate text-xs text-muted-foreground">
-                Build the final output
+                {t("toolsPanel.buildFinalOutput")}
               </span>
             </span>
           </Link>
@@ -149,20 +183,23 @@ export function ResearchToolsPanel({
             id="collected-heading"
             className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
           >
-            Collected papers
+            {t("toolsPanel.collectedPapers")}
           </h3>
           <span className="text-xs text-muted-foreground">
-            {selectedCount} of {collectedPapers.length} selected
+            {t("toolsPanel.selectedOf", {
+              selected: selectedCount,
+              total: collectedPapers.length,
+            })}
           </span>
         </div>
 
         {collectedPapers.length === 0 ? (
           <div className="mt-2 rounded-lg border border-dashed border-border p-4 text-center">
             <p className="text-sm font-medium text-foreground">
-              No papers collected yet
+              {t("toolsPanel.noPapersCollected")}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Add results from Academic search to build this session.
+              {t("toolsPanel.noPapersHint")}
             </p>
             <Button
               variant="outline"
@@ -170,7 +207,7 @@ export function ResearchToolsPanel({
               className="mt-3"
               onClick={() => navigateTo("search")}
             >
-              Open academic search
+              {t("toolsPanel.openSearch")}
             </Button>
           </div>
         ) : (
@@ -190,7 +227,7 @@ export function ResearchToolsPanel({
                     className="mt-1"
                     checked={selectedIds.includes(paper.id)}
                     onCheckedChange={() => toggleSelected(paper.id)}
-                    aria-label={`Use ${paper.title} in chat`}
+                    aria-label={t("toolsPanel.useInChat", { title: paper.title })}
                   />
                   <button
                     type="button"
@@ -209,7 +246,7 @@ export function ResearchToolsPanel({
                             DECISION_BADGE_STYLES[decision],
                           )}
                         >
-                          {DECISION_LABELS[decision]}
+                          {t(DECISION_LABEL_KEYS[decision])}
                         </span>
                       )}
                     </span>
@@ -219,7 +256,9 @@ export function ResearchToolsPanel({
                     size="icon"
                     className="size-7 shrink-0"
                     onClick={() => removeFromSession(paper.id)}
-                    aria-label={`Remove ${paper.title} from session`}
+                    aria-label={t("toolsPanel.removeFromSession", {
+                      title: paper.title,
+                    })}
                   >
                     <X className="size-3.5" />
                   </Button>
@@ -236,7 +275,7 @@ export function ResearchToolsPanel({
             id="history-heading"
             className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
           >
-            Search history
+            {t("toolsPanel.searchHistory")}
           </h3>
           {searchHistory.length > 0 && (
             <button
@@ -244,14 +283,14 @@ export function ResearchToolsPanel({
               onClick={clearSearchHistory}
               className="text-xs font-medium text-primary hover:underline"
             >
-              Clear
+              {t("common.clear")}
             </button>
           )}
         </div>
 
         {searchHistory.length === 0 ? (
           <p className="mt-2 px-1 text-xs text-muted-foreground">
-            Searches you run will appear here.
+            {t("toolsPanel.historyEmpty")}
           </p>
         ) : (
           <ul className="mt-2 flex flex-col gap-1">
@@ -266,10 +305,13 @@ export function ResearchToolsPanel({
                   className="flex w-full flex-col rounded-lg px-3 py-2 text-left transition-colors hover:bg-accent"
                 >
                   <span className="truncate text-sm font-medium text-foreground">
-                    {entry.form.query || "All papers"}
+                    {entry.form.query || t("toolsPanel.allPapers")}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    {entry.resultCount} results · {entry.ranAt}
+                    {t("toolsPanel.resultsAt", {
+                      count: entry.resultCount,
+                      time: entry.ranAt,
+                    })}
                   </span>
                 </button>
               </li>

@@ -2,8 +2,10 @@ import { useLocation, Link } from "react-router-dom";
 import { useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "@/i18n";
 
 const NotFound = () => {
+  const { t } = useTranslation();
   const location = useLocation();
 
   useEffect(() => {
@@ -18,13 +20,11 @@ const NotFound = () => {
       <div className="text-center">
         <p className="text-sm font-semibold text-primary">404</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
-          Page not found
+          {t("notFound.title")}
         </h1>
-        <p className="mt-3 text-muted-foreground">
-          The page you're looking for doesn't exist or has moved.
-        </p>
+        <p className="mt-3 text-muted-foreground">{t("notFound.description")}</p>
         <Button asChild className="mt-8">
-          <Link to="/">Back to dashboard</Link>
+          <Link to="/">{t("notFound.backToDashboard")}</Link>
         </Button>
       </div>
     </div>

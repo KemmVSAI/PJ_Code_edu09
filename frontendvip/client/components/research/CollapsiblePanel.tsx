@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 interface CollapsiblePanelProps {
@@ -21,6 +22,7 @@ export function CollapsiblePanel({
   className,
   children,
 }: CollapsiblePanelProps) {
+  const { t } = useTranslation();
   const isLeft = side === "left";
   const CollapseIcon = isLeft ? ChevronLeft : ChevronRight;
   const borderClass = isLeft ? "border-r" : "border-l";
@@ -30,7 +32,7 @@ export function CollapsiblePanel({
       <aside
         aria-label={title}
         className={cn(
-          "flex w-14 shrink-0 flex-col items-center gap-4 border-border bg-white py-4",
+          "flex w-14 shrink-0 flex-col items-center gap-4 border-border bg-card py-4",
           borderClass,
           className,
         )}
@@ -39,7 +41,7 @@ export function CollapsiblePanel({
           variant="ghost"
           size="icon"
           onClick={() => onOpenChange(true)}
-          aria-label={`Expand ${title}`}
+          aria-label={`${title} — ${t("common.open")}`}
         >
           {isLeft ? (
             <ChevronRight className="size-4" />
@@ -58,7 +60,7 @@ export function CollapsiblePanel({
     <aside
       aria-label={title}
       className={cn(
-        "flex w-72 shrink-0 flex-col border-border bg-white",
+        "flex w-72 shrink-0 flex-col border-border bg-card",
         borderClass,
         className,
       )}
@@ -70,7 +72,7 @@ export function CollapsiblePanel({
           size="icon"
           className="size-8"
           onClick={() => onOpenChange(false)}
-          aria-label={`Collapse ${title}`}
+          aria-label={`${title} — ${t("common.close")}`}
         >
           <CollapseIcon className="size-4" />
         </Button>
