@@ -10,10 +10,13 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
-import { FIELD_LABELS, isExtractionField } from "@/lib/research-extraction";
+import { useTranslation } from "@/i18n";
+import { FIELD_LABEL_KEYS, isExtractionField } from "@/lib/research-extraction";
 import type { Paper } from "@/lib/research-papers";
 import { cn } from "@/lib/utils";
 
+import { columnLabel } from "./use-review-tools";
+import { STATUS_CHIP_STYLES } from "./research-ui";
 import type { EvidenceTarget, ReviewTools } from "./use-review-tools";
 
 interface EvidenceSheetProps {
@@ -22,6 +25,7 @@ interface EvidenceSheetProps {
 }
 
 export function EvidenceSheet({ review, papers }: EvidenceSheetProps) {
+  const { t } = useTranslation();
   const target = review.evidenceTarget;
   const paper = target
     ? papers.find((item) => item.id === target.paperId)
@@ -29,11 +33,11 @@ export function EvidenceSheet({ review, papers }: EvidenceSheetProps) {
   const column = target
     ? review.columns.find((item) => item.id === target.columnId)
     : undefined;
-  const label =
-    column?.label ??
-    (target && isExtractionField(target.columnId)
-      ? FIELD_LABELS[target.columnId]
-      : "Column");
+  const label = column
+    ? columnLabel(column, t)
+    : target && isExtractionField(target.columnId)
+      ? t(FIELD_LABEL_KEYS[target.columnId])
+      : t("evidenceSheet.column");
 
   return (
     <Sheet
@@ -71,6 +75,7 @@ function EvidenceDetail({
   paperTitle: string;
   label: string;
 }) {
+  const { t } = useTranslation();
   const view = review.getFieldView(target.paperId, target.columnId);
   const isStandardField = isExtractionField(target.columnId);
   const [isEditing, setIsEditing] = useState(target.mode === "edit");
@@ -84,19 +89,19 @@ function EvidenceDetail({
   const sourceNote = () => {
     if (view.passage) return null;
     if (view.isEdited) {
-      return "This value was entered manually, so no source passage supports it.";
+      return t("evidenceSheet.manualNote");
     }
     if (!isStandardField) {
-      return "No source passage is linked to this custom column.";
+      return t("evidenceSheet.customColumnNote");
     }
-    return "This paper does not report this field, so no passage supports it.";
+    return t("evidenceSheet.notReportedNote");
   };
 
   return (
     <div className="flex min-h-full flex-col">
       <SheetHeader className="border-b border-border px-6 py-5 text-left">
         <SheetDescription className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          Evidence detail
+          {t("evidenceSheet.evidenceDetail")}
         </SheetDescription>
         <SheetTitle className="text-base font-semibold text-foreground">
           {label}
@@ -110,36 +115,40 @@ function EvidenceDetail({
         <div className="flex flex-wrap gap-2">
           <StatusChip
             tone={view.isApproved ? "emerald" : "amber"}
-            label={view.isApproved ? "Approved" : "Pending approval"}
+            label={
+              view.isApproved
+                ? t("summaries.approved")
+                : t("summaries.pendingApproval")
+            }
           />
           <StatusChip
             tone={view.isEdited ? "indigo" : "slate"}
             label={
               view.isEdited
-                ? "Edited"
+                ? t("summaries.edited")
                 : view.extractedValue === null
-                  ? "Not reported"
-                  : "Extracted"
+                  ? t("summaries.notReported")
+                  : t("summaries.extracted")
             }
           />
         </div>
 
         <section className="space-y-2">
           <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Value
+            {t("evidenceSheet.valueSection")}
           </h3>
           {isEditing ? (
             <div className="space-y-3">
               <Textarea
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
-                aria-label={`Edit ${label}`}
-                placeholder="Leave empty to mark as Not reported"
+                aria-label={t("evidenceSheet.editAria", { label })}
+                placeholder={t("evidenceSheet.placeholder")}
                 className="min-h-24"
               />
               <div className="flex gap-2">
                 <Button size="sm" onClick={handleSave}>
-                  Save value
+                  {t("common.saveValue")}
                 </Button>
                 <Button
                   size="sm"
@@ -149,19 +158,19 @@ function EvidenceDetail({
                     setIsEditing(false);
                   }}
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </Button>
               </div>
             </div>
           ) : (
-            <div className="rounded-lg border border-border bg-slate-50/70 p-4">
+            <div className="rounded-lg border border-border bg-muted/60 p-4">
               {view.value ? (
                 <p className="text-sm leading-relaxed text-foreground">
                   {view.value}
                 </p>
               ) : (
                 <p className="text-sm italic text-muted-foreground">
-                  Not reported
+                  {t("summaries.notReported")}
                 </p>
               )}
             </div>
@@ -170,12 +179,14 @@ function EvidenceDetail({
 
         <section className="space-y-2">
           <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Supporting evidence
+            {t("evidenceSheet.supportingEvidence")}
           </h3>
           {view.passage ? (
-            <figure className="rounded-lg border-l-2 border-primary bg-white py-1 pl-4">
+            <figure className="rounded-lg border-l-2 border-primary bg-card py-1 pl-4">
               <figcaption className="text-xs font-medium text-muted-foreground">
-                {view.passage.section}, page {view.passage.page}
+                {view.passage.section}
+                {view.passage.page > 0 &&
+                  `, ${t("evidenceSheet.page", { page: view.passage.page })}`}
               </figcaption>
               <blockquote className="mt-1 text-sm italic leading-relaxed text-foreground">
                 “{view.passage.text}”
@@ -196,10 +207,12 @@ function EvidenceDetail({
               onClick={() =>
                 review.toggleApproval(target.paperId, target.columnId)
               }
-              className={cn(view.isApproved && "text-emerald-700")}
+              className={cn(view.isApproved && "text-success")}
             >
               <Check className="size-4" />
-              {view.isApproved ? "Approved" : "Approve value"}
+              {view.isApproved
+                ? t("summaries.approved")
+                : t("evidenceSheet.approvedValue")}
             </Button>
             <Button
               size="sm"
@@ -210,7 +223,7 @@ function EvidenceDetail({
               }}
             >
               <Pencil className="size-4" />
-              Edit value
+              {t("evidenceSheet.editValue")}
             </Button>
             {view.isEdited && (
               <Button
@@ -221,7 +234,7 @@ function EvidenceDetail({
                 }
               >
                 <RotateCcw className="size-4" />
-                Revert to extracted
+                {t("evidenceSheet.revertToExtracted")}
               </Button>
             )}
           </div>
@@ -232,10 +245,10 @@ function EvidenceDetail({
 }
 
 const CHIP_TONES = {
-  emerald: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  amber: "bg-amber-50 text-amber-700 ring-amber-200",
-  indigo: "bg-indigo-50 text-indigo-700 ring-indigo-200",
-  slate: "bg-slate-100 text-slate-700 ring-slate-200",
+  emerald: STATUS_CHIP_STYLES.success,
+  amber: STATUS_CHIP_STYLES.warning,
+  indigo: STATUS_CHIP_STYLES.info,
+  slate: STATUS_CHIP_STYLES.neutral,
 } as const;
 
 function StatusChip({

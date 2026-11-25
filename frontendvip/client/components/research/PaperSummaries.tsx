@@ -2,8 +2,9 @@ import { Check, FileText, Quote } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useTranslation } from "@/i18n";
 import {
-  FIELD_LABELS,
+  FIELD_LABEL_KEYS,
   SUMMARY_FIELDS,
   type ExtractionField,
 } from "@/lib/research-extraction";
@@ -23,12 +24,13 @@ export function PaperSummaries({
   papers,
   onGoToSearch,
 }: PaperSummariesProps) {
+  const { t } = useTranslation();
   if (papers.length === 0) {
     return (
       <EmptyState
-        title="No papers in this session yet"
-        description="Add papers from Academic search, then generate structured summaries for each one."
-        action="Open academic search"
+        title={t("summaries.noPapers")}
+        description={t("summaries.noPapersHint")}
+        action={t("summaries.openSearch")}
         onAction={onGoToSearch}
       />
     );
@@ -46,8 +48,8 @@ export function PaperSummaries({
   return (
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
       <aside
-        aria-label="Session papers"
-        className="shrink-0 border-b border-border bg-slate-50/60 lg:w-72 lg:border-b-0 lg:border-r"
+        aria-label={t("summaries.sessionPapers")}
+        className="shrink-0 border-b border-border bg-muted/60 lg:w-72 lg:border-b-0 lg:border-r"
       >
         <ul className="flex gap-2 overflow-x-auto p-3 lg:flex-col lg:overflow-y-auto lg:overflow-x-visible">
           {papers.map((item) => {
@@ -62,15 +64,21 @@ export function PaperSummaries({
                   className={cn(
                     "flex w-full flex-col rounded-lg border px-3 py-2.5 text-left transition-colors",
                     isActive
-                      ? "border-primary/40 bg-white shadow-card"
-                      : "border-transparent hover:border-border hover:bg-white",
+                      ? "border-primary/40 bg-card shadow-card"
+                      : "border-transparent hover:border-border hover:bg-card",
                   )}
                 >
                   <span className="line-clamp-2 text-sm font-medium leading-snug text-foreground">
                     {item.title}
                   </span>
                   <span className="mt-1 text-xs tabular-nums text-muted-foreground">
-                    {item.year} · {itemHasSummary ? `${approvedCount(item.id)} of ${SUMMARY_FIELDS.length} approved` : "No summary yet"}
+                    {item.year} ·{" "}
+                    {itemHasSummary
+                      ? t("summaries.approvedOf", {
+                          approved: approvedCount(item.id),
+                          total: SUMMARY_FIELDS.length,
+                        })
+                      : t("summaries.noSummaryYet")}
                   </span>
                 </button>
               </li>
@@ -102,17 +110,15 @@ export function PaperSummaries({
           ) : !hasSummary ? (
             <div className="rounded-xl border border-dashed border-border p-8 text-center">
               <h3 className="text-base font-semibold text-foreground">
-                No summary yet
+                {t("summaries.noSummaryYet")}
               </h3>
               <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-                Generate a structured summary (5 fields + provenance) from the
-                paper's abstract. Only abstract content is used — nothing is
-                invented.
+                {t("summaries.noSummaryHint")}
               </p>
               {review.summaryError && (
                 <p
                   role="alert"
-                  className="mx-auto mt-3 max-w-md rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700"
+                  className="mx-auto mt-3 max-w-md rounded-lg border border-destructive/30 bg-destructive-soft px-3 py-2 text-xs text-destructive-soft-foreground"
                 >
                   {review.summaryError}
                 </p>
@@ -124,8 +130,8 @@ export function PaperSummaries({
                 onClick={() => void review.generateSummary(paper.id)}
               >
                 {(review.isGeneratingSummary ?? null) === paper.id
-                  ? "Generating..."
-                  : "Generate summary"}
+                  ? t("summaries.generating")
+                  : t("summaries.generateSummary")}
               </Button>
             </div>
           ) : (
@@ -155,20 +161,21 @@ function FieldCard({
   paperId: string;
   field: ExtractionField;
 }) {
+  const { t } = useTranslation();
   const view = review.getFieldView(paperId, field);
-  const label = FIELD_LABELS[field];
+  const label = t(FIELD_LABEL_KEYS[field]);
 
   return (
-    <article className="flex flex-col rounded-xl border border-border bg-white p-4 shadow-card">
+    <article className="flex flex-col rounded-xl border border-border bg-card p-4 shadow-card">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-foreground">{label}</h3>
         {view.isApproved ? (
-          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">
-            Approved
+          <span className="rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-semibold text-success-soft-foreground ring-1 ring-inset ring-success/30">
+            {t("summaries.approved")}
           </span>
         ) : view.isEdited ? (
-          <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200">
-            Edited
+          <span className="rounded-full bg-info-soft px-2 py-0.5 text-[11px] font-semibold text-info-soft-foreground ring-1 ring-inset ring-info/30">
+            {t("summaries.edited")}
           </span>
         ) : null}
       </div>
@@ -179,7 +186,7 @@ function FieldCard({
         </p>
       ) : (
         <p className="mt-2 text-sm italic text-muted-foreground">
-          Not reported
+          {t("summaries.notReported")}
         </p>
       )}
 
@@ -193,12 +200,14 @@ function FieldCard({
             className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
           >
             <Quote className="size-3.5" />
-            {view.passage.section}, p. {view.passage.page}
+            {view.passage.section}
+            {view.passage.page > 0 &&
+              `, ${t("evidenceSheet.pageShort", { page: view.passage.page })}`}
           </button>
         ) : (
           <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
             <FileText className="size-3.5" />
-            No supporting passage
+            {t("summaries.noSupportingPassage")}
           </span>
         )}
         <div className="flex gap-2">
@@ -209,7 +218,7 @@ function FieldCard({
               review.openEvidence({ paperId, columnId: field, mode: "edit" })
             }
           >
-            Edit
+            {t("common.edit")}
           </Button>
           <Button
             variant={view.isApproved ? "outline" : "default"}
@@ -217,7 +226,9 @@ function FieldCard({
             onClick={() => review.toggleApproval(paperId, field)}
           >
             <Check className="size-3.5" />
-            {view.isApproved ? "Approved" : "Approve"}
+            {view.isApproved
+              ? t("summaries.approved")
+              : t("summaries.pendingApproval")}
           </Button>
         </div>
       </div>
@@ -238,7 +249,7 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-1 items-center justify-center p-8">
-      <div className="max-w-sm rounded-xl border border-dashed border-border bg-white p-8 text-center">
+      <div className="max-w-sm rounded-xl border border-dashed border-border bg-card p-8 text-center">
         <h3 className="text-base font-semibold text-foreground">{title}</h3>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           {description}

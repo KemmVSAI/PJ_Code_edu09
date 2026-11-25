@@ -24,7 +24,7 @@ import type { Paper } from "@/lib/research-papers";
 import { ResearchServiceError } from "@/lib/research-service";
 
 import {
-  FIELD_LABELS,
+  FIELD_LABEL_KEYS,
   MATRIX_FIELDS,
   isExtractionField,
   type ExtractionField,
@@ -79,9 +79,17 @@ export interface EvidenceSource {
   passage: Passage;
 }
 
+/** Column label: i18n key cho field chuẩn, text raw cho custom column.
+ *  Translate tại chỗ render (label có thể là key "fields.*" hoặc text tự do). */
+export const columnLabel = (
+  column: { id: string; label: string },
+  t: (key: string, vars?: Record<string, string | number>) => string,
+): string =>
+  isExtractionField(column.id) ? t(FIELD_LABEL_KEYS[column.id]) : column.label;
+
 const DEFAULT_COLUMNS: MatrixColumn[] = MATRIX_FIELDS.map((field) => ({
   id: field,
-  label: FIELD_LABELS[field],
+  label: FIELD_LABEL_KEYS[field],
 }));
 
 const cellKey = (paperId: string, columnId: string) =>
@@ -301,7 +309,7 @@ export function useReviewTools(
     setColumns((previous) =>
       previous.some((column) => column.id === field)
         ? previous
-        : [...previous, { id: field, label: FIELD_LABELS[field] }],
+        : [...previous, { id: field, label: FIELD_LABEL_KEYS[field] }],
     );
   }, []);
 

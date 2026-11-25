@@ -112,10 +112,29 @@ client/
 ├── lib/               # Dữ liệu mẫu, research service và utilities
 ├── pages/             # Các trang của ứng dụng
 ├── App.tsx            # Routing chính
-└── global.css         # Theme và global styles
+└── global.css         # Design tokens (HSL) + global styles
 server/                # Express server và API routes
 shared/                # Types dùng chung giữa client và server
+tailwind.config.ts     # Mapping token → utility classes
 ```
+
+## Design system (tokens)
+
+Màu không hardcode hex trong component — mọi màu đi qua **semantic tokens** HSL
+định nghĩa trong `client/global.css` (`:root` light, `.dark` dark) và map thành
+utility qua `tailwind.config.ts`:
+
+- **Bề mặt**: `background` → `card` → `popover` nhấc dần từng bậc (dark mode
+  phân biệt rõ trang / card / dropdown); `table-header` / `table-hover` riêng
+  cho bảng; `sidebar-*` cho điều hướng.
+- **Trạng thái**: `success` / `warning` / `info` / `destructive` (+ `*-foreground`
+  và `*-soft` / `*-soft-foreground` cho badge, banner, chip). Chip/badge dùng
+  chung qua `STATUS_CHIP_STYLES` trong `client/components/research/research-ui.ts`.
+- **Kiểm chứng WCAG AA ≥ 4.5:1** cho cặp fg/bg chính ở cả hai theme (nút primary
+  5.6:1 light / 6.2:1 dark, text thường ≥ 14:1, muted ≥ 4.5:1, banner lỗi ≥ 6.7:1).
+
+Dark/light là hai theme tonal (không đảo màu); theme qua class `dark` trên
+`<html>` (next-themes, chống flash bằng script blocking trong `index.html`).
 
 ## Ghi chú
 

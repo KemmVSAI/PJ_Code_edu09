@@ -5,19 +5,21 @@ import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useTranslation } from "@/i18n";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-const loginSchema = z.object({
-  email: z.email("Enter a valid email address"),
-  password: z.string().min(1, "Enter your password"),
-  rememberMe: z.boolean(),
-});
-
-type LoginValues = z.infer<typeof loginSchema>;
-
 export default function Login() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
+  const loginSchema = z.object({
+    email: z.email(t("auth.emailInvalid")),
+    password: z.string().min(1, t("auth.passwordRequired")),
+    rememberMe: z.boolean(),
+  });
+
+  type LoginValues = z.infer<typeof loginSchema>;
+
   const {
     register,
     control,
@@ -32,15 +34,14 @@ export default function Login() {
     <>
       <div>
         <h1 className="text-3xl font-semibold tracking-tight text-foreground">
-          Welcome back
+          {t("auth.welcomeBack")}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Sign in to continue to your research workspace.
+          {t("auth.signInSubtitle")}
         </p>
         {/* MVP PRD không có backend auth — nút này chỉ điều hướng, không xác thực */}
-        <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
-          Demo note: no real authentication in the MVP — any email/password enters the
-          workspace (PRD section 2 has no user accounts).
+        <p className="mt-3 rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning-soft-foreground">
+          {t("auth.demoNoteLogin")}
         </p>
       </div>
 
@@ -50,12 +51,12 @@ export default function Login() {
         className="mt-8 space-y-5"
       >
         <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">{t("auth.email")}</Label>
           <Input
             id="email"
             type="email"
             autoComplete="email"
-            placeholder="you@university.edu"
+            placeholder={t("auth.emailPlaceholder")}
             aria-invalid={!!errors.email}
             {...register("email")}
           />
@@ -66,19 +67,19 @@ export default function Login() {
 
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">{t("auth.password")}</Label>
             <Link
               to="/forgot-password"
               className="text-sm font-medium text-primary hover:underline"
             >
-              Forgot password?
+              {t("auth.forgotPassword")}
             </Link>
           </div>
           <Input
             id="password"
             type="password"
             autoComplete="current-password"
-            placeholder="Enter your password"
+            placeholder={t("auth.passwordPlaceholder")}
             aria-invalid={!!errors.password}
             {...register("password")}
           />
@@ -104,22 +105,22 @@ export default function Login() {
             )}
           />
           <Label htmlFor="remember-me" className="font-medium">
-            Remember me
+            {t("auth.rememberMe")}
           </Label>
         </div>
 
         <Button type="submit" size="lg" className="w-full">
-          Sign In
+          {t("auth.signIn")}
         </Button>
       </form>
 
       <p className="mt-8 text-center text-sm text-muted-foreground">
-        New to LitReview Agent?{" "}
+        {t("auth.newToApp")}{" "}
         <Link
           to="/register"
           className="font-semibold text-primary hover:underline"
         >
-          Create an account
+          {t("auth.createAccount")}
         </Link>
       </p>
     </>

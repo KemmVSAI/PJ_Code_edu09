@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useTranslation } from "@/i18n";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -23,30 +24,50 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { RESEARCH_DOMAINS, RESEARCH_OBJECTIVES } from "@/lib/research-data";
 
+const OBJECTIVE_LABEL_KEYS: Record<(typeof RESEARCH_OBJECTIVES)[number], string> = {
+  "Systematic review": "objectives.systematicReview",
+  "Scoping review": "objectives.scopingReview",
+  "Narrative review": "objectives.narrativeReview",
+  "Meta-analysis": "objectives.metaAnalysis",
+};
+
+const DOMAIN_LABEL_KEYS: Record<(typeof RESEARCH_DOMAINS)[number], string> = {
+  "Medicine & Health": "domains.medicineHealth",
+  "Computer Science": "domains.computerScience",
+  "Environmental Science": "domains.environmentalScience",
+  Psychology: "domains.psychology",
+  Economics: "domains.economics",
+  Engineering: "domains.engineering",
+};
+
+export function makeNewSessionSchema(t: (key: string) => string) {
+  return z
+    .object({
+      topic: z.string().trim().min(3, t("newSessionDialog.topicError")),
+      researchQuestion: z
+        .string()
+        .trim()
+        .min(10, t("newSessionDialog.questionError")),
+      objective: z.string().min(1, t("newSessionDialog.objectiveError")),
+      domain: z.string().min(1, t("newSessionDialog.domainError")),
+      keywords: z.string().trim().min(2, t("newSessionDialog.keywordsError")),
+      yearFrom: z.string().min(1, t("newSessionDialog.yearError")),
+      yearTo: z.string().min(1, t("newSessionDialog.yearError")),
+    })
+    .refine((values) => Number(values.yearFrom) <= Number(values.yearTo), {
+      path: ["yearTo"],
+      message: t("newSessionDialog.yearError"),
+    });
+}
+
+export type NewResearchSessionValues = z.infer<
+  ReturnType<typeof makeNewSessionSchema>
+>;
+
 const CURRENT_YEAR = new Date().getFullYear();
 const YEAR_OPTIONS = Array.from({ length: 40 }, (_, index) =>
   String(CURRENT_YEAR - index),
 );
-
-const newSessionSchema = z
-  .object({
-    topic: z.string().trim().min(3, "Add a topic of at least 3 characters"),
-    researchQuestion: z
-      .string()
-      .trim()
-      .min(10, "Describe the research question in more detail"),
-    objective: z.string().min(1, "Choose an objective"),
-    domain: z.string().min(1, "Choose a research domain"),
-    keywords: z.string().trim().min(2, "Add at least one keyword"),
-    yearFrom: z.string().min(1, "Choose a start year"),
-    yearTo: z.string().min(1, "Choose an end year"),
-  })
-  .refine((values) => Number(values.yearFrom) <= Number(values.yearTo), {
-    path: ["yearTo"],
-    message: "End year must be on or after the start year",
-  });
-
-export type NewResearchSessionValues = z.infer<typeof newSessionSchema>;
 
 interface NewResearchSessionDialogProps {
   open: boolean;
@@ -81,13 +102,14 @@ function NewResearchSessionForm({
   onCancel: () => void;
   onSubmitValues: (values: NewResearchSessionValues) => void;
 }) {
+  const { t } = useTranslation();
   const {
     register,
     control,
     handleSubmit,
     formState: { errors },
   } = useForm<NewResearchSessionValues>({
-    resolver: zodResolver(newSessionSchema),
+    resolver: zodResolver(makeNewSessionSchema(t)),
     defaultValues: {
       topic: "",
       researchQuestion: "",
@@ -102,19 +124,20 @@ function NewResearchSessionForm({
   return (
     <form noValidate onSubmit={handleSubmit(onSubmitValues)}>
       <DialogHeader className="border-b border-border px-6 py-5 text-left">
-        <DialogTitle className="text-xl">New research session</DialogTitle>
+        <DialogTitle className="text-xl">
+          {t("newSessionDialog.title")}
+        </DialogTitle>
         <DialogDescription>
-          Define the scope so the agent can plan searches and screening
-          criteria.
+          {t("newSessionDialog.description")}
         </DialogDescription>
       </DialogHeader>
 
       <div className="grid gap-5 px-6 py-6 sm:grid-cols-2">
         <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor="session-topic">Topic</Label>
+          <Label htmlFor="session-topic">{t("newSessionDialog.topic")}</Label>
           <Input
             id="session-topic"
-            placeholder="e.g. Large language models in clinical decision support"
+            placeholder={t("newSessionDialog.topicPlaceholder")}
             aria-invalid={!!errors.topic}
             {...register("topic")}
           />
@@ -124,11 +147,13 @@ function NewResearchSessionForm({
         </div>
 
         <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor="session-question">Research question</Label>
+          <Label htmlFor="session-question">
+            {t("newSessionDialog.researchQuestion")}
+          </Label>
           <Textarea
             id="session-question"
             rows={3}
-            placeholder="What exactly do you want the review to answer?"
+            placeholder={t("newSessionDialog.questionPlaceholder")}
             aria-invalid={!!errors.researchQuestion}
             {...register("researchQuestion")}
           />
@@ -140,7 +165,9 @@ function NewResearchSessionForm({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="session-objective">Objective</Label>
+          <Label htmlFor="session-objective">
+            {t("newSessionDialog.objective")}
+          </Label>
           <Controller
             name="objective"
             control={control}
@@ -150,12 +177,14 @@ function NewResearchSessionForm({
                   id="session-objective"
                   aria-invalid={!!errors.objective}
                 >
-                  <SelectValue placeholder="Select objective" />
+                  <SelectValue
+                    placeholder={t("newSessionDialog.objectivePlaceholder")}
+                  />
                 </SelectTrigger>
                 <SelectContent>
                   {RESEARCH_OBJECTIVES.map((objective) => (
                     <SelectItem key={objective} value={objective}>
-                      {objective}
+                      {t(OBJECTIVE_LABEL_KEYS[objective])}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -170,7 +199,9 @@ function NewResearchSessionForm({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="session-domain">Research domain</Label>
+          <Label htmlFor="session-domain">
+            {t("newSessionDialog.domain")}
+          </Label>
           <Controller
             name="domain"
             control={control}
@@ -180,12 +211,14 @@ function NewResearchSessionForm({
                   id="session-domain"
                   aria-invalid={!!errors.domain}
                 >
-                  <SelectValue placeholder="Select domain" />
+                  <SelectValue
+                    placeholder={t("newSessionDialog.domainPlaceholder")}
+                  />
                 </SelectTrigger>
                 <SelectContent>
                   {RESEARCH_DOMAINS.map((domain) => (
                     <SelectItem key={domain} value={domain}>
-                      {domain}
+                      {t(DOMAIN_LABEL_KEYS[domain])}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -198,10 +231,12 @@ function NewResearchSessionForm({
         </div>
 
         <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor="session-keywords">Keywords</Label>
+          <Label htmlFor="session-keywords">
+            {t("newSessionDialog.keywords")}
+          </Label>
           <Input
             id="session-keywords"
-            placeholder="clinical NLP, large language models, decision support"
+            placeholder={t("newSessionDialog.keywordsPlaceholder")}
             aria-invalid={!!errors.keywords}
             {...register("keywords")}
           />
@@ -211,13 +246,15 @@ function NewResearchSessionForm({
             </p>
           ) : (
             <p className="text-xs text-muted-foreground">
-              Separate keywords with commas.
+              {t("newSessionDialog.keywordsHelper")}
             </p>
           )}
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="session-year-from">Start year</Label>
+          <Label htmlFor="session-year-from">
+            {t("newSessionDialog.startYear")}
+          </Label>
           <Controller
             name="yearFrom"
             control={control}
@@ -244,7 +281,9 @@ function NewResearchSessionForm({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="session-year-to">End year</Label>
+          <Label htmlFor="session-year-to">
+            {t("newSessionDialog.endYear")}
+          </Label>
           <Controller
             name="yearTo"
             control={control}
@@ -272,11 +311,11 @@ function NewResearchSessionForm({
         </div>
       </div>
 
-      <DialogFooter className="gap-2 border-t border-border bg-slate-50/70 px-6 py-4 sm:space-x-0">
+      <DialogFooter className="gap-2 border-t border-border bg-muted/60 px-6 py-4 sm:space-x-0">
         <Button type="button" variant="outline" onClick={onCancel}>
-          Cancel
+          {t("common.cancel")}
         </Button>
-        <Button type="submit">Create session</Button>
+        <Button type="submit">{t("newSessionDialog.createSession")}</Button>
       </DialogFooter>
     </form>
   );

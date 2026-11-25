@@ -8,13 +8,14 @@ import {
 
 export interface NavItem {
   to: string;
-  label: string;
+  /** i18n key — dịch tại chỗ render để UI reactive khi đổi ngôn ngữ. */
+  labelKey: string;
   icon: LucideIcon;
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/research-chat", label: "Research Chat", icon: MessageSquareText },
-  { to: "/draft-editor", label: "Draft Editor", icon: FileEdit },
-  { to: "/review-export", label: "Review & Export", icon: FileDown },
+  { to: "/", labelKey: "nav.dashboard", icon: LayoutDashboard },
+  { to: "/research-chat", labelKey: "nav.researchChat", icon: MessageSquareText },
+  { to: "/draft-editor", labelKey: "nav.draftEditor", icon: FileEdit },
+  { to: "/review-export", labelKey: "nav.reviewExport", icon: FileDown },
 ];

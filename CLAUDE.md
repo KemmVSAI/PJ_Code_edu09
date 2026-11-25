@@ -11,10 +11,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Backend**: FastAPI + LangGraph 1.x + LangChain 1.x + Pydantic v2, SQLite (CI chạy
   Python 3.11, venv local 3.13).
 - **Frontend**: `frontendvip/` — React 18 + Vite + TypeScript + TailwindCSS, pnpm
-  (thư mục `frontend/` Next.js là bản iterate cũ, không phát triển tiếp).
+  (thư mục `frontend/` Next.js đã bị xóa — đừng tạo lại).
 - **Env**: copy `.env.example` → `.env`. Key LLM (OpenAI/OpenRouter) cần cho
   screening/summary/RAG/generate; OpenAlex free không cần key (`OPENALEX_MOCK=true`
   để test UI không cần network); `make eval` chạy offline stub không cần key.
+  `AI_LOG_API_KEY` (riêng từng thành viên, từ dashboard Phoenix) — pre-push hook
+  đẩy log `.ai-log/` lên server chấm điểm.
 
 ## Commands
 
@@ -24,23 +26,36 @@ make run            # uvicorn src.main:app --reload → http://localhost:8000/do
 make test           # pytest tests/ -v
 pytest tests/test_reliability.py -v               # một file
 pytest tests/test_reliability.py::test_xxx -v     # một test
-make lint           # ruff check src/ tests/  (line-length 120)
+make lint           # ruff check src/ tests/  (line-length 120, target py311)
+make format         # ruff format src/ tests/
 make eval           # eval/run_eval.py — offline stub, không cần API key
+make eval-strict    # eval với --strict (fail khi dưới threshold)
 
 # Frontend (trong frontendvip/)
 pnpm install && pnpm dev    # dev server → http://localhost:8080
 pnpm test                   # vitest --run
 pnpm typecheck              # tsc
-pnpm build                  # build client + server
+pnpm build                  # build client + server (vite.config.server.ts → Express)
 
 # Eval / E2E — cần backend đang chạy trên :8000
 python scripts/run_e2e_scenarios.py    # 8 kịch bản PRD 15.3, có nhánh tiêu cực
 python scripts/eval_screening_f1.py    # Macro-F1 screening trên corpus eval
+python scripts/eval_output_metrics.py  # Summary/Citation/RAG metrics (≈10 LLM calls)
 python scripts/check_api_match.py      # đối chiếu route FE ↔ BE
+
+# Kiểm tra chế độ nguồn dữ liệu (demo phải là "live"):
+curl http://localhost:8000/health    # → openalex_mode = live | mock
 ```
 
-CI (`.github/workflows/ci.yml`): ruff + pytest với `APP_ENV=test` và key giả —
-**test không được phụ thuộc LLM thật** (mock LLM qua injectable fn, không mock graph).
+CI (`.github/workflows/ci.yml`, self-hosted runner): ruff + pytest với `APP_ENV=test`
+và key giả — **test không được phụ thuộc LLM thật** (mock LLM qua injectable fn,
+không mock graph).
+
+**Demo phải real-mode** (README mục 8): `/health` → `openalex_mode = "live"`;
+paper thật có ID dạng `W44xxxxx`, mock là `W1000…` + banner vàng trên UI. Quota
+OpenRouter free-tier ~50 req/ngày (reset 00:00 UTC) — một luồng demo full tốn
+~8–10 calls; gặp 429 → `classification_status = failed` là ĐÚNG thiết kế (không
+bịa nhãn), không "fix" bằng cách fallback im lặng.
 
 ## Kiến trúc — hai đường LLM song song, đừng lẫn
 
@@ -57,13 +72,26 @@ CI (`.github/workflows/ci.yml`): ruff + pytest với `APP_ENV=test` và key gi�
    `docx_service`.
    Persistence tập trung tại `src/services/session_store.py` (SQLite WAL) — điểm DUY
    NHẤT chạm DB, mọi query theo `(session_id, paper_id)` (session isolation), dedupe
-   theo OpenAlex ID / DOI chuẩn hóa.
+   theo OpenAlex ID / DOI chuẩn hóa. Backend mount router tại prefix `/api/v1`
+   (`src/main.py`); `/health` ở root (ngoài prefix) và trả `openalex_mode`.
 
 Data flow: Session (research_question) → Working Set → Screening AI + user
 Accept/Reject/Override → **Confirmed Corpus** (input duy nhất của Summary/RAG/Generator)
 → Draft → Approval Snapshot (bất biến) → DOCX Export. `corpus_version` tăng khi
 membership corpus đổi → snapshot stale bị invalidate, export chặn nếu hash hay
 corpus_version không khớp.
+
+## Frontend (`frontendvip/`)
+
+- Cấu trúc: `client/pages/` route components, `client/components/` (ui/ + dashboard/ +
+  research/ + layout/), `client/lib/` — React Router SPA, routes khai báo trong
+  `client/App.tsx`, layout trong `components/layout/` (AppLayout / AuthLayout).
+- Route ↔ API: `/` (Dashboard, Index.tsx) · `/research-chat` (ResearchChat.tsx —
+  Search → Ranking → Screening → Summary → RAG) · `/draft-editor` (LitReviewDraft.tsx)
+  · `/review-export` (ReviewExport.tsx — Approve + Export DOCX). Login/Register là
+  trang placeholder, không có auth backend.
+- State data qua TanStack Query; `client/lib/use-api.ts` là hook gọi API,
+  `paper-adapter.ts` chuẩn hóa shape paper BE → FE.
 
 ## Invariants (để không drift)
 
@@ -93,6 +121,9 @@ corpus_version không khớp.
 - **API contract FE↔BE**: mọi call từ frontend đi qua `frontendvip/client/lib/api.ts`
   (điểm duy nhất gọi backend, base `VITE_API_URL`). Đổi route BE → chạy
   `python scripts/check_api_match.py` và sửa `api.ts` cùng lúc.
+- **Mock ≠ live**: dữ liệu mock (`openalex.py` qua `OPENALEX_MOCK`, stub eval)
+  chỉ để dev/test — không bao giờ để rò vào kết quả demo/eval thật; mọi đường
+  mock đều phải nhìn thấy được (banner UI, `openalex_mode` trong `/health`).
 - **Logging hooks**: `.claude/` `.cursor/` `.codex/` `.gemini/` `.github/` auto-log prompt
   vào `.ai-log/`. KHÔNG disable, KHÔNG bypass `--no-verify`.
 
@@ -103,3 +134,5 @@ corpus_version không khớp.
   (`guardrails.check_input` cho graph, `DANGER_KEYWORDS` trong `nodes/safety_node.py`
   cho pattern pipeline); danh mục chặn theo domain app, cập nhật khi đổi domain.
 - Pytest `asyncio_mode = auto` (pytest.ini) — test async không cần mark từng cái.
+- Python 3.11 target (ruff py311, CI 3.11) — không dùng syntax chỉ có ở 3.12+
+  (venv local là 3.13, chạy được nhưng CI sẽ chết).
