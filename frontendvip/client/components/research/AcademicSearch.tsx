@@ -68,7 +68,7 @@ export function VenueQualityBadges({ paper }: { paper: Paper }) {
   if (paper.openAccess === "unknown" && paper.venueQuality === "unknown") return null;
   const rank = paper.venueQuality;
   const isTop = rank === "A*" || rank === "A" || rank === "Q1";
-  const isMid = rank === "B" || rank === "C" || rank === "Q2" || rank === "Q3";
+  const hasRank = isTop || rank === "B" || rank === "C" || rank === "Q2" || rank === "Q3";
   return (
     <span className="flex items-center gap-1.5">
       {paper.openAccess !== "unknown" && (
@@ -83,7 +83,7 @@ export function VenueQualityBadges({ paper }: { paper: Paper }) {
           {paper.openAccess === "open" ? "Open access" : "Close access"}
         </Badge>
       )}
-      {(isTop || isMid || rank === "unranked") && rank !== "unranked" && (
+      {hasRank && (
         <Badge
           variant="outline"
           className={

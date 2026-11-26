@@ -30,8 +30,10 @@ async def test_list_sessions_scoped_to_user(client, anon_client):
     created = (await client.post("/api/v1/sessions", json={"message": "session cua A"})).json()
     # user khác (anon) không thấy session của A trong list… nhưng legacy '' là shared.
     # list cho anon (no token) trả tất cả — dùng client mới với user khác:
-    from httpx import ASGITransport, AsyncClient
     import uuid
+
+    from httpx import ASGITransport, AsyncClient
+
     from tests.conftest import app  # noqa: F401 — đã import qua conftest
 
     transport = ASGITransport(app=app)
@@ -123,10 +125,12 @@ async def test_list_sessions_no_token_only_legacy(client):
     chỉ legacy (user_id='') là trả về (script eval)."""
     own = (await client.post("/api/v1/sessions", json={"message": "user session"})).json()
     # client có token; tạo 1 session legacy qua store trực tiếp
-    from src.services import session_store
     import uuid
+
+    from src.services import session_store
     legacy = session_store.create_session("legacy session", uuid.uuid4().hex, "")["session_id"]
     from httpx import ASGITransport, AsyncClient
+
     from src.main import app as _app
     transport = ASGITransport(app=_app)
     async with AsyncClient(transport=transport, base_url="http://test") as anon:
