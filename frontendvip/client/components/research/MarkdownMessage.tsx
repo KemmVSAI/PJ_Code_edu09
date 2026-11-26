@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 
+import { useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 interface MarkdownMessageProps {
@@ -51,6 +52,7 @@ function renderInline(
   citations: string[],
   onCitationSelect: (id: string) => void,
 ) {
+  const { t } = useTranslation();
   return text.split(INLINE_PATTERN).map((part, index) => {
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
       return (
@@ -70,8 +72,8 @@ function renderInline(
             key={index}
             type="button"
             onClick={() => onCitationSelect(paperId)}
-            aria-label={`Open source ${number}`}
-            className="mx-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded bg-indigo-50 px-1 align-super text-[10px] font-semibold text-primary ring-1 ring-inset ring-indigo-200 transition-colors hover:bg-indigo-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label={t("chat.openSourceAria", { number })}
+            className="mx-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded bg-info-soft px-1 align-super text-[10px] font-semibold text-info-soft-foreground ring-1 ring-inset ring-info/30 transition-colors hover:bg-info/20 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             {number}
           </button>

@@ -9,7 +9,7 @@ import {
   Table2,
 } from "lucide-react";
 import { useState } from "react";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 
 import { AcademicSearch } from "@/components/research/AcademicSearch";
 import { ChatView } from "@/components/research/ChatView";
@@ -27,6 +27,7 @@ import {
   type WorkspaceView,
 } from "@/components/research/use-research-workspace";
 import { useReviewTools } from "@/components/research/use-review-tools";
+import { useTranslation } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import {
@@ -47,6 +48,7 @@ interface SessionRouteState {
 }
 
 export default function ResearchChat() {
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { sessions, loading } = useSessions();
   const requestedId = searchParams.get("session");
@@ -54,7 +56,7 @@ export default function ResearchChat() {
   if (loading) {
     return (
       <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-        Loading sessions…
+        {t("researchChat.loadingSessions")}
       </div>
     );
   }
@@ -66,7 +68,7 @@ export default function ResearchChat() {
     return (
       <div className="flex h-full items-center justify-center p-6">
         <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-          No session yet — create one from the Dashboard.
+          {t("researchChat.noSession")}
         </div>
       </div>
     );
@@ -93,6 +95,7 @@ function ResearchWorkspace({
   sessionOptions,
   onSessionChange,
 }: ResearchWorkspaceProps) {
+  const { t } = useTranslation();
   const workspace = useResearchWorkspace(session.id);
   const review = useReviewTools(
     workspace.collectedPapers,
@@ -122,7 +125,7 @@ function ResearchWorkspace({
     <div className="flex h-full min-h-0 w-full">
       <CollapsiblePanel
         side="left"
-        title="Research tools"
+        title={t("researchChat.researchTools")}
         open={isToolsOpen}
         onOpenChange={setIsToolsOpen}
         className="hidden xl:flex"
@@ -137,16 +140,16 @@ function ResearchWorkspace({
       <Tabs
         value={workspace.view}
         onValueChange={(value) => workspace.setView(value as WorkspaceView)}
-        className="flex min-w-0 flex-1 flex-col bg-white"
+        className="flex min-w-0 flex-1 flex-col bg-card"
       >
         <header className="flex shrink-0 items-center gap-3 border-b border-border px-5 py-3">
           <div className="min-w-0 flex-1">
             <p className="whitespace-nowrap text-xs font-medium text-muted-foreground">
-              Research session
+              {t("researchChat.researchSession")}
             </p>
             <Select value={session.id} onValueChange={onSessionChange}>
               <SelectTrigger
-                aria-label="Research session"
+                aria-label={t("researchChat.researchSession")}
                 className="mt-0.5 h-8 w-full max-w-xl border-transparent bg-transparent px-2 text-sm font-semibold shadow-none hover:bg-accent focus:ring-0 [&>span]:truncate"
               >
                 <SelectValue />
@@ -167,8 +170,8 @@ function ResearchWorkspace({
             onClick={() => setIsToolsSheetOpen(true)}
           >
             <PanelLeft className="size-4" />
-            <span className="hidden sm:inline">Research tools</span>
-            <span className="sr-only sm:hidden">Tools</span>
+            <span className="hidden sm:inline">{t("researchChat.researchTools")}</span>
+            <span className="sr-only sm:hidden">{t("researchChat.toolsSr")}</span>
           </Button>
           <Button
             variant="outline"
@@ -177,24 +180,24 @@ function ResearchWorkspace({
             onClick={() => setIsDetailsSheetOpen(true)}
           >
             <BookOpenText className="size-4" />
-            <span className="hidden md:inline">Paper details</span>
-            <span className="sr-only md:hidden">Details</span>
+            <span className="hidden md:inline">{t("researchChat.paperDetails")}</span>
+            <span className="sr-only md:hidden">{t("researchChat.detailsSr")}</span>
           </Button>
         </header>
 
         <div className="shrink-0 overflow-x-auto border-b border-border px-5 py-2">
-          <TabsList className="h-9 bg-slate-100">
+          <TabsList className="h-9 bg-muted">
             <TabsTrigger value="chat" className="gap-2">
               <MessageSquareText className="size-4" />
-              Assistant
+              {t("researchChat.assistantTab")}
             </TabsTrigger>
             <TabsTrigger value="search" className="gap-2">
               <Search className="size-4" />
-              Academic search
+              {t("researchChat.searchTab")}
             </TabsTrigger>
             <TabsTrigger value="screening" className="gap-2">
               <ListChecks className="size-4" />
-              Smart screening
+              {t("researchChat.screeningTab")}
               {pendingCount > 0 && (
                 <span className="rounded-full bg-primary/10 px-1.5 text-[11px] font-semibold tabular-nums text-primary">
                   {pendingCount}
@@ -203,15 +206,15 @@ function ResearchWorkspace({
             </TabsTrigger>
             <TabsTrigger value="summary" className="gap-2">
               <FileText className="size-4" />
-              Paper summaries
+              {t("researchChat.summariesTab")}
             </TabsTrigger>
             <TabsTrigger value="evidence" className="gap-2">
               <Quote className="size-4" />
-              Evidence RAG
+              {t("researchChat.evidenceTab")}
             </TabsTrigger>
             <TabsTrigger value="matrix" className="gap-2">
               <Table2 className="size-4" />
-              Comparison matrix
+              {t("researchChat.matrixTab")}
             </TabsTrigger>
           </TabsList>
         </div>
@@ -257,7 +260,7 @@ function ResearchWorkspace({
 
       <CollapsiblePanel
         side="right"
-        title="Paper details"
+        title={t("researchChat.paperDetails")}
         open={isDetailsOpen}
         onOpenChange={setIsDetailsOpen}
         className="hidden 2xl:flex"
@@ -270,7 +273,7 @@ function ResearchWorkspace({
           side="left"
           className="w-80 overflow-y-auto p-0 sm:max-w-sm"
         >
-          <SheetTitle className="sr-only">Research tools</SheetTitle>
+          <SheetTitle className="sr-only">{t("researchChat.researchTools")}</SheetTitle>
           <ResearchToolsPanel
             workspace={workspace}
             onSelectPaper={(id) => {
@@ -288,7 +291,7 @@ function ResearchWorkspace({
           side="right"
           className="w-full overflow-y-auto p-0 sm:max-w-md"
         >
-          <SheetTitle className="sr-only">Paper details</SheetTitle>
+          <SheetTitle className="sr-only">{t("researchChat.paperDetails")}</SheetTitle>
           <PaperDetailsPanel workspace={workspace} />
         </SheetContent>
       </Sheet>

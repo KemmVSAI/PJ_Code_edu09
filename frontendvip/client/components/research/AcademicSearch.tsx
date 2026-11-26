@@ -15,6 +15,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import { useTranslation } from "@/i18n";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -38,6 +39,15 @@ import { cn } from "@/lib/utils";
 import { scoreBarTone } from "./research-ui";
 import type { ResearchWorkspace } from "./use-research-workspace";
 
+const DOMAIN_LABEL_KEYS: Record<(typeof RESEARCH_DOMAINS)[number], string> = {
+  "Medicine & Health": "domains.medicineHealth",
+  "Computer Science": "domains.computerScience",
+  "Environmental Science": "domains.environmentalScience",
+  Psychology: "domains.psychology",
+  Economics: "domains.economics",
+  Engineering: "domains.engineering",
+};
+
 interface AcademicSearchProps {
   workspace: ResearchWorkspace;
   onSelectPaper: (id: string) => void;
@@ -52,6 +62,43 @@ function countActiveFilters(form: SearchForm) {
   ].filter(Boolean).length;
 }
 
+/** Badge Open/Closed access + hạng venue (A-star/A/Q1/Q2) — chỉ hiện khi có dữ liệu thật.
+ *  'unknown'/'unranked' không hiện gì: không suy diễn hạng (invariant không bịa). */
+export function VenueQualityBadges({ paper }: { paper: Paper }) {
+  if (paper.openAccess === "unknown" && paper.venueQuality === "unknown") return null;
+  const rank = paper.venueQuality;
+  const isTop = rank === "A*" || rank === "A" || rank === "Q1";
+  const hasRank = isTop || rank === "B" || rank === "C" || rank === "Q2" || rank === "Q3";
+  return (
+    <span className="flex items-center gap-1.5">
+      {paper.openAccess !== "unknown" && (
+        <Badge
+          variant="outline"
+          className={
+            paper.openAccess === "open"
+              ? "border-success/30 bg-success-soft text-success-soft-foreground"
+              : "border-border bg-muted text-muted-foreground"
+          }
+        >
+          {paper.openAccess === "open" ? "Open access" : "Close access"}
+        </Badge>
+      )}
+      {hasRank && (
+        <Badge
+          variant="outline"
+          className={
+            isTop
+              ? "border-primary/40 bg-primary/10 font-bold text-primary"
+              : "border-border bg-muted text-foreground"
+          }
+        >
+          {rank}
+        </Badge>
+      )}
+    </span>
+  );
+}
+
 function ResultCard({
   paper,
   inSession,
@@ -63,20 +110,22 @@ function ResultCard({
   onToggle: () => void;
   onDetails: () => void;
 }) {
+  const { t } = useTranslation();
   return (
-    <article className="rounded-xl border border-border bg-white p-5 shadow-card transition-shadow hover:shadow-elevated">
+    <article className="rounded-xl border border-border bg-card p-5 shadow-card transition-shadow hover:shadow-elevated">
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         <Badge
           variant="outline"
-          className="border-indigo-200 bg-indigo-50 text-indigo-700"
+          className="border-info/30 bg-info-soft text-info-soft-foreground"
         >
           {paper.domain}
         </Badge>
         <span>
           {paper.venue} · {paper.year}
         </span>
+        <VenueQualityBadges paper={paper} />
         <span className="ml-auto tabular-nums">
-          {paper.citations} citations
+          {t("search.citationsUnit", { count: paper.citations })}
         </span>
       </div>
 
@@ -90,24 +139,24 @@ function ResultCard({
       <p className="mt-1 text-sm text-muted-foreground">
         {paper.authors.join(", ")}
       </p>
-      <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-slate-600">
+      <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
         {paper.abstract}
       </p>
       {paper.keyFinding ? (
-        <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-700">
-          <span className="font-semibold text-foreground">Key finding: </span>
+        <p className="mt-3 rounded-lg bg-muted px-3 py-2 text-xs leading-relaxed text-foreground">
+          <span className="font-semibold text-foreground">
+            {t("search.keyFindingLabel")}{" "}
+          </span>
           {paper.keyFinding}
         </p>
       ) : null}
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span
-            title="OpenAlex relevance score for this query — used for ordering, not the reliability of AI Screening"
-          >
-            OpenAlex relevance
+          <span title={t("search.openAlexTooltip")}>
+            {t("search.openAlexRelevance")}
           </span>
-          <span className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-100">
+          <span className="h-1.5 w-20 overflow-hidden rounded-full bg-muted">
             <span
               className={cn(
                 "block h-full rounded-full",
@@ -122,7 +171,7 @@ function ResultCard({
         </div>
         <div className="flex gap-2">
           <Button variant="ghost" size="sm" onClick={onDetails}>
-            View details
+            {t("search.viewDetails")}
           </Button>
           <Button
             variant={inSession ? "outline" : "default"}
@@ -135,7 +184,7 @@ function ResultCard({
             ) : (
               <Plus className="size-4" />
             )}
-            {inSession ? "In session" : "Add to session"}
+            {inSession ? t("search.inSession") : t("search.addToSession")}
           </Button>
         </div>
       </div>
@@ -147,6 +196,7 @@ export function AcademicSearch({
   workspace,
   onSelectPaper,
 }: AcademicSearchProps) {
+  const { t } = useTranslation();
   const {
     searchForm,
     setSearchForm,
@@ -182,7 +232,7 @@ export function AcademicSearch({
     <div className="flex min-h-0 flex-1 flex-col">
       <form
         onSubmit={handleSubmit}
-        className="shrink-0 space-y-3 border-b border-border bg-white p-5"
+        className="shrink-0 space-y-3 border-b border-border bg-card p-5"
       >
         <div className="flex gap-2">
           <div className="relative min-w-0 flex-1">
@@ -190,13 +240,13 @@ export function AcademicSearch({
             <Input
               value={searchForm.query}
               onChange={(event) => updateForm({ query: event.target.value })}
-              placeholder="Search titles, abstracts, and keywords"
-              aria-label="Search academic papers"
+              placeholder={t("search.searchPlaceholder")}
+              aria-label={t("search.searchAria")}
               className="h-10 pl-9"
             />
           </div>
           <Button type="submit" disabled={isLoading} className="h-10 px-5">
-            {isLoading ? "Searching..." : "Search"}
+            {isLoading ? t("search.searching") : t("search.search")}
           </Button>
         </div>
 
@@ -207,10 +257,10 @@ export function AcademicSearch({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="-ml-2 text-slate-700"
+                className="-ml-2 text-foreground"
               >
                 <SlidersHorizontal className="size-4" />
-                Advanced filters
+                {t("search.advancedFilters")}
                 {activeFilters > 0 && (
                   <Badge className="bg-primary px-1.5">{activeFilters}</Badge>
                 )}
@@ -228,7 +278,7 @@ export function AcademicSearch({
                 onClick={resetFilters}
                 className="text-xs font-medium text-primary hover:underline"
               >
-                Reset filters
+                {t("search.resetFilters")}
               </button>
             )}
           </div>
@@ -239,7 +289,7 @@ export function AcademicSearch({
                 htmlFor="filter-year-from"
                 className="text-xs text-muted-foreground"
               >
-                Published from
+                {t("search.publishedFrom")}
               </Label>
               <Select
                 value={searchForm.yearFrom}
@@ -249,7 +299,7 @@ export function AcademicSearch({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Any year</SelectItem>
+                  <SelectItem value="all">{t("search.anyYear")}</SelectItem>
                   {SEARCH_YEARS.map((year) => (
                     <SelectItem key={year} value={year}>
                       {year}
@@ -263,7 +313,7 @@ export function AcademicSearch({
                 htmlFor="filter-year-to"
                 className="text-xs text-muted-foreground"
               >
-                Published to
+                {t("search.publishedTo")}
               </Label>
               <Select
                 value={searchForm.yearTo}
@@ -273,7 +323,7 @@ export function AcademicSearch({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Any year</SelectItem>
+                  <SelectItem value="all">{t("search.anyYear")}</SelectItem>
                   {SEARCH_YEARS.map((year) => (
                     <SelectItem key={year} value={year}>
                       {year}
@@ -287,13 +337,13 @@ export function AcademicSearch({
                 htmlFor="filter-author"
                 className="text-xs text-muted-foreground"
               >
-                Author
+                {t("search.author")}
               </Label>
               <Input
                 id="filter-author"
                 value={searchForm.author}
                 onChange={(event) => updateForm({ author: event.target.value })}
-                placeholder="e.g. Rivera"
+                placeholder={t("search.authorPlaceholder")}
                 className="h-9"
               />
             </div>
@@ -302,7 +352,7 @@ export function AcademicSearch({
                 htmlFor="filter-domain"
                 className="text-xs text-muted-foreground"
               >
-                Topic (appended to query)
+                {t("search.topic")}
               </Label>
               <Select
                 value={searchForm.domain}
@@ -312,10 +362,10 @@ export function AcademicSearch({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All topics</SelectItem>
+                  <SelectItem value="all">{t("search.allTopics")}</SelectItem>
                   {RESEARCH_DOMAINS.map((domain) => (
                     <SelectItem key={domain} value={domain}>
-                      {domain}
+                      {t(DOMAIN_LABEL_KEYS[domain])}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -325,18 +375,17 @@ export function AcademicSearch({
         </Collapsible>
       </form>
 
-      <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50/50 p-5">
+      <div className="min-h-0 flex-1 overflow-y-auto bg-background/60 p-5">
         {search.status === "idle" && (
-          <div className="mx-auto max-w-2xl rounded-xl border border-dashed border-border bg-white p-8 text-center">
+          <div className="mx-auto max-w-2xl rounded-xl border border-dashed border-border bg-card p-8 text-center">
             <span className="mx-auto flex size-12 items-center justify-center rounded-xl bg-accent text-primary">
               <Search className="size-5" />
             </span>
             <h3 className="mt-4 text-base font-semibold text-foreground">
-              Search the literature
+              {t("search.idleTitle")}
             </h3>
             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-              Search titles, abstracts, and keywords, then add relevant papers
-              to this session for screening and synthesis.
+              {t("search.idleDescription")}
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
               {SEARCH_SUGGESTIONS.map((suggestion) => (
@@ -346,7 +395,7 @@ export function AcademicSearch({
                   onClick={() =>
                     runSearch({ ...searchForm, query: suggestion })
                   }
-                  className="rounded-full border border-border bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-primary/40 hover:text-primary"
+                  className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
                 >
                   {suggestion}
                 </button>
@@ -358,13 +407,13 @@ export function AcademicSearch({
         {isLoading && (
           <div
             aria-busy="true"
-            aria-label="Searching papers"
+            aria-label={t("search.loadingAria")}
             className="mx-auto max-w-4xl space-y-4"
           >
             {[0, 1, 2].map((item) => (
               <div
                 key={item}
-                className="rounded-xl border border-border bg-white p-5"
+                className="rounded-xl border border-border bg-card p-5"
               >
                 <Skeleton className="h-3 w-1/4" />
                 <Skeleton className="mt-4 h-5 w-3/4" />
@@ -378,36 +427,37 @@ export function AcademicSearch({
         {search.status === "error" && (
           <div
             role="alert"
-            className="mx-auto flex max-w-2xl flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50 p-5 sm:flex-row sm:items-center sm:justify-between"
+            className="mx-auto flex max-w-2xl flex-col gap-3 rounded-xl border border-destructive/30 bg-destructive-soft p-5 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="flex gap-3">
-              <AlertCircle className="mt-0.5 size-5 shrink-0 text-rose-600" />
+              <AlertCircle className="mt-0.5 size-5 shrink-0 text-destructive" />
               <div>
-                <p className="text-sm font-semibold text-rose-900">
-                  Search failed
+                <p className="text-sm font-semibold text-destructive-soft-foreground">
+                  {t("search.errorTitle")}
                 </p>
-                <p className="mt-0.5 text-sm text-rose-800">{search.error}</p>
+                <p className="mt-0.5 text-sm text-destructive-soft-foreground">
+                  {search.error}
+                </p>
               </div>
             </div>
             <Button
               variant="outline"
               size="sm"
-              className="shrink-0 bg-white"
+              className="shrink-0 bg-card"
               onClick={() => search.ranForm && runSearch(search.ranForm)}
             >
-              Retry search
+              {t("search.retrySearch")}
             </Button>
           </div>
         )}
 
         {search.status === "success" && search.results.length === 0 && (
-          <div className="mx-auto max-w-2xl rounded-xl border border-dashed border-border bg-white p-8 text-center">
+          <div className="mx-auto max-w-2xl rounded-xl border border-dashed border-border bg-card p-8 text-center">
             <h3 className="text-base font-semibold text-foreground">
-              No papers match this search
+              {t("search.noResultsTitle")}
             </h3>
             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-              Try broader keywords, remove an author filter, or widen the
-              publication years.
+              {t("search.noResultsDescription")}
             </p>
             <Button
               variant="outline"
@@ -415,7 +465,7 @@ export function AcademicSearch({
               className="mt-5"
               onClick={resetFilters}
             >
-              Reset filters
+              {t("search.resetFilters")}
             </Button>
           </div>
         )}
@@ -423,17 +473,11 @@ export function AcademicSearch({
         {search.status === "success" && search.results.length > 0 && (
           <div className="mx-auto max-w-4xl space-y-4">
             <p className="text-sm text-muted-foreground">
-              <span className="font-semibold text-foreground">
-                {search.results.length}
-              </span>{" "}
-              {search.results.length === 1 ? "result" : "results"}
+              {t("search.resultsCount", { count: search.results.length })}
               {search.ranForm?.query && (
                 <>
                   {" "}
-                  for{" "}
-                  <span className="text-foreground">
-                    “{search.ranForm.query}”
-                  </span>
+                  {t("search.resultsFor", { query: search.ranForm.query })}
                 </>
               )}
             </p>

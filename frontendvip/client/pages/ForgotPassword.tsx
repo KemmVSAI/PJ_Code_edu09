@@ -1,18 +1,20 @@
 import { Link } from "react-router-dom";
 
 import { PlaceholderPage } from "@/components/PlaceholderPage";
+import { useTranslation } from "@/i18n";
 
 export default function ForgotPassword() {
+  const { t } = useTranslation();
   return (
     <>
-      <PlaceholderPage title="Forgot password" />
+      <PlaceholderPage title={t("auth.forgotTitle")} />
       <p className="text-center text-sm text-muted-foreground">
-        Remembered it?{" "}
+        {t("auth.rememberedIt")}{" "}
         <Link
           to="/login"
           className="font-semibold text-primary hover:underline"
         >
-          Back to sign in
+          {t("auth.backToSignIn")}
         </Link>
       </p>
     </>

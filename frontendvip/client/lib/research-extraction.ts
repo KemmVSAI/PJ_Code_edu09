@@ -8,15 +8,16 @@ export type ExtractionField =
   | "results"
   | "limitations";
 
-export const FIELD_LABELS: Record<ExtractionField, string> = {
-  objective: "Research objective",
-  methodology: "Methodology",
-  model: "Model",
-  dataset: "Dataset",
-  setup: "Experimental setup",
-  metrics: "Evaluation metrics",
-  results: "Results",
-  limitations: "Limitations",
+/** i18n keys cho nhãn trường — dịch tại chỗ render (không hardcode label). */
+export const FIELD_LABEL_KEYS: Record<ExtractionField, string> = {
+  objective: "fields.objective",
+  methodology: "fields.methodology",
+  model: "fields.model",
+  dataset: "fields.dataset",
+  setup: "fields.setup",
+  metrics: "fields.metrics",
+  results: "fields.results",
+  limitations: "fields.limitations",
 };
 
 export const SUMMARY_FIELDS: ExtractionField[] = [
@@ -39,7 +40,7 @@ export const MATRIX_FIELDS: ExtractionField[] = [
 ];
 
 export const isExtractionField = (id: string): id is ExtractionField =>
-  id in FIELD_LABELS;
+  id in FIELD_LABEL_KEYS;
 
 export interface Passage {
   id: string;

@@ -40,6 +40,8 @@ export function mapApiPaper(
     keyFinding: "", // không suy diễn — UI ẩn block khi rỗng (đừng hiển thị trống)
     limitation: "",
     relevance: Math.round(api.relevance_score ?? 0), // điểm OpenAlex cho query — nội bộ sắp xếp
+    openAccess: api.open_access ?? "unknown",
+    venueQuality: api.venue_quality ?? "unknown",
     aiRecommendation: decision,
     aiClassification: screening?.ai_classification ?? null,
     aiRationale: screening?.reason ?? "",

@@ -105,6 +105,7 @@ class SessionOut(BaseModel):
     papers_count: int = Field(0, description="Số paper trong Working Set")
     corpus_count: int = Field(0, description="Số paper trong Confirmed Corpus")
     draft_status: str | None = Field(None, description="Trạng thái draft mới nhất nếu có")
+    user_id: str = Field("", description="Chủ sở hữu session ('' = legacy trước ownership)")
 
 
 class SearchRequest(BaseModel):
@@ -136,6 +137,14 @@ class PaperOut(BaseModel):
     )
     relevance_score: float = Field(
         default=0.0, description="Điểm relevance của OpenAlex cho query — chỉ dùng sắp xếp nội bộ (FR-RAG-09)"
+    )
+    open_access: Literal["open", "closed", "unknown"] = Field(
+        default="unknown",
+        description="Close access (có paywall) vs Open access — từ oa_status của OpenAlex",
+    )
+    venue_quality: Literal["A*", "A", "B", "C", "Q1", "Q2", "Q3", "unranked", "unknown"] = Field(
+        default="unknown",
+        description="Hạng venue: A*/A/B/C theo CORE (hội nghị), Q1/Q2/Q3 theo SJR (tạp chí) — tra từ bảng tĩnh venue",
     )
 
 
@@ -196,6 +205,39 @@ class RankResponse(BaseModel):
 class AddPapersRequest(BaseModel):
     session_id: str = Field(...)
     paper_ids: list[str] = Field(..., min_length=1, description="Danh sách OpenAlex ID cần thêm")
+
+
+# ---------------------------------------------------------------------------
+# Auth — đăng ký / đăng nhập (MVP scope: email + password + bearer token)
+# ---------------------------------------------------------------------------
+
+
+class RegisterRequest(BaseModel):
+    email: str = Field(..., min_length=3, max_length=254, description="Email đăng nhập (duy nhất)")
+    display_name: str = Field(..., min_length=1, max_length=80, description="Tên hiển thị")
+    password: str = Field(..., min_length=8, max_length=128, description="Mật khẩu (tối thiểu 8 ký tự)")
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(..., min_length=3, max_length=254)
+    password: str = Field(..., min_length=1, max_length=128)
+
+
+class UserOut(BaseModel):
+    user_id: str = Field(..., description="ID user (u_...)")
+    email: str
+    display_name: str
+    created_at: str
+
+
+class AuthResponse(BaseModel):
+    user: UserOut
+    token: str = Field(..., description="Bearer token — client gửi kèm header Authorization")
+
+
+class MeResponse(BaseModel):
+    user: UserOut
+
 
 
 class AddPapersResponse(BaseModel):

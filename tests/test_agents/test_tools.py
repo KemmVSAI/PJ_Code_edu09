@@ -25,12 +25,16 @@ def test_mcp_wire_format_follows_jsonrpc_spec():
     result = response["result"]
     assert result["isError"] is False
     assert result["content"][0]["type"] == "text"
-    assert "topic" in result["content"][0]["text"] or "mcp" in result["content"][0]["text"]
+    # Transport ủy quyền corpus thật — text là passage/diagnostic, không còn "[MCP demo]"
+    assert "[MCP demo]" not in result["content"][0]["text"]
 
 
 def test_mcp_tool_invocable_as_langchain_tool():
+    """Transport MCP giờ ủy quyền về search_knowledge (corpus thật) — không
+    còn text "[MCP demo]". Không session → trả diagnostic NO_SESSION, không crash."""
     output = mcp_knowledge_lookup.invoke({"topic": "checkpointing"})
-    assert "MCP demo" in output
+    assert "MCP demo" not in output
+    assert "NO_SESSION" in output  # diagnostic thật của search_knowledge, không bịa
 
 
 def test_calculate_rejects_arbitrary_code():

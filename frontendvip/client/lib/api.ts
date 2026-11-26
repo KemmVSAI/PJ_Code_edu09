@@ -32,6 +32,78 @@ async function handle<T>(resp: Response): Promise<T> {
   return (await resp.json()) as T;
 }
 
+// ── Auth (đăng ký / đăng nhập — bearer token) ──
+
+export interface AuthUser {
+  user_id: string;
+  email: string;
+  display_name: string;
+  created_at: string;
+}
+
+export interface AuthResponse {
+  user: AuthUser;
+  token: string;
+}
+
+/** Header chuẩn kèm token (nếu có) — mọi call cần auth dùng helper này. */
+export function authHeaders(): Record<string, string> {
+  const token = localStorage.getItem("litreview.token");
+  return token
+    ? { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }
+    : { "Content-Type": "application/json" };
+}
+
+export async function registerUser(
+  email: string,
+  displayName: string,
+  password: string,
+): Promise<AuthResponse> {
+  return handle<AuthResponse>(
+    await fetch(`${API_BASE}/api/v1/auth/register`, {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({ email, display_name: displayName, password }),
+    }),
+  );
+}
+
+export async function loginUser(email: string, password: string): Promise<AuthResponse> {
+  return handle<AuthResponse>(
+    await fetch(`${API_BASE}/api/v1/auth/login`, {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({ email, password }),
+    }),
+  );
+}
+
+export async function logoutUser(): Promise<void> {
+  const token = localStorage.getItem("litreview.token");
+  if (!token) return;
+  await fetch(`${API_BASE}/api/v1/auth/logout`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+  }).catch(() => {
+    /* logout server fail — vẫn xoá token local (fail-safe cho UX, không mất dữ liệu) */
+  });
+}
+
+export async function fetchMe(): Promise<AuthUser> {
+  const token = localStorage.getItem("litreview.token");
+  if (!token) throw new Error("Chưa đăng nhập");
+  const resp = await fetch(`${API_BASE}/api/v1/auth/me`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!resp.ok) {
+    // Token chết → xoá luôn để không lặp lỗi mỗi request
+    localStorage.removeItem("litreview.token");
+    throw new Error("Token không hợp lệ");
+  }
+  const body = (await resp.json()) as { user: AuthUser };
+  return body.user;
+}
+
 // ── Session ──
 
 export interface SessionInfo {
@@ -48,18 +120,22 @@ export interface SessionInfo {
 export async function createSession(researchQuestion: string): Promise<SessionInfo> {
   const resp = await fetch(`${API_BASE}/api/v1/sessions`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: authHeaders(),
     body: JSON.stringify({ message: researchQuestion }),
   });
   return handle<SessionInfo>(resp);
 }
 
 export async function listSessions(limit = 20): Promise<SessionInfo[]> {
-  return handle<SessionInfo[]>(await fetch(`${API_BASE}/api/v1/sessions?limit=${limit}`));
+  return handle<SessionInfo[]>(
+    await fetch(`${API_BASE}/api/v1/sessions?limit=${limit}`, { headers: authHeaders() }),
+  );
 }
 
 export async function getSession(sessionId: string): Promise<SessionInfo> {
-  return handle<SessionInfo>(await fetch(`${API_BASE}/api/v1/sessions/${sessionId}`));
+  return handle<SessionInfo>(
+    await fetch(`${API_BASE}/api/v1/sessions/${sessionId}`, { headers: authHeaders() }),
+  );
 }
 
 // ── Search + Working Set ──
@@ -77,6 +153,10 @@ export interface Paper {
   openalex_url: string;
   cited_by_count: number;
   relevance_score: number;
+  /** Open access vs close access (paywall) — từ oa_status của OpenAlex */
+  open_access: "open" | "closed" | "unknown";
+  /** Hạng venue: A-star/A (CORE — hội nghị), Q1/Q2 (SJR — tạp chí), unranked/unknown */
+  venue_quality: "A*" | "A" | "B" | "C" | "Q1" | "Q2" | "Q3" | "unranked" | "unknown";
 }
 
 export interface SearchResponse {
@@ -97,7 +177,7 @@ export async function searchPapers(
   return handle<SearchResponse>(
     await fetch(`${API_BASE}/api/v1/search`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders(),
       body: JSON.stringify({
         session_id: sessionId,
         query,
@@ -158,7 +238,7 @@ export async function rankPapers(
   return handle<RankResponse>(
     await fetch(`${API_BASE}/api/v1/rank`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders(),
       body: JSON.stringify({
         session_id: sessionId,
         ...(paperIds?.length ? { paper_ids: paperIds } : {}),
@@ -172,14 +252,14 @@ export async function addPapers(sessionId: string, paperIds: string[]): Promise<
   return handle<AddPapersResponse>(
     await fetch(`${API_BASE}/api/v1/sessions/papers`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders(),
       body: JSON.stringify({ session_id: sessionId, paper_ids: paperIds }),
     }),
   );
 }
 
 export async function getWorkingSet(sessionId: string): Promise<Paper[]> {
-  return handle<Paper[]>(await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/papers`));
+  return handle<Paper[]>(await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/papers`, { headers: authHeaders() }));
 }
 
 // ── Screening ──
@@ -210,14 +290,14 @@ export async function screenPapers(sessionId: string, paperIds?: string[]) {
   return handle<{ session_id: string; results: ScreeningItem[]; summary: Record<string, unknown> }>(
     await fetch(`${API_BASE}/api/v1/screen`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders(),
       body: JSON.stringify({ session_id: sessionId, ...(paperIds ? { paper_ids: paperIds } : {}) }),
     }),
   );
 }
 
 export async function getScreeningResults(sessionId: string): Promise<ScreeningItem[]> {
-  return handle<ScreeningItem[]>(await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/screening`));
+  return handle<ScreeningItem[]>(await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/screening`, { headers: authHeaders() }));
 }
 
 export interface ReviewDecisionResponse {
@@ -239,7 +319,7 @@ export async function submitReviewDecision(
   return handle<ReviewDecisionResponse>(
     await fetch(`${API_BASE}/api/v1/screen/review`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders(),
       body: JSON.stringify({
         session_id: sessionId,
         paper_id: paperId,
@@ -252,7 +332,7 @@ export async function submitReviewDecision(
 }
 
 export async function getCorpus(sessionId: string): Promise<Paper[]> {
-  return handle<Paper[]>(await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/corpus`));
+  return handle<Paper[]>(await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/corpus`, { headers: authHeaders() }));
 }
 
 // ── Summary ──
@@ -278,14 +358,14 @@ export async function summarizePaper(sessionId: string, paperId: string): Promis
   return handle<SummaryInfo>(
     await fetch(`${API_BASE}/api/v1/summary`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders(),
       body: JSON.stringify({ session_id: sessionId, paper_id: paperId }),
     }),
   );
 }
 
 export async function getSummaries(sessionId: string): Promise<SummaryInfo[]> {
-  return handle<SummaryInfo[]>(await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/summaries`));
+  return handle<SummaryInfo[]>(await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/summaries`, { headers: authHeaders() }));
 }
 
 export async function editSummaryField(
@@ -297,7 +377,7 @@ export async function editSummaryField(
   return handle<SummaryInfo>(
     await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/papers/${paperId}/summary`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders(),
       body: JSON.stringify({ field_name: fieldName, value }),
     }),
   );
@@ -328,14 +408,14 @@ export async function askRAG(sessionId: string, question: string): Promise<RAGRe
   return handle<RAGResult>(
     await fetch(`${API_BASE}/api/v1/rag`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders(),
       body: JSON.stringify({ session_id: sessionId, question }),
     }),
   );
 }
 
 export async function getRAGHistory(sessionId: string): Promise<RAGResult[]> {
-  return handle<RAGResult[]>(await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/rag`));
+  return handle<RAGResult[]>(await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/rag`, { headers: authHeaders() }));
 }
 
 // ── Generator + Draft + Approval + Export ──
@@ -366,14 +446,14 @@ export async function generateDraft(sessionId: string): Promise<DraftInfo> {
   return handle<DraftInfo>(
     await fetch(`${API_BASE}/api/v1/generate`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders(),
       body: JSON.stringify({ session_id: sessionId }),
     }),
   );
 }
 
 export async function getDraft(sessionId: string): Promise<DraftInfo> {
-  return handle<DraftInfo>(await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/draft`));
+  return handle<DraftInfo>(await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/draft`, { headers: authHeaders() }));
 }
 
 /** Sửa nội dung draft (FR-APR-03/07) — hash tính lại, status về Pending Review. */
@@ -385,7 +465,7 @@ export async function updateDraftContent(
   return handle<DraftInfo>(
     await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/draft/content`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders(),
       body: JSON.stringify({ draft_id: draftId, content }),
     }),
   );
@@ -406,14 +486,14 @@ export async function approveDraft(sessionId: string, draftId: number): Promise<
   return handle<ApprovalInfo>(
     await fetch(`${API_BASE}/api/v1/draft/approve`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders(),
       body: JSON.stringify({ session_id: sessionId, draft_id: draftId }),
     }),
   );
 }
 
 export async function getApproval(sessionId: string, draftId: number): Promise<ApprovalInfo> {
-  return handle<ApprovalInfo>(await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/approval?draft_id=${draftId}`));
+  return handle<ApprovalInfo>(await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/approval?draft_id=${draftId}`, { headers: authHeaders() }));
 }
 
 export interface ExportRecord {
@@ -444,7 +524,7 @@ export async function exportDocx(sessionId: string, draftId: number): Promise<Ex
   return handle<ExportResult>(
     await fetch(`${API_BASE}/api/v1/export`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders(),
       body: JSON.stringify({ session_id: sessionId, draft_id: draftId }),
     }),
   );
@@ -480,7 +560,7 @@ export async function chatAgent(message: string, sessionId: string): Promise<Cha
   return handle<ChatResponse>(
     await fetch(`${API_BASE}/api/v1/chat`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders(),
       body: JSON.stringify({ message, session_id: sessionId }),
     }),
   );
@@ -490,7 +570,7 @@ export async function resumeChatAgent(sessionId: string, decision: "approve" | "
   return handle<ChatResponse>(
     await fetch(`${API_BASE}/api/v1/chat/resume`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders(),
       body: JSON.stringify({ session_id: sessionId, resume: decision }),
     }),
   );

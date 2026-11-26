@@ -9,11 +9,46 @@ import pytest
 @pytest.mark.asyncio
 async def test_create_session(client):
     resp = await client.post("/api/v1/sessions", json={"message": "RAG giảm hallucination thế nào?"})
-    assert resp.status_code == 200
+    assert resp.status_code == 201  # POST create → 201 Created (ownership: user từ token)
     data = resp.json()
     assert data["session_id"]
     assert data["research_question"] == "RAG giảm hallucination thế nào?"
     assert data["corpus_version"] == 1
+    assert data["user_id"]  # session thuộc về user test
+
+
+@pytest.mark.asyncio
+async def test_create_session_requires_auth(anon_client):
+    """Hướng B: không token → không được tạo session."""
+    resp = await anon_client.post("/api/v1/sessions", json={"message": "q"})
+    assert resp.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_list_sessions_scoped_to_user(client, anon_client):
+    """Hướng B: user A tạo session — user B không thấy qua list."""
+    created = (await client.post("/api/v1/sessions", json={"message": "session cua A"})).json()
+    # user khác (anon) không thấy session của A trong list… nhưng legacy '' là shared.
+    # list cho anon (no token) trả tất cả — dùng client mới với user khác:
+    import uuid
+
+    from httpx import ASGITransport, AsyncClient
+
+    from tests.conftest import app  # noqa: F401 — đã import qua conftest
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as ac_b:
+        reg = await ac_b.post(
+            "/api/v1/auth/register",
+            json={"email": f"t-{uuid.uuid4().hex[:8]}@test.dev", "display_name": "B", "password": "password123"},
+        )
+        ac_b.headers["Authorization"] = f"Bearer {reg.json()['token']}"
+        resp_b = await ac_b.get("/api/v1/sessions?limit=50")
+        ids_b = [s["session_id"] for s in resp_b.json()]
+        assert created["session_id"] not in ids_b  # B KHÔNG thấy session của A
+    # A thấy session của mình
+    resp_a = await client.get("/api/v1/sessions?limit=50")
+    assert created["session_id"] in [s["session_id"] for s in resp_a.json()]
 
 
 @pytest.mark.asyncio
@@ -82,3 +117,24 @@ async def test_working_set_isolated_per_session(client):
     ws2 = (await client.get(f"/api/v1/sessions/{s2}/papers")).json()
     assert len(ws1) == 1 and ws1[0]["session_id"] == s1
     assert ws2 == []
+
+
+@pytest.mark.asyncio
+async def test_list_sessions_no_token_only_legacy(client):
+    """Review PR #25: no-token list KHÔNG được thấy session của user thật —
+    chỉ legacy (user_id='') là trả về (script eval)."""
+    own = (await client.post("/api/v1/sessions", json={"message": "user session"})).json()
+    # client có token; tạo 1 session legacy qua store trực tiếp
+    import uuid
+
+    from src.services import session_store
+    legacy = session_store.create_session("legacy session", uuid.uuid4().hex, "")["session_id"]
+    from httpx import ASGITransport, AsyncClient
+
+    from src.main import app as _app
+    transport = ASGITransport(app=_app)
+    async with AsyncClient(transport=transport, base_url="http://test") as anon:
+        resp = await anon.get("/api/v1/sessions?limit=100")
+        ids = [s["session_id"] for s in resp.json()]
+    assert own["session_id"] not in ids  # session user KHÔNG lộ cho no-token caller
+    assert legacy in ids  # legacy vẫn thấy (script eval)

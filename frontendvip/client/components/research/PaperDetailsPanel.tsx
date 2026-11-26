@@ -9,10 +9,11 @@ import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "@/i18n";
 import {
   scoreBarTone,
   DECISION_BADGE_STYLES,
-  DECISION_LABELS,
+  DECISION_LABEL_KEYS,
 } from "./research-ui";
 import { cn } from "@/lib/utils";
 
@@ -41,6 +42,7 @@ function DetailSection({
 }
 
 export function PaperDetailsPanel({ workspace }: PaperDetailsPanelProps) {
+  const { t } = useTranslation();
   const {
     activePaper,
     collectedPapers,
@@ -57,11 +59,10 @@ export function PaperDetailsPanel({ workspace }: PaperDetailsPanelProps) {
           <BookOpenText className="size-5" />
         </span>
         <h3 className="mt-4 text-sm font-semibold text-foreground">
-          No paper selected
+          {t("paperDetails.noPaperSelected")}
         </h3>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Choose a paper from search results, your collected list, or a source
-          in the conversation to review its metadata and evidence.
+          {t("paperDetails.noPaperHint")}
         </p>
       </div>
     );
@@ -77,7 +78,7 @@ export function PaperDetailsPanel({ workspace }: PaperDetailsPanelProps) {
         <div className="flex flex-wrap items-center gap-2">
           <Badge
             variant="outline"
-            className="border-indigo-200 bg-indigo-50 text-indigo-700"
+            className="border-info/30 bg-info-soft text-info-soft-foreground"
           >
             {paper.domain}
           </Badge>
@@ -104,7 +105,7 @@ export function PaperDetailsPanel({ workspace }: PaperDetailsPanelProps) {
           ) : (
             <Plus className="size-4" />
           )}
-          {inSession ? "In session" : "Add to session"}
+          {inSession ? t("paperDetails.inSession") : t("paperDetails.addToSession")}
         </Button>
         <Button
           size="sm"
@@ -112,26 +113,28 @@ export function PaperDetailsPanel({ workspace }: PaperDetailsPanelProps) {
           onClick={() => askAboutPaper(paper)}
         >
           <MessageSquareText className="size-4" />
-          Ask assistant
+          {t("paperDetails.askAssistant")}
         </Button>
       </div>
 
-      <dl className="grid grid-cols-2 gap-3 rounded-lg border border-border bg-slate-50/70 p-4 text-sm">
+      <dl className="grid grid-cols-2 gap-3 rounded-lg border border-border bg-muted/60 p-4 text-sm">
         <div>
-          <dt className="text-xs text-muted-foreground">Citations</dt>
+          <dt className="text-xs text-muted-foreground">
+            {t("paperDetails.citations")}
+          </dt>
           <dd className="font-medium tabular-nums text-foreground">
             {paper.citations || "—"}
           </dd>
         </div>
         <div>
           <dt className="text-xs text-muted-foreground">
-            <span title="OpenAlex relevance score for this query — internal ordering, not AI reliability">
-              OpenAlex relevance
+            <span title={t("paperDetails.openAlexTooltip")}>
+              {t("paperDetails.openAlexRelevance")}
             </span>
           </dt>
           <dd className="flex items-center gap-2 font-medium tabular-nums text-foreground">
             {paper.relevance || "—"}
-            <span className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-200">
+            <span className="h-1.5 w-16 overflow-hidden rounded-full bg-muted">
               <span
                 className={cn(
                   "block h-full rounded-full",
@@ -151,20 +154,20 @@ export function PaperDetailsPanel({ workspace }: PaperDetailsPanelProps) {
       </dl>
 
       {paper.keyFinding ? (
-        <DetailSection title="Key finding">
-          <p className="rounded-lg border border-indigo-100 bg-indigo-50/60 p-3 text-sm leading-relaxed text-foreground">
+        <DetailSection title={t("paperDetails.keyFinding")}>
+          <p className="rounded-lg border border-info/30 bg-info-soft p-3 text-sm leading-relaxed text-foreground">
             {paper.keyFinding}
           </p>
         </DetailSection>
       ) : null}
 
       {paper.evidence.length > 0 && (
-        <DetailSection title="Supporting evidence">
+        <DetailSection title={t("paperDetails.supportingEvidence")}>
           <ul className="space-y-3">
             {paper.evidence.map((item) => (
               <li
                 key={item.quote}
-                className="rounded-lg border-l-2 border-primary bg-white py-1 pl-3"
+                className="rounded-lg border-l-2 border-primary bg-card py-1 pl-3"
               >
                 <p className="text-xs font-medium text-muted-foreground">
                   {item.section}
@@ -178,26 +181,28 @@ export function PaperDetailsPanel({ workspace }: PaperDetailsPanelProps) {
         </DetailSection>
       )}
 
-      <DetailSection title="Abstract">
+      <DetailSection title={t("paperDetails.abstract")}>
         <p className="text-sm leading-relaxed text-muted-foreground">
           {paper.abstract}
         </p>
       </DetailSection>
 
       {paper.limitation ? (
-        <DetailSection title="Limitations">
+        <DetailSection title={t("paperDetails.limitations")}>
           <p className="text-sm leading-relaxed text-muted-foreground">
             {paper.limitation}
           </p>
         </DetailSection>
       ) : null}
 
-      <DetailSection title="AI screening">
+      <DetailSection title={t("paperDetails.aiScreening")}>
         <div className="space-y-2 rounded-lg border border-border p-3">
           <div className="flex items-center gap-2">
             <Sparkles className="size-4 text-primary" />
             <span className="text-sm font-medium text-foreground">
-              AI suggests {DECISION_LABELS[paper.aiRecommendation]}
+              {t("paperDetails.aiSuggests", {
+                label: t(DECISION_LABEL_KEYS[paper.aiRecommendation]),
+              })}
             </span>
           </div>
           <p className="text-sm leading-relaxed text-muted-foreground">
@@ -207,12 +212,12 @@ export function PaperDetailsPanel({ workspace }: PaperDetailsPanelProps) {
       </DetailSection>
 
       {paper.keywords.length > 0 && (
-        <DetailSection title="Keywords">
+        <DetailSection title={t("paperDetails.keywords")}>
           <div className="flex flex-wrap gap-1.5">
             {paper.keywords.map((keyword) => (
               <span
                 key={keyword}
-                className="rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-700"
+                className="rounded-md bg-muted px-2 py-1 text-xs text-foreground"
               >
                 {keyword}
               </span>
@@ -222,7 +227,7 @@ export function PaperDetailsPanel({ workspace }: PaperDetailsPanelProps) {
       )}
 
       {inSession && (
-        <DetailSection title="Your decision">
+        <DetailSection title={t("paperDetails.yourDecision")}>
           <div className="space-y-2">
             <DecisionButtons
               paperTitle={paper.title}
@@ -231,14 +236,14 @@ export function PaperDetailsPanel({ workspace }: PaperDetailsPanelProps) {
             />
             {decision && (
               <p className="text-xs text-muted-foreground">
-                Marked as{" "}
+                {t("paperDetails.markedAs")}{" "}
                 <span
                   className={cn(
                     "rounded-full px-1.5 py-px font-semibold ring-1 ring-inset",
                     DECISION_BADGE_STYLES[decision],
                   )}
                 >
-                  {DECISION_LABELS[decision]}
+                  {t(DECISION_LABEL_KEYS[decision])}
                 </span>
               </p>
             )}

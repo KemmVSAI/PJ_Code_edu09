@@ -2,6 +2,7 @@ import type { Config } from "tailwindcss";
 
 export default {
   content: ["./client/**/*.{ts,tsx}"],
+  darkMode: ["class"],
   prefix: "",
   theme: {
     container: {
@@ -41,6 +42,20 @@ export default {
           DEFAULT: "hsl(var(--destructive))",
           foreground: "hsl(var(--destructive-foreground))",
         },
+        "destructive-soft": "hsl(var(--destructive-soft))",
+        "destructive-soft-foreground": "hsl(var(--destructive-soft-foreground))",
+        success: {
+          DEFAULT: "hsl(var(--success))",
+          foreground: "hsl(var(--success-foreground))",
+        },
+        warning: {
+          DEFAULT: "hsl(var(--warning))",
+          foreground: "hsl(var(--warning-foreground))",
+        },
+        info: {
+          DEFAULT: "hsl(var(--info))",
+          foreground: "hsl(var(--info-foreground))",
+        },
         muted: {
           DEFAULT: "hsl(var(--muted))",
           foreground: "hsl(var(--muted-foreground))",
@@ -57,6 +72,14 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        "table-header": "hsl(var(--table-header))",
+        "table-hover": "hsl(var(--table-hover))",
+        "success-soft": "hsl(var(--success-soft))",
+        "success-soft-foreground": "hsl(var(--success-soft-foreground))",
+        "warning-soft": "hsl(var(--warning-soft))",
+        "warning-soft-foreground": "hsl(var(--warning-soft-foreground))",
+        "info-soft": "hsl(var(--info-soft))",
+        "info-soft-foreground": "hsl(var(--info-soft-foreground))",
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",
@@ -89,10 +112,10 @@ export default {
         },
         "accordion-up": {
           from: {
-            height: "var(--radix-accordion-content-height)",
+            height: "0",
           },
           to: {
-            height: "0",
+            height: "var(--radix-accordion-content-height)",
           },
         },
       },

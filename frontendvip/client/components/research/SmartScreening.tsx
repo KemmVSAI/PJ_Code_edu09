@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 import type { PaperDecision } from "@/lib/research-papers";
 import type {
@@ -12,20 +13,21 @@ import type {
 } from "@/lib/api";
 
 import { DecisionButtons } from "./DecisionButtons";
+import { VenueQualityBadges } from "./AcademicSearch";
 import {
   DECISION_BADGE_STYLES,
-  DECISION_LABELS,
+  DECISION_LABEL_KEYS,
   scoreBarTone,
 } from "./research-ui";
 import type { ResearchWorkspace } from "./use-research-workspace";
 
 type ScreeningFilter = "all" | "pending" | PaperDecision;
 
-const COMPONENT_LABELS: Record<RankingComponent, string> = {
-  semantic: "Semantic",
-  keyword: "Keyword (BM25)",
-  methodology: "Methodology",
-  recency: "Recency",
+const COMPONENT_LABEL_KEYS: Record<RankingComponent, string> = {
+  semantic: "screening.componentSemantic",
+  keyword: "screening.componentKeyword",
+  methodology: "screening.componentMethodology",
+  recency: "screening.componentRecency",
 };
 
 const WEIGHT_PRESETS: Record<RankingComponent, { min: number; max: number; step: number }> = {
@@ -35,12 +37,12 @@ const WEIGHT_PRESETS: Record<RankingComponent, { min: number; max: number; step:
   recency: { min: 0, max: 60, step: 5 },
 };
 
-const FILTERS: { value: ScreeningFilter; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "pending", label: "Pending" },
-  { value: "include", label: "Include" },
-  { value: "exclude", label: "Exclude" },
-  { value: "maybe", label: "Maybe" },
+const FILTERS: { value: ScreeningFilter; labelKey: string }[] = [
+  { value: "all", labelKey: "screening.filterAll" },
+  { value: "pending", labelKey: "screening.filterPending" },
+  { value: "include", labelKey: "screening.filterInclude" },
+  { value: "exclude", labelKey: "screening.filterExclude" },
+  { value: "maybe", labelKey: "screening.filterMaybe" },
 ];
 
 interface SmartScreeningProps {
@@ -54,6 +56,7 @@ export function SmartScreening({
   onSelectPaper,
   onGoToSearch,
 }: SmartScreeningProps) {
+  const { t } = useTranslation();
   const {
     collectedPapers,
     decisions,
@@ -118,19 +121,18 @@ export function SmartScreening({
   if (total === 0) {
     return (
       <div className="flex flex-1 items-center justify-center p-8">
-        <div className="max-w-md rounded-xl border border-dashed border-border bg-white p-10 text-center">
+        <div className="max-w-md rounded-xl border border-dashed border-border bg-card p-10 text-center">
           <span className="mx-auto flex size-12 items-center justify-center rounded-xl bg-accent text-primary">
             <ListChecks className="size-5" />
           </span>
           <h3 className="mt-4 text-base font-semibold text-foreground">
-            No papers to screen yet
+            {t("screening.emptyNoPapers")}
           </h3>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Add papers from Academic search. Each one will be scored for
-            relevance and receive an AI recommendation.
+            {t("screening.emptyNoPapersHint")}
           </p>
           <Button className="mt-6" onClick={onGoToSearch}>
-            Go to academic search
+            {t("screening.goToSearch")}
           </Button>
         </div>
       </div>
@@ -139,45 +141,50 @@ export function SmartScreening({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 space-y-4 border-b border-border bg-white p-5">
+      <div className="shrink-0 space-y-4 border-b border-border bg-card p-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h3 className="text-base font-semibold text-foreground">
-              Smart screening
+              {t("screening.title")}
             </h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              Review AI relevance scores and recommendations, then record your
-              decision for each paper.
+              {t("screening.description")}
             </p>
           </div>
           <div className="flex items-center gap-3">
             <div className="w-full sm:w-64">
               <div className="flex items-baseline justify-between text-xs text-muted-foreground">
-                <span title="Papers the AI has classified (with label + rationale)">
-                  AI screened {aiScreenedCount} of {total}
+                <span title={t("screening.runAIScreeningTitle")}>
+                  {t("screening.aiScreenedOf", {
+                    done: aiScreenedCount,
+                    total,
+                  })}
                 </span>
                 <span className="font-semibold tabular-nums text-foreground">
-                  Your decision {decidedCount} of {total}
+                  {t("screening.yourDecisionOf", { done: decidedCount, total })}
                 </span>
               </div>
               <Progress
                 value={(decidedCount / total) * 100}
-                aria-label="Screening progress"
-                className="mt-2 h-2 bg-slate-100"
+                aria-label={t("screening.screeningProgress")}
+                className="mt-2 h-2 bg-muted"
               />
             </div>
             <Button
               onClick={() => void runAIScreening()}
               disabled={screeningStatus === "loading"}
-              title="Chạy AI screening cho toàn bộ Working Set (LLM thật — mỗi paper 1 call, ~30-60s/paper)"
+              title={t("screening.runAIScreeningTitle")}
             >
               {screeningStatus === "loading" ? (
                 <>
                   <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                  Screening {aiScreenedCount}/{total}...
+                  {t("screening.screeningRunning", {
+                    done: aiScreenedCount,
+                    total,
+                  })}
                 </>
               ) : (
-                "Run AI screening"
+                t("screening.runAIScreening")
               )}
             </Button>
           </div>
@@ -185,10 +192,10 @@ export function SmartScreening({
 
         <div
           role="group"
-          aria-label="Filter by decision"
+          aria-label={t("screening.filterByDecision")}
           className="flex flex-wrap gap-2"
         >
-          {FILTERS.map(({ value, label }) => (
+          {FILTERS.map(({ value, labelKey }) => (
             <button
               key={value}
               type="button"
@@ -198,25 +205,23 @@ export function SmartScreening({
                 "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
                 filter === value
                   ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-white text-slate-700 hover:bg-accent",
+                  : "border-border bg-card text-foreground hover:bg-accent",
               )}
             >
-              {label}{" "}
+              {t(labelKey)}{" "}
               <span className="tabular-nums opacity-75">{countFor(value)}</span>
             </button>
           ))}
         </div>
 
         {screeningStatus === "success" && (
-          <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
-            ✓ AI screening done for {aiScreenedCount}/{total} papers — each card below
-            has an AI label + rationale. Click <strong>Include</strong> on the papers
-            you want in the Confirmed Corpus.
+          <p className="rounded-lg border border-success/30 bg-success-soft px-3 py-2 text-xs text-success-soft-foreground">
+            {t("screening.successMessage", { done: aiScreenedCount, total })}
           </p>
         )}
         {screeningError && (
-          <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
-            AI screening failed: {screeningError}
+          <p className="rounded-lg border border-destructive/30 bg-destructive-soft px-3 py-2 text-xs text-destructive-soft-foreground">
+            {t("screening.errorMessage", { error: screeningError })}
           </p>
         )}
 
@@ -231,15 +236,15 @@ export function SmartScreening({
         />
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50/50 p-5">
+      <div className="min-h-0 flex-1 overflow-y-auto bg-background/60 p-5">
         {visible.length === 0 ? (
-          <div className="mx-auto max-w-md rounded-xl border border-dashed border-border bg-white p-8 text-center text-sm text-muted-foreground">
+          <div className="mx-auto max-w-md rounded-xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
             {filter === "pending"
-              ? "Every paper has a decision. Nice work."
-              : "No papers are in this group yet."}
+              ? t("screening.allDecided")
+              : t("screening.emptyGroup")}
           </div>
         ) : (
-          <ul className="mx-auto max-w-5xl divide-y divide-border overflow-hidden rounded-xl border border-border bg-white shadow-card">
+          <ul className="mx-auto max-w-5xl divide-y divide-border overflow-hidden rounded-xl border border-border bg-card shadow-card">
             {visible.map((paper) => {
               const decision = decisions[paper.id];
               const isExpanded = expandedIds.includes(paper.id);
@@ -253,6 +258,7 @@ export function SmartScreening({
                       <span>
                         {paper.venue} · {paper.year}
                       </span>
+                      <VenueQualityBadges paper={paper} />
                       {decision && (
                         <span
                           className={cn(
@@ -260,7 +266,7 @@ export function SmartScreening({
                             DECISION_BADGE_STYLES[decision],
                           )}
                         >
-                          {DECISION_LABELS[decision]}
+                          {t(DECISION_LABEL_KEYS[decision])}
                         </span>
                       )}
                     </div>
@@ -277,7 +283,7 @@ export function SmartScreening({
 
                     <p
                       className={cn(
-                        "mt-3 text-sm leading-relaxed text-slate-600",
+                        "mt-3 text-sm leading-relaxed text-muted-foreground",
                         !isExpanded && "line-clamp-2",
                       )}
                     >
@@ -289,31 +295,35 @@ export function SmartScreening({
                       aria-expanded={isExpanded}
                       className="mt-1 text-xs font-medium text-primary hover:underline"
                     >
-                      {isExpanded ? "Hide abstract" : "Show abstract"}
+                      {isExpanded
+                        ? t("screening.hideAbstract")
+                        : t("screening.showAbstract")}
                     </button>
 
-                    <div className="mt-3 rounded-lg border border-indigo-100 bg-indigo-50/50 px-3 py-2.5">
+                    <div className="mt-3 rounded-lg border border-info/30 bg-info-soft px-3 py-2.5">
                       {paper.aiClassification ? (
                         <>
-                          <p className="flex items-center gap-1.5 text-xs font-semibold text-primary">
+                          <p className="flex items-center gap-1.5 text-xs font-semibold text-info-soft-foreground">
                             <Sparkles className="size-3.5" />
-                            AI: {paper.aiClassification}
+                            {t("screening.aiLabel", {
+                              label: paper.aiClassification,
+                            })}
                             {!decisions[paper.id] &&
                               screenByPaper.get(paper.id)?.review_status ===
                                 "Pending Review" && (
-                              <span className="ml-auto rounded-full bg-amber-100 px-1.5 py-px text-[10px] font-semibold text-amber-700">
-                                awaiting your decision
-                                </span>
+                              <span className="ml-auto rounded-full bg-warning-soft px-1.5 py-px text-[10px] font-semibold text-warning-soft-foreground ring-1 ring-inset ring-warning/30">
+                                {t("screening.awaitingDecision")}
+                              </span>
                             )}
                           </p>
-                          <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                             {paper.aiRationale}
                           </p>
                         </>
                       ) : (
                         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                           <Sparkles className="size-3.5" />
-                          No AI screening yet — click "Run AI screening" above (real LLM call).
+                          {t("screening.noAIScreeningYet")}
                         </p>
                       )}
                     </div>
@@ -328,7 +338,7 @@ export function SmartScreening({
                     />
                     <div>
                       <p className="mb-2 text-xs text-muted-foreground">
-                        Your decision
+                        {t("paperDetails.yourDecision")}
                       </p>
                       <DecisionButtons
                         paperTitle={paper.title}
@@ -337,7 +347,9 @@ export function SmartScreening({
                       />
                       {decision === undefined && paper.aiClassification && (
                         <p className="mt-2 text-[11px] leading-4 text-muted-foreground">
-                          AI: {paper.aiClassification}
+                          {t("screening.aiLabel", {
+                            label: paper.aiClassification,
+                          })}
                           {paper.aiRationale ? ` — ${paper.aiRationale}` : ""}
                         </p>
                       )}
@@ -364,13 +376,14 @@ function RelevanceScoreBlock({
   rankingStatus: "idle" | "loading" | "success" | "error";
   rankingError: string | null;
 }) {
+  const { t } = useTranslation();
   if (rankingStatus === "loading") {
     return <Skeleton className="h-16 w-full rounded-lg" />;
   }
   if (rankingStatus === "error") {
     return (
-      <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
-        Ranking failed: {rankingError}
+      <p className="rounded-lg border border-destructive/30 bg-destructive-soft px-3 py-2 text-xs text-destructive-soft-foreground">
+        {t("screening.rankingFailed", { error: rankingError ?? "" })}
       </p>
     );
   }
@@ -378,7 +391,7 @@ function RelevanceScoreBlock({
   if (!entry) {
     return (
       <p className="text-xs text-muted-foreground">
-        No ranking score for this paper yet.
+        {t("screening.noRankingYet")}
       </p>
     );
   }
@@ -387,10 +400,10 @@ function RelevanceScoreBlock({
     <div>
       <div className="flex items-baseline justify-between">
         <span className="text-xs text-muted-foreground">
-          Relevance score
+          {t("screening.relevanceScore")}
           {!entry.data_complete && (
-            <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 py-px text-[10px] font-semibold text-amber-700">
-              incomplete data
+            <span className="ml-1.5 rounded-full bg-warning-soft px-1.5 py-px text-[10px] font-semibold text-warning-soft-foreground ring-1 ring-inset ring-warning/30">
+              {t("screening.incompleteData")}
             </span>
           )}
         </span>
@@ -398,7 +411,7 @@ function RelevanceScoreBlock({
           {entry.total_score != null ? entry.total_score : "—"}
         </span>
       </div>
-      <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
         <div
           className={cn("h-full rounded-full", scoreBarTone(entry.total_score ?? 0))}
           style={{ width: `${entry.total_score ?? 0}%` }}
@@ -408,21 +421,27 @@ function RelevanceScoreBlock({
       <ul className="mt-2 space-y-0.5">
         {entry.components.map((c) => (
           <li key={c.component} className="flex items-center justify-between text-[11px]">
-            <span className={c.available ? "text-slate-600" : "text-amber-600"}>
-              {COMPONENT_LABELS[c.component]}
-              {!c.available && " — incomplete data"}
+            <span
+              className={cn(
+                c.available
+                  ? "text-muted-foreground"
+                  : "text-warning-soft-foreground",
+              )}
+            >
+              {t(COMPONENT_LABEL_KEYS[c.component])}
+              {!c.available && ` — ${t("screening.incompleteData")}`}
             </span>
-            <span className="tabular-nums text-slate-500">
+            <span className="tabular-nums text-muted-foreground">
               {c.score != null ? c.score : "—"}
-              <span className="ml-1 text-slate-400">
+              <span className="ml-1 opacity-60">
                 ×{Math.round(c.weight_applied * 100)}%
               </span>
             </span>
           </li>
         ))}
       </ul>
-      <p className="mt-1 text-[10px] leading-3 text-slate-400">
-        Ranking score is for ordering only — not the reliability of AI Screening.
+      <p className="mt-1 text-[10px] leading-3 text-muted-foreground/80">
+        {t("screening.rankingDisclaimer")}
       </p>
     </div>
   );
@@ -439,36 +458,33 @@ function WeightEditor({
   setWeights: (w: Partial<Record<RankingComponent, number>>) => void;
   onReset: () => void;
 }) {
+  const { t } = useTranslation();
   const defaults = ranking?.weights_default;
   if (!defaults) return null;
   const current = (c: RankingComponent) => customWeights[c] ?? defaults[c];
-  const totalPct = Math.round(
-    Object.values(defaults).reduce((a, b) => a + b, 0) * 0, // placeholder reset bên dưới
-  );
-  void totalPct;
   const components: RankingComponent[] = ["semantic", "keyword", "methodology", "recency"];
   const sum = components.reduce((acc, c) => acc + current(c), 0);
 
   return (
-    <div className="rounded-xl border border-border bg-slate-50/60 p-4">
+    <div className="rounded-xl border border-border bg-muted/50 p-4">
       <div className="mb-3 flex items-center justify-between">
         <div>
           <p className="text-xs font-semibold text-foreground">
-            Ranking weights
+            {t("screening.weightsTitle")}
           </p>
           <p className="text-[11px] text-muted-foreground">
-            Total {Math.round(sum * 100)}% — the backend normalizes to 100% if off.
+            {t("screening.weightsTotal", { total: Math.round(sum * 100) })}
           </p>
         </div>
         <Button variant="ghost" size="sm" onClick={onReset}>
-          <RotateCcw className="size-3.5" /> Reset
+          <RotateCcw className="size-3.5" /> {t("common.reset")}
         </Button>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {components.map((c) => (
           <label key={c} className="block">
             <span className="flex items-baseline justify-between text-[11px] text-muted-foreground">
-              {COMPONENT_LABELS[c]}
+              {t(COMPONENT_LABEL_KEYS[c])}
               <span className="font-semibold tabular-nums text-foreground">
                 {Math.round(current(c) * 100)}%
               </span>
@@ -485,8 +501,10 @@ function WeightEditor({
                   [c]: Number(e.target.value) / 100,
                 })
               }
-              aria-label={`${COMPONENT_LABELS[c]} weight`}
-              className="mt-1 w-full accent-indigo-600"
+              aria-label={t("screening.weightAria", {
+                component: t(COMPONENT_LABEL_KEYS[c]),
+              })}
+              className="mt-1 w-full accent-primary"
             />
           </label>
         ))}
