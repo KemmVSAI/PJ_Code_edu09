@@ -23,7 +23,6 @@ import {
   type PaperDecision,
   type SearchForm,
 } from "@/lib/research-papers";
-import { ResearchServiceError } from "@/lib/research-service";
 
 export type WorkspaceView =
   "chat" | "search" | "screening" | "summary" | "evidence" | "matrix";

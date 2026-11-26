@@ -60,10 +60,6 @@ export default function Login() {
         <p className="mt-2 text-sm text-muted-foreground">
           {t("auth.signInSubtitle")}
         </p>
-        {/* MVP PRD không có backend auth — nút này chỉ điều hướng, không xác thực */}
-        <p className="mt-3 rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning-soft-foreground">
-          {t("auth.demoNoteLogin")}
-        </p>
       </div>
 
       <form

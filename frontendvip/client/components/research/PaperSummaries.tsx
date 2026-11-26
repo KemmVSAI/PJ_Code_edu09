@@ -40,6 +40,7 @@ export function PaperSummaries({
   if (!paper) return null;
 
   const hasSummary = Boolean(review.summaries[paper.id]);
+  const currentSummary = review.summaries[paper.id];
   const approvedCount = (paperId: string) =>
     SUMMARY_FIELDS.filter(
       (field) => review.getFieldView(paperId, field).isApproved,
@@ -123,6 +124,28 @@ export function PaperSummaries({
                   {review.summaryError}
                 </p>
               )}
+              <Button
+                size="sm"
+                className="mt-4"
+                disabled={(review.isGeneratingSummary ?? null) === paper.id}
+                onClick={() => void review.generateSummary(paper.id)}
+              >
+                {(review.isGeneratingSummary ?? null) === paper.id
+                  ? t("summaries.generating")
+                  : t("summaries.generateSummary")}
+              </Button>
+            </div>
+          ) : currentSummary &&
+            (currentSummary.summary_status === "failed" ||
+              currentSummary.summary_status === "timeout") ? (
+            <div className="rounded-xl border border-destructive/30 bg-destructive-soft p-8 text-center">
+              <h3 className="text-base font-semibold text-destructive-soft-foreground">
+                {t("summaries.failedTitle")}
+              </h3>
+              <p className="mx-auto mt-2 max-w-md text-sm text-destructive-soft-foreground">
+                {currentSummary.summary_error ||
+                  t("summaries.failedHint", { status: currentSummary.summary_status })}
+              </p>
               <Button
                 size="sm"
                 className="mt-4"

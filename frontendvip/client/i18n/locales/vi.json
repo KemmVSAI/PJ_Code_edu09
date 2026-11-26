@@ -55,7 +55,7 @@
     "signOut": "Đăng xuất",
     "userEmail": "MVP chưa có đăng nhập thật — xem PRD mục 2",
     "userRole": "Trưởng nhóm nghiên cứu",
-    "userDemoName": "Researcher (demo)"
+    "userDemoName": "Người dùng"
   },
   "mockBanner": {
     "message": "OpenAlex đang chạy MOCK MODE — kết quả search là dữ liệu mẫu (W1000…), không phải bài báo thật. Tắt bằng cách bỏ biến OPENALEX_MOCK khi khởi động backend."
@@ -150,7 +150,6 @@
   "auth": {
     "welcomeBack": "Chào mừng trở lại",
     "signInSubtitle": "Đăng nhập để tiếp tục với không gian nghiên cứu của bạn.",
-    "demoNoteLogin": "Tài khoản dùng cho demo nội bộ — không dùng mật khẩu thật của bạn.",
     "email": "Email",
     "emailPlaceholder": "you@university.edu",
     "emailInvalid": "Nhập địa chỉ email hợp lệ",
@@ -164,7 +163,6 @@
     "createAccount": "Tạo tài khoản",
     "createAccountTitle": "Tạo tài khoản",
     "registerSubtitle": "Bắt đầu tổ chức literature review với trợ lý nghiên cứu AI.",
-    "demoNoteRegister": "Lưu ý demo: MVP chưa có đăng ký thật — form chỉ điều hướng về workspace (PRD mục 2 không có user account).",
     "fullName": "Họ và tên",
     "fullNamePlaceholder": "Amelia Carter",
     "fullNameError": "Nhập họ tên đầy đủ",
@@ -357,7 +355,9 @@
     "extracted": "Trích xuất",
     "provenanceLabel": "Provenance: {{source}}",
     "abstract": "Abstract",
-    "metadata": "Metadata"
+    "metadata": "Metadata",
+    "failedTitle": "Tóm tắt thất bại",
+    "failedHint": "Lỗi kỹ thuật khi gọi LLM (trạng thái: {{status}}) — không gán nội dung giả. Kiểm tra quota rồi thử lại."
   },
   "fields": {
     "objective": "Mục tiêu nghiên cứu",

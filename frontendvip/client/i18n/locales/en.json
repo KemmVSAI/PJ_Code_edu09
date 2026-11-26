@@ -55,7 +55,7 @@
     "signOut": "Sign out",
     "userEmail": "No real login in MVP — see PRD section 2",
     "userRole": "Research Lead",
-    "userDemoName": "Researcher (demo)"
+    "userDemoName": "Người dùng"
   },
   "mockBanner": {
     "message": "OpenAlex is running in MOCK MODE — search results are sample data (W1000…), not real papers. Disable by removing OPENALEX_MOCK when starting the backend."
@@ -150,7 +150,6 @@
   "auth": {
     "welcomeBack": "Welcome back",
     "signInSubtitle": "Sign in to continue to your research workspace.",
-    "demoNoteLogin": "Demo account only — do not reuse a real password.",
     "email": "Email",
     "emailPlaceholder": "you@university.edu",
     "emailInvalid": "Enter a valid email address",
@@ -164,7 +163,6 @@
     "createAccount": "Create an account",
     "createAccountTitle": "Create your account",
     "registerSubtitle": "Start organizing literature reviews with an AI research assistant.",
-    "demoNoteRegister": "Demo note: no real registration in the MVP — the form only navigates to the workspace (PRD section 2 has no user accounts).",
     "fullName": "Full name",
     "fullNamePlaceholder": "Amelia Carter",
     "fullNameError": "Enter your full name",
@@ -359,7 +357,9 @@
     "extracted": "Extracted",
     "provenanceLabel": "Provenance: {{source}}",
     "abstract": "Abstract",
-    "metadata": "Metadata"
+    "metadata": "Metadata",
+    "failedTitle": "Summary failed",
+    "failedHint": "Technical error calling the LLM (status: {{status}}) — no content was fabricated. Check quota and retry."
   },
   "fields": {
     "objective": "Research objective",
