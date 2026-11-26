@@ -213,14 +213,17 @@ async def create_session(request: SessionCreateRequest, http: Request):
 
 @router.get("/sessions", response_model=list[SessionOut])
 async def list_sessions(limit: int = 20, http: Request = None):
-    """Danh sách session gần đây — chỉ session của user đang đăng nhập.
+    """Danh sách session gần đây — scoping theo user (hướng B).
 
-    Không token (script eval/legacy) → trả tất cả (giữ tương thích test cũ);
-    FE luôn gửi token nên Dashboard chỉ thấy session của mình.
+    - Có token → chỉ session của user đó (+ legacy user_id='').
+    - Không token (script eval) → chỉ session legacy user_id='' — KHÔNG trả
+      session của user thật (fix review phoenix-mentor: tránh lộ dữ liệu user).
     """
-    user = _current_user(http) if http is not None else None
-    user_id = user["user_id"] if user else None
-    return [SessionOut(**s) for s in session_store.list_sessions(limit, user_id=user_id)]
+    user = _current_user(http)
+    if user is not None:
+        return [SessionOut(**s) for s in session_store.list_sessions(limit, user_id=user["user_id"])]
+    # no-token: legacy only — đánh dấu bằng sentinel, không phải None (None = tất cả)
+    return [SessionOut(**s) for s in session_store.list_sessions(limit, user_id="__legacy_only__")]
 
 
 @router.get("/sessions/{session_id}", response_model=SessionOut)

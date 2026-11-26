@@ -288,14 +288,23 @@ def get_session(session_id: str, user_id: str | None = None) -> dict | None:
 def list_sessions(limit: int = 20, user_id: str | None = None) -> list[dict]:
     """Danh sách session + số liệu tiến độ cho Dashboard.
 
-    user_id khác None → chỉ session của user đó (+ session legacy user_id=''
-    — dữ liệu trước ownership). None (no-auth call, script eval) → tất cả.
+    - user_id = None → TẤT CẢ (chỉ gọi từ code nội bộ/test trực tiếp store).
+    - user_id = "__legacy_only__" (sentinel từ route no-token) → CHỈ session
+      legacy user_id='' — không lộ session của user thật (review PR #25).
+    - user_id khác → session của user đó (+ legacy user_id='').
 
     Phoenix-mentor review (PR #7): tránh N+1 query — 3 câu GROUP BY tổng
     hợp thay vì 3×N query con trong vòng lặp (N = số session hiển thị).
     """
-    where = "WHERE user_id = ?" if user_id is not None else ""
-    params: list = [user_id] if user_id is not None else []
+    if user_id == "__legacy_only__":
+        where = "WHERE user_id = ''"
+        params: list = []
+    elif user_id is not None:
+        where = "WHERE user_id IN (?, '')"
+        params = [user_id]
+    else:
+        where = ""
+        params = []
     params_limit = [*params, limit]
     rows = (
         _conn()

@@ -15,6 +15,8 @@ Cách dùng: lookup_venue(venue_name) → hạng hoặc "unranked".
 
 from __future__ import annotations
 
+from functools import lru_cache
+
 # --- CORE ranking (core.ac.uk/conference-ranker) — HỘI NGHIỆP CS phổ biến ---
 # A* = flagship (top ~5%), A = excellent. Chỉ hội nghị — tạp chí dùng SJR.
 _CORE_CONFERENCE: dict[str, str] = {
@@ -104,11 +106,14 @@ def _canonical(name: str) -> str:
     return " ".join(cleaned.split())
 
 
+@lru_cache(maxsize=2048)
 def lookup_venue(venue: str) -> str:
     """Tra hạng của venue — trả A*/A/B/C (CORE) | Q1/Q2 (SJR) | 'unranked'.
 
     Venue rỗng → 'unknown' (chưa biết, khác 'unranked' = có tên nhưng không
     trong bảng). Không suy diễn hạng từ impact factor hay citation.
+    Kết quả memoize (lru_cache) — search 50 paper chỉ tính venue mới 1 lần,
+    các lần lặp lại là dict hit O(1) (review PR #25: performance).
     """
     if not venue or not venue.strip():
         return "unknown"

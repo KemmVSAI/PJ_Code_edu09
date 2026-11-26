@@ -115,3 +115,22 @@ async def test_working_set_isolated_per_session(client):
     ws2 = (await client.get(f"/api/v1/sessions/{s2}/papers")).json()
     assert len(ws1) == 1 and ws1[0]["session_id"] == s1
     assert ws2 == []
+
+
+@pytest.mark.asyncio
+async def test_list_sessions_no_token_only_legacy(client):
+    """Review PR #25: no-token list KHÔNG được thấy session của user thật —
+    chỉ legacy (user_id='') là trả về (script eval)."""
+    own = (await client.post("/api/v1/sessions", json={"message": "user session"})).json()
+    # client có token; tạo 1 session legacy qua store trực tiếp
+    from src.services import session_store
+    import uuid
+    legacy = session_store.create_session("legacy session", uuid.uuid4().hex, "")["session_id"]
+    from httpx import ASGITransport, AsyncClient
+    from src.main import app as _app
+    transport = ASGITransport(app=_app)
+    async with AsyncClient(transport=transport, base_url="http://test") as anon:
+        resp = await anon.get("/api/v1/sessions?limit=100")
+        ids = [s["session_id"] for s in resp.json()]
+    assert own["session_id"] not in ids  # session user KHÔNG lộ cho no-token caller
+    assert legacy in ids  # legacy vẫn thấy (script eval)
