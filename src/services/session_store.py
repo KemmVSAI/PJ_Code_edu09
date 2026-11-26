@@ -31,7 +31,8 @@ CREATE TABLE IF NOT EXISTS research_session (
     research_question TEXT NOT NULL,
     corpus_version INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
+    updated_at TEXT NOT NULL,
+    user_id TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS paper (
@@ -184,6 +185,21 @@ def _migrate_paper_columns(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE paper ADD COLUMN cited_by_count INTEGER NOT NULL DEFAULT 0")
     if "relevance_score" not in existing:
         conn.execute("ALTER TABLE paper ADD COLUMN relevance_score REAL NOT NULL DEFAULT 0")
+    if "open_access" not in existing:
+        conn.execute(
+            "ALTER TABLE paper ADD COLUMN open_access TEXT NOT NULL DEFAULT 'unknown' "
+            "CHECK (open_access IN ('open', 'closed', 'unknown'))"
+        )
+    if "venue_quality" not in existing:
+        conn.execute(
+            "ALTER TABLE paper ADD COLUMN venue_quality TEXT NOT NULL DEFAULT 'unknown' "
+            "CHECK (venue_quality IN ('A*', 'A', 'B', 'C', 'Q1', 'Q2', 'Q3', 'unranked', 'unknown'))"
+        )
+    # Ownership (hướng B — user scoping): session cũ (user_id='') là dữ liệu
+    # legacy — vẫn đọc được qua get/list (không lọc user khi user_id rỗng).
+    rs_existing = {r["name"] for r in conn.execute("PRAGMA table_info(research_session)").fetchall()}
+    if "user_id" not in rs_existing:
+        conn.execute("ALTER TABLE research_session ADD COLUMN user_id TEXT NOT NULL DEFAULT ''")
 
 
 def _now() -> str:
@@ -199,13 +215,15 @@ def _normalize_doi(doi: str) -> str:
     return doi
 
 
-def create_session(research_question: str, session_id: str) -> dict:
+def create_session(research_question: str, session_id: str, user_id: str = "") -> dict:
+    """Tạo session. user_id rỗng = legacy/anon (chỉ chấp nhận khi chưa có user
+    đăng nhập — route luôn truyền user khi có token)."""
     conn = _conn()
     now = _now()
     conn.execute(
-        "INSERT INTO research_session (session_id, research_question, corpus_version, created_at, updated_at) "
-        "VALUES (?, ?, 1, ?, ?)",
-        (session_id, research_question, now, now),
+        "INSERT INTO research_session (session_id, research_question, corpus_version, created_at, updated_at, user_id) "
+        "VALUES (?, ?, 1, ?, ?, ?)",
+        (session_id, research_question, now, now, user_id),
     )
     conn.commit()
     return {
@@ -217,19 +235,28 @@ def create_session(research_question: str, session_id: str) -> dict:
         "papers_count": 0,
         "corpus_count": 0,
         "draft_status": None,
+        "user_id": user_id,
     }
 
 
-def get_session(session_id: str) -> dict | None:
+def get_session(session_id: str, user_id: str | None = None) -> dict | None:
+    """Session dict, hoặc None nếu không tồn tại.
+
+    user_id khác None → ownership check: session của user khác trả None
+    (route chuyển 404 — không tiết lộ sự tồn tại của session người khác).
+    Session legacy (user_id='') đọc được bởi mọi user (dữ liệu trước B).
+    """
     row = (
         _conn()
         .execute(
-            "SELECT session_id, research_question, corpus_version, created_at, updated_at FROM research_session WHERE session_id = ?",
+            "SELECT session_id, research_question, corpus_version, created_at, updated_at, user_id FROM research_session WHERE session_id = ?",
             (session_id,),
         )
         .fetchone()
     )
     if row is None:
+        return None
+    if user_id is not None and row["user_id"] not in ("", user_id):
         return None
     sid = row["session_id"]
     papers = _conn().execute(
@@ -254,21 +281,28 @@ def get_session(session_id: str) -> dict | None:
         "papers_count": papers,
         "corpus_count": in_corpus,
         "draft_status": has_draft["status"] if has_draft else None,
+        "user_id": row["user_id"],
     }
 
 
-def list_sessions(limit: int = 20) -> list[dict]:
+def list_sessions(limit: int = 20, user_id: str | None = None) -> list[dict]:
     """Danh sách session + số liệu tiến độ cho Dashboard.
+
+    user_id khác None → chỉ session của user đó (+ session legacy user_id=''
+    — dữ liệu trước ownership). None (no-auth call, script eval) → tất cả.
 
     Phoenix-mentor review (PR #7): tránh N+1 query — 3 câu GROUP BY tổng
     hợp thay vì 3×N query con trong vòng lặp (N = số session hiển thị).
     """
+    where = "WHERE user_id = ?" if user_id is not None else ""
+    params: list = [user_id] if user_id is not None else []
+    params_limit = [*params, limit]
     rows = (
         _conn()
         .execute(
-            "SELECT session_id, research_question, corpus_version, created_at, updated_at "
-            "FROM research_session ORDER BY updated_at DESC LIMIT ?",
-            (limit,),
+            f"SELECT session_id, research_question, corpus_version, created_at, updated_at, user_id "
+            f"FROM research_session {where} ORDER BY updated_at DESC LIMIT ?",
+            params_limit,
         )
         .fetchall()
     )
@@ -328,6 +362,7 @@ def list_sessions(limit: int = 20) -> list[dict]:
                 "papers_count": papers_by.get(sid, 0),
                 "corpus_count": corpus_by.get(sid, 0),
                 "draft_status": draft_by.get(sid),
+                "user_id": r["user_id"],
             }
         )
     return sessions
@@ -347,6 +382,8 @@ def _row_to_paper(row: sqlite3.Row) -> PaperOut:
         source_type=row["source_type"],
         cited_by_count=row["cited_by_count"] if "cited_by_count" in keys else 0,
         relevance_score=row["relevance_score"] if "relevance_score" in keys else 0.0,
+        open_access=row["open_access"] if "open_access" in keys else "unknown",
+        venue_quality=row["venue_quality"] if "venue_quality" in keys else "unknown",
     )
 
 
@@ -373,8 +410,8 @@ def upsert_papers(session_id: str, papers: list[PaperOut]) -> tuple[list[PaperOu
             skipped.append(paper.paper_id)
             continue
         conn.execute(
-            "INSERT INTO paper (paper_id, session_id, title, authors_json, year, venue, doi, abstract, source_type, cited_by_count, relevance_score, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO paper (paper_id, session_id, title, authors_json, year, venue, doi, abstract, source_type, cited_by_count, relevance_score, open_access, venue_quality, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 paper.paper_id,
                 session_id,
@@ -387,6 +424,8 @@ def upsert_papers(session_id: str, papers: list[PaperOut]) -> tuple[list[PaperOu
                 paper.source_type,
                 paper.cited_by_count,
                 paper.relevance_score,
+                paper.open_access,
+                paper.venue_quality,
                 now,
             ),
         )

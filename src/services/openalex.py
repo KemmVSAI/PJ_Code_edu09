@@ -18,6 +18,7 @@ from typing import Any
 import httpx
 
 from src.models.schemas import PaperOut
+from src.services.venue_quality import lookup_open_access, lookup_venue
 
 # Base URL cấu hình được qua env — phục vụ fault-injection test (MT-05):
 # trỏ OPENALEX_BASE_URL tới server chết để mô phỏng OpenAlex down mà không
@@ -49,6 +50,11 @@ def _normalize_work(work: dict[str, Any]) -> PaperOut:
     primary = work.get("primary_location") or {}
     source = primary.get("source") or {}
     venue = str(source.get("display_name") or "")
+    # Open access + hạng venue (mentor 25/11): oa_status nằm trên work;
+    # hạng venue tra bảng tĩnh (CORE cho hội nghị, SJR cho tạp chí).
+    oa = work.get("open_access") or {}
+    open_access = lookup_open_access(oa.get("oa_status"), oa.get("is_oa"))
+    venue_quality = lookup_venue(venue)
     doi_raw = str(work.get("doi") or "")
     doi = doi_raw.removeprefix("https://doi.org/") if doi_raw else ""
     authors = [
@@ -69,6 +75,8 @@ def _normalize_work(work: dict[str, Any]) -> PaperOut:
         openalex_url=str(work.get("id") or ""),
         cited_by_count=int(work.get("cited_by_count") or 0),
         relevance_score=float(work.get("relevance_score") or 0.0),
+        open_access=open_access,
+        venue_quality=venue_quality,
     )
 
 

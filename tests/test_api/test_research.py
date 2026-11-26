@@ -9,11 +9,44 @@ import pytest
 @pytest.mark.asyncio
 async def test_create_session(client):
     resp = await client.post("/api/v1/sessions", json={"message": "RAG giảm hallucination thế nào?"})
-    assert resp.status_code == 200
+    assert resp.status_code == 201  # POST create → 201 Created (ownership: user từ token)
     data = resp.json()
     assert data["session_id"]
     assert data["research_question"] == "RAG giảm hallucination thế nào?"
     assert data["corpus_version"] == 1
+    assert data["user_id"]  # session thuộc về user test
+
+
+@pytest.mark.asyncio
+async def test_create_session_requires_auth(anon_client):
+    """Hướng B: không token → không được tạo session."""
+    resp = await anon_client.post("/api/v1/sessions", json={"message": "q"})
+    assert resp.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_list_sessions_scoped_to_user(client, anon_client):
+    """Hướng B: user A tạo session — user B không thấy qua list."""
+    created = (await client.post("/api/v1/sessions", json={"message": "session cua A"})).json()
+    # user khác (anon) không thấy session của A trong list… nhưng legacy '' là shared.
+    # list cho anon (no token) trả tất cả — dùng client mới với user khác:
+    from httpx import ASGITransport, AsyncClient
+    import uuid
+    from tests.conftest import app  # noqa: F401 — đã import qua conftest
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as ac_b:
+        reg = await ac_b.post(
+            "/api/v1/auth/register",
+            json={"email": f"t-{uuid.uuid4().hex[:8]}@test.dev", "display_name": "B", "password": "password123"},
+        )
+        ac_b.headers["Authorization"] = f"Bearer {reg.json()['token']}"
+        resp_b = await ac_b.get("/api/v1/sessions?limit=50")
+        ids_b = [s["session_id"] for s in resp_b.json()]
+        assert created["session_id"] not in ids_b  # B KHÔNG thấy session của A
+    # A thấy session của mình
+    resp_a = await client.get("/api/v1/sessions?limit=50")
+    assert created["session_id"] in [s["session_id"] for s in resp_a.json()]
 
 
 @pytest.mark.asyncio

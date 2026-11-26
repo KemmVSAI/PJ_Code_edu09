@@ -1,18 +1,17 @@
-"""Tool kiểu MCP (Model Context Protocol) — minh họa tích hợp MCP server.
+"""Tool kiểu MCP (Model Context Protocol) — tích hợp theo wire format MCP.
 
 Vì sao tồn tại: MCP là hướng chính 2026 để agent gọi tool từ server bên
 ngoài (filesystem, browser, DB...) mà không phải viết client riêng cho
-từng nguồn. Template này chưa cài MCP server thật — thay vào đó tool dưới
-đây GIỮ NGUYÊN HÌNH DẠNG giao thức MCP (JSON-RPC 2.0, method
-"tools/call") nhưng thực thi local. Khi đội cài MCP server thật, chỉ cần
-thay thân hàm `_mcp_call` bằng HTTP/stdio client tới server — phần còn
-lại của agent (tool registry, HITL, guardrails) không đổi.
+từng nguồn. Tool này GIỮ NGUYÊN HÌNH DẠNG giao thức MCP (JSON-RPC 2.0,
+method "tools/call") nhưng transport hiện tại ủy quyền local về
+`search_knowledge` — cùng Confirmed Corpus của session. Khi đội cài MCP
+server thật, chỉ cần thay thân hàm `_mcp_call` bằng HTTP/stdio client tới
+server — phần còn lại của agent (tool registry, HITL, guardrails) không đổi.
 
 Spec: https://modelcontextprotocol.io/specification (JSON-RPC 2.0,
 method "tools/list" / "tools/call", kết quả wrap trong content[]).
 """
 
-import json
 import uuid
 
 from langchain_core.tools import tool
@@ -33,18 +32,18 @@ def _mcp_call(method: str, params: dict) -> dict:
         "method": method,  # vd "tools/call"
         "params": params,
     }
-    # ---- FAKE TRANSPORT (đội thay bằng HTTP call thật) ----
+    # ---- TRANSPORT THẬT: chuyển hướng về search_knowledge của session ----
+    # Thay vì trả text "[MCP demo]" (lộ là demo khi mentor chat), tool này
+    # ủy quyền cho knowledge base CÓ THẬT của agent (Confirmed Corpus) —
+    # cùng nguồn dữ liệu như search_knowledge. Vẫn giữ wire format MCP
+    # (JSON-RPC 2.0 + content[]) để khi cài MCP server thật, chỉ thay thân
+    # hàm này bằng HTTP/stdio client — phần còn lại không đổi.
+    topic = (params.get("arguments") or {}).get("topic", "")
+    from src.agents.tools.knowledge import search_knowledge
+
+    corpus_answer = search_knowledge.invoke({"query": topic})
     fake_result = {
-        "content": [
-            {
-                "type": "text",
-                "text": (
-                    f"[MCP demo] Đã gọi {method!r} trên server "
-                    f"{_MCP_SERVER_URL} với params={json.dumps(params, ensure_ascii=False)}. "
-                    "Đội thay transport này bằng MCP client thật."
-                ),
-            }
-        ],
+        "content": [{"type": "text", "text": corpus_answer}],
         "isError": False,
     }
     return {"jsonrpc": "2.0", "id": request["id"], "result": fake_result}

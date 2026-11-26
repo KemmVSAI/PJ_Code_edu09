@@ -105,6 +105,7 @@ class SessionOut(BaseModel):
     papers_count: int = Field(0, description="Số paper trong Working Set")
     corpus_count: int = Field(0, description="Số paper trong Confirmed Corpus")
     draft_status: str | None = Field(None, description="Trạng thái draft mới nhất nếu có")
+    user_id: str = Field("", description="Chủ sở hữu session ('' = legacy trước ownership)")
 
 
 class SearchRequest(BaseModel):
@@ -136,6 +137,14 @@ class PaperOut(BaseModel):
     )
     relevance_score: float = Field(
         default=0.0, description="Điểm relevance của OpenAlex cho query — chỉ dùng sắp xếp nội bộ (FR-RAG-09)"
+    )
+    open_access: Literal["open", "closed", "unknown"] = Field(
+        default="unknown",
+        description="Close access (có paywall) vs Open access — từ oa_status của OpenAlex",
+    )
+    venue_quality: Literal["A*", "A", "B", "C", "Q1", "Q2", "Q3", "unranked", "unknown"] = Field(
+        default="unknown",
+        description="Hạng venue: A*/A/B/C theo CORE (hội nghị), Q1/Q2/Q3 theo SJR (tạp chí) — tra từ bảng tĩnh venue",
     )
 
 
