@@ -13,6 +13,7 @@ import type {
 } from "@/lib/api";
 
 import { DecisionButtons } from "./DecisionButtons";
+import { VenueQualityBadges } from "./AcademicSearch";
 import {
   DECISION_BADGE_STYLES,
   DECISION_LABEL_KEYS,
@@ -257,6 +258,7 @@ export function SmartScreening({
                       <span>
                         {paper.venue} · {paper.year}
                       </span>
+                      <VenueQualityBadges paper={paper} />
                       {decision && (
                         <span
                           className={cn(

@@ -23,6 +23,10 @@ export interface Paper {
   keyFinding: string;
   limitation: string;
   relevance: number;
+  /** Open access vs close access (paywall) — từ OpenAlex oa_status */
+  openAccess: "open" | "closed" | "unknown";
+  /** Hạng venue: A-star/A (CORE), Q1/Q2 (SJR), unranked/unknown */
+  venueQuality: "A*" | "A" | "B" | "C" | "Q1" | "Q2" | "Q3" | "unranked" | "unknown";
   aiRecommendation: PaperDecision;
   /** Nhãn screening thật từ backend (Relevant/Partially/Not/Insufficient) — null khi chưa screen. */
   aiClassification: string | null;
@@ -94,6 +98,8 @@ export const PAPER_CATALOG: Paper[] = [
     limitation:
       "Vignettes were synthetic and drawn from a single training curriculum.",
     relevance: 0,
+    openAccess: "open",
+    venueQuality: "unranked",
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:
@@ -133,6 +139,8 @@ export const PAPER_CATALOG: Paper[] = [
       "Grounding answers in guideline passages cut unsupported statements from 22% to 7%.",
     limitation: "Only three English-language guideline bodies were indexed.",
     relevance: 0,
+    openAccess: "open",
+    venueQuality: "unranked",
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:
@@ -168,6 +176,8 @@ export const PAPER_CATALOG: Paper[] = [
     limitation:
       "Each site used a single reviewer, so inter-rater agreement is unknown.",
     relevance: 0,
+    openAccess: "open",
+    venueQuality: "unranked",
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:
@@ -197,6 +207,8 @@ export const PAPER_CATALOG: Paper[] = [
       "Error-rate gaps between language groups reached six percentage points for the same triage category.",
     limitation: "Several ethnic subgroups had fewer than 30 cases each.",
     relevance: 0,
+    openAccess: "open",
+    venueQuality: "unranked",
     aiRecommendation: "maybe",
     aiClassification: null,
     aiRationale:
@@ -227,6 +239,8 @@ export const PAPER_CATALOG: Paper[] = [
     limitation:
       "The survey is a non-peer-reviewed preprint without clinical outcome data.",
     relevance: 0,
+    openAccess: "open",
+    venueQuality: "unranked",
     aiRecommendation: "maybe",
     aiClassification: null,
     aiRationale:
@@ -262,6 +276,8 @@ export const PAPER_CATALOG: Paper[] = [
     limitation:
       "Only training privacy was evaluated, not decision-support outputs.",
     relevance: 0,
+    openAccess: "open",
+    venueQuality: "unranked",
     aiRecommendation: "exclude",
     aiClassification: null,
     aiRationale:
@@ -297,6 +313,8 @@ export const PAPER_CATALOG: Paper[] = [
     limitation:
       "Reports came from one academic center and a single imaging protocol.",
     relevance: 0,
+    openAccess: "open",
+    venueQuality: "unranked",
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:
@@ -332,6 +350,8 @@ export const PAPER_CATALOG: Paper[] = [
     limitation:
       "Administrative coding accuracy does not measure clinical decision quality.",
     relevance: 0,
+    openAccess: "open",
+    venueQuality: "unranked",
     aiRecommendation: "exclude",
     aiClassification: null,
     aiRationale:
@@ -365,6 +385,8 @@ export const PAPER_CATALOG: Paper[] = [
       "Clinicians trusted short, evidence-linked explanations more than confidence scores alone.",
     limitation: "The qualitative sample came from two urban hospitals only.",
     relevance: 0,
+    openAccess: "open",
+    venueQuality: "unranked",
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:
@@ -399,6 +421,8 @@ export const PAPER_CATALOG: Paper[] = [
     limitation:
       "This is a policy analysis without empirical evaluation of deployed tools.",
     relevance: 0,
+    openAccess: "open",
+    venueQuality: "unranked",
     aiRecommendation: "maybe",
     aiClassification: null,
     aiRationale:
@@ -433,6 +457,8 @@ export const PAPER_CATALOG: Paper[] = [
     limitation:
       "Evaluation used de-identified extracts from a single EHR vendor.",
     relevance: 0,
+    openAccess: "open",
+    venueQuality: "unranked",
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:

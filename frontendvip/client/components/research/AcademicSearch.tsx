@@ -62,6 +62,43 @@ function countActiveFilters(form: SearchForm) {
   ].filter(Boolean).length;
 }
 
+/** Badge Open/Closed access + hạng venue (A-star/A/Q1/Q2) — chỉ hiện khi có dữ liệu thật.
+ *  'unknown'/'unranked' không hiện gì: không suy diễn hạng (invariant không bịa). */
+export function VenueQualityBadges({ paper }: { paper: Paper }) {
+  if (paper.openAccess === "unknown" && paper.venueQuality === "unknown") return null;
+  const rank = paper.venueQuality;
+  const isTop = rank === "A*" || rank === "A" || rank === "Q1";
+  const isMid = rank === "B" || rank === "C" || rank === "Q2" || rank === "Q3";
+  return (
+    <span className="flex items-center gap-1.5">
+      {paper.openAccess !== "unknown" && (
+        <Badge
+          variant="outline"
+          className={
+            paper.openAccess === "open"
+              ? "border-success/30 bg-success-soft text-success-soft-foreground"
+              : "border-border bg-muted text-muted-foreground"
+          }
+        >
+          {paper.openAccess === "open" ? "Open access" : "Close access"}
+        </Badge>
+      )}
+      {(isTop || isMid || rank === "unranked") && rank !== "unranked" && (
+        <Badge
+          variant="outline"
+          className={
+            isTop
+              ? "border-primary/40 bg-primary/10 font-bold text-primary"
+              : "border-border bg-muted text-foreground"
+          }
+        >
+          {rank}
+        </Badge>
+      )}
+    </span>
+  );
+}
+
 function ResultCard({
   paper,
   inSession,
@@ -86,6 +123,7 @@ function ResultCard({
         <span>
           {paper.venue} · {paper.year}
         </span>
+        <VenueQualityBadges paper={paper} />
         <span className="ml-auto tabular-nums">
           {t("search.citationsUnit", { count: paper.citations })}
         </span>

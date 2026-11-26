@@ -65,7 +65,30 @@ async def fake_generate(state, partial: bool = False) -> FinalAnswer:
 
 @pytest_asyncio.fixture
 async def client():
-    """Async HTTP client for testing API endpoints."""
+    """Async HTTP client for testing API endpoints.
+
+    Ownership (hướng B): tự đăng ký+đăng nhập 1 user test và gắn Bearer token
+    vào mọi request — các API test chạy đúng flow FE (luôn có user). Fixture
+    `anon_client` bên dưới cho case không token (401/404 checks).
+    """
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        # 1 user riêng cho từng test — session isolation giữa test cũng theo user
+        import uuid
+
+        email = f"t-{uuid.uuid4().hex[:8]}@test.dev"
+        reg = await ac.post(
+            "/api/v1/auth/register",
+            json={"email": email, "display_name": "Test User", "password": "password123"},
+        )
+        token = reg.json()["token"]
+        ac.headers["Authorization"] = f"Bearer {token}"
+        yield ac
+
+
+@pytest_asyncio.fixture
+async def anon_client():
+    """Client KHÔNG token — test 401/ownership paths."""
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
         yield ac

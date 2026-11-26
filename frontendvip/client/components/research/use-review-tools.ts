@@ -21,7 +21,6 @@ import {
   type SummaryInfo,
 } from "@/lib/api";
 import type { Paper } from "@/lib/research-papers";
-import { ResearchServiceError } from "@/lib/research-service";
 
 import {
   FIELD_LABEL_KEYS,
@@ -383,9 +382,7 @@ export function useReviewTools(
             status: "error",
             question: text,
             message:
-              error instanceof ResearchServiceError
-                ? error.message
-                : RAG_ERROR_MESSAGE,
+              error instanceof Error ? error.message : RAG_ERROR_MESSAGE,
           });
         });
     },
