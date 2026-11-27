@@ -43,6 +43,11 @@ class Settings(BaseSettings):
     llm_max_tokens: int = Field(default=4096, ge=64, le=32768)  # legacy alias
     llm_max_tokens_classify: int = Field(default=3000, ge=256, le=32768)
     llm_max_tokens_generate: int = Field(default=12000, ge=1024, le=32768)
+    # Giới hạn mỗi request LLM theo PRD 13.1: SDK mặc định chờ read tới 600s.
+    # Hai lớp retry (SDK 2 lần + service tối đa 1 lần) vẫn có số request hữu hạn.
+    llm_request_timeout_seconds: float = Field(default=60.0, ge=1.0, le=120.0)
+    llm_max_retries: int = Field(default=2, ge=0, le=2)
+    screening_retry_backoff_seconds: float = Field(default=2.0, ge=0.0, le=20.0)
     # OpenRouter fallback chain — model dự phòng khi model chính bị upstream
     # rate-limit. JSON list trong .env: LLM_FALLBACK_MODELS='["a:free","b:free"]'
     llm_fallback_models: list[str] = Field(

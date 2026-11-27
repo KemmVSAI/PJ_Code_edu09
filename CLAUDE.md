@@ -10,11 +10,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   trích dẫn trong code comment là ràng buộc nghiệp vụ, không bỏ tùy tiện.
 - **Backend**: FastAPI + LangGraph 1.x + LangChain 1.x + Pydantic v2, SQLite (CI chạy
   Python 3.11, venv local 3.13).
-- **Frontend**: `frontendvip/` — React 18 + Vite + TypeScript + TailwindCSS, pnpm
-  (thư mục `frontend/` Next.js đã bị xóa — đừng tạo lại).
+- **Frontend**: `frontendvip/` — React 18 + Vite + TypeScript + TailwindCSS 4, pnpm
+  (thư mục `frontend/` Next.js đã bị xóa — đừng tạo lại). `frontendvip/AGENTS.md`
+  còn mô tả template cũ (Tailwind 3); package.json/code hiện tại là source of truth.
 - **Env**: copy `.env.example` → `.env`. Key LLM (OpenAI/OpenRouter) cần cho
   screening/summary/RAG/generate; OpenAlex free không cần key (`OPENALEX_MOCK=true`
   để test UI không cần network); `make eval` chạy offline stub không cần key.
+  Với dev local đặt `DATABASE_URL=sqlite:///./data/app.db`: mẫu PostgreSQL trong
+  `.env.example` không được dùng — store hiện tại luôn fallback về SQLite file này.
   `AI_LOG_API_KEY` (riêng từng thành viên, từ dashboard Phoenix) — pre-push hook
   đẩy log `.ai-log/` lên server chấm điểm.
 
@@ -25,9 +28,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 make run            # uvicorn src.main:app --reload → http://localhost:8000/docs
 make test           # pytest tests/ -v
 pytest tests/test_reliability.py -v               # một file
-pytest tests/test_reliability.py::test_xxx -v     # một test
+pytest tests/test_reliability.py::TestSessionIsolation::test_papers_isolated_between_sessions -v  # một test
 make lint           # ruff check src/ tests/  (line-length 120, target py311)
 make format         # ruff format src/ tests/
+make typecheck      # mypy src/
 make eval           # eval/run_eval.py — offline stub, không cần API key
 make eval-strict    # eval với --strict (fail khi dưới threshold)
 
@@ -36,6 +40,7 @@ pnpm install && pnpm dev    # dev server → http://localhost:8080
 pnpm test                   # vitest --run
 pnpm typecheck              # tsc
 pnpm build                  # build client + server (vite.config.server.ts → Express)
+pnpm start                  # serve production build, PORT (mặc định 3000)
 
 # Eval / E2E — cần backend đang chạy trên :8000
 python scripts/run_e2e_scenarios.py    # 8 kịch bản PRD 15.3, có nhánh tiêu cực
@@ -70,16 +75,26 @@ bịa nhãn), không "fix" bằng cách fallback im lặng.
    gọi `get_llm()` trực tiếp, KHÔNG đi qua graph — `openalex` → `ranking_service` (0–100,
    không LLM) → `screening` → `summary_service` → `rag_service` / `generator_service` →
    `docx_service`.
-   Persistence tập trung tại `src/services/session_store.py` (SQLite WAL) — điểm DUY
-   NHẤT chạm DB, mọi query theo `(session_id, paper_id)` (session isolation), dedupe
-   theo OpenAlex ID / DOI chuẩn hóa. Backend mount router tại prefix `/api/v1`
-   (`src/main.py`); `/health` ở root (ngoài prefix) và trả `openalex_mode`.
+   Research persistence tập trung tại `src/services/session_store.py` (SQLite WAL):
+   mọi query paper theo `(session_id, paper_id)` (session isolation), dedupe theo
+   OpenAlex ID / DOI chuẩn hóa. Auth dùng connection SQLite riêng trên cùng file DB
+   tại `src/services/auth_service.py` — giữ bảng user/token ở đây, entity research
+   ở session_store, không tạo thêm lớp DB rải rác. RAG hiện chia abstract theo câu
+   và keyword retrieval deterministic; KHÔNG dùng Chroma/vector DB (config Chroma
+   chỉ là placeholder). Backend mount router tại prefix `/api/v1` (`src/main.py`);
+   `/health` ở root (ngoài prefix) và trả `openalex_mode`.
 
 Data flow: Session (research_question) → Working Set → Screening AI + user
 Accept/Reject/Override → **Confirmed Corpus** (input duy nhất của Summary/RAG/Generator)
 → Draft → Approval Snapshot (bất biến) → DOCX Export. `corpus_version` tăng khi
 membership corpus đổi → snapshot stale bị invalidate, export chặn nếu hash hay
 corpus_version không khớp.
+
+Auth/session boundary: tạo session bắt buộc Bearer token (401 nếu thiếu); user chỉ
+list/get được session mình và session legacy `user_id=''`, truy cập session user khác
+trả 404. Không token chỉ list được session legacy; nhiều endpoint research vẫn cho
+no-token để script eval/legacy tương thích — đọc `_session_or_404` trong routes.py,
+đừng giả định mọi route đã bắt buộc auth hay xóa nhánh legacy tùy tiện.
 
 ## Frontend (`frontendvip/`)
 
@@ -88,10 +103,14 @@ corpus_version không khớp.
   `client/App.tsx`, layout trong `components/layout/` (AppLayout / AuthLayout).
 - Route ↔ API: `/` (Dashboard, Index.tsx) · `/research-chat` (ResearchChat.tsx —
   Search → Ranking → Screening → Summary → RAG) · `/draft-editor` (LitReviewDraft.tsx)
-  · `/review-export` (ReviewExport.tsx — Approve + Export DOCX). Login/Register là
-  trang placeholder, không có auth backend.
+  · `/review-export` (ReviewExport.tsx — Approve + Export DOCX).
+- Auth thật: `/login`, `/register`, bearer token qua `client/lib/auth.tsx` +
+  `src/services/auth_service.py`; các trang app nằm sau `RequireAuth`. Token opaque
+  hết hạn sau 30 ngày, DB chỉ lưu SHA-256; `/forgot-password` vẫn là placeholder.
 - State data qua TanStack Query; `client/lib/use-api.ts` là hook gọi API,
-  `paper-adapter.ts` chuẩn hóa shape paper BE → FE.
+  `paper-adapter.ts` chuẩn hóa shape paper BE → FE. Express ở `frontendvip/server/`
+  chỉ chứa route demo/ping và phục vụ SPA production — research API là FastAPI,
+  không thêm business logic vào Express.
 
 ## Invariants (để không drift)
 
@@ -129,7 +148,9 @@ corpus_version không khớp.
 
 ## Quy ước
 
-- Commit message và comment code bằng tiếng Việt (giữ phong cách hiện tại).
+- Commit message và comment code bằng tiếng Việt (giữ phong cách hiện tại), theo
+  Conventional Commits (`feat:`, `fix:`, `docs:`…). Thay đổi `docs/guide/**` cần
+  review của book-maintainers theo `.github/CODEOWNERS`.
 - Guardrail defence-in-depth: chặn ở cả prompt (`prompts/safeguards.md`) LẪN code
   (`guardrails.check_input` cho graph, `DANGER_KEYWORDS` trong `nodes/safety_node.py`
   cho pattern pipeline); danh mục chặn theo domain app, cập nhật khi đổi domain.

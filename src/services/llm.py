@@ -81,6 +81,9 @@ def get_llm(task_type: TaskType = "generate") -> ChatOpenAI:
         base_url=base_url,
         temperature=temperature,
         max_tokens=task_max_tokens,
+        # PRD 13.1: SDK mặc định read timeout 600s; giới hạn rõ ràng từng request.
+        request_timeout=settings.llm_request_timeout_seconds,
+        max_retries=settings.llm_max_retries,
         # OpenRouter fallback chain: khi model chính bị upstream rate-limit
         # ("temporarily rate-limited upstream"), OpenRouter tự thử model kế
         # tiếp trong danh sách — hết cảnh 429 dăm ba paper trong batch eval.

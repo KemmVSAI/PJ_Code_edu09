@@ -242,9 +242,10 @@ def create_session(research_question: str, session_id: str, user_id: str = "") -
 def get_session(session_id: str, user_id: str | None = None) -> dict | None:
     """Session dict, hoặc None nếu không tồn tại.
 
-    user_id khác None → ownership check: session của user khác trả None
+    user_id = "__legacy_only__" → chỉ session legacy user_id='' (eval/script).
+    User ID khác None → ownership check: session của user khác trả None
     (route chuyển 404 — không tiết lộ sự tồn tại của session người khác).
-    Session legacy (user_id='') đọc được bởi mọi user (dữ liệu trước B).
+    Session legacy (user_id='') đọc được bởi mọi user đã xác thực.
     """
     row = (
         _conn()
@@ -255,6 +256,8 @@ def get_session(session_id: str, user_id: str | None = None) -> dict | None:
         .fetchone()
     )
     if row is None:
+        return None
+    if user_id == "__legacy_only__" and row["user_id"] != "":
         return None
     if user_id is not None and row["user_id"] not in ("", user_id):
         return None
