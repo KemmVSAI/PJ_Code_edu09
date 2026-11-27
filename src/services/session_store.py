@@ -195,8 +195,8 @@ def _migrate_paper_columns(conn: sqlite3.Connection) -> None:
             "ALTER TABLE paper ADD COLUMN venue_quality TEXT NOT NULL DEFAULT 'unknown' "
             "CHECK (venue_quality IN ('A*', 'A', 'B', 'C', 'Q1', 'Q2', 'Q3', 'unranked', 'unknown'))"
         )
-    # Ownership (hướng B — user scoping): session cũ (user_id='') là dữ liệu
-    # legacy — vẫn đọc được qua get/list (không lọc user khi user_id rỗng).
+    # Session legacy không tự động được gán cho user đăng nhập; quyền truy cập
+    # được kiểm soát tại route/store bằng user_id hoặc sentinel tường minh.
     rs_existing = {r["name"] for r in conn.execute("PRAGMA table_info(research_session)").fetchall()}
     if "user_id" not in rs_existing:
         conn.execute("ALTER TABLE research_session ADD COLUMN user_id TEXT NOT NULL DEFAULT ''")
@@ -243,9 +243,9 @@ def get_session(session_id: str, user_id: str | None = None) -> dict | None:
     """Session dict, hoặc None nếu không tồn tại.
 
     user_id = "__legacy_only__" → chỉ session legacy user_id='' (eval/script).
-    User ID khác None → ownership check: session của user khác trả None
-    (route chuyển 404 — không tiết lộ sự tồn tại của session người khác).
-    Session legacy (user_id='') đọc được bởi mọi user đã xác thực.
+    User ID khác None → ownership check chính xác, kể cả session legacy: session
+    của user khác trả None (route chuyển 404 — không tiết lộ dữ liệu người khác).
+    None chỉ dành cho caller nội bộ cần tra cứu không scope theo user.
     """
     row = (
         _conn()
@@ -259,7 +259,7 @@ def get_session(session_id: str, user_id: str | None = None) -> dict | None:
         return None
     if user_id == "__legacy_only__" and row["user_id"] != "":
         return None
-    if user_id is not None and row["user_id"] not in ("", user_id):
+    if user_id is not None and user_id != "__legacy_only__" and row["user_id"] != user_id:
         return None
     sid = row["session_id"]
     papers = _conn().execute(
@@ -294,7 +294,7 @@ def list_sessions(limit: int = 20, user_id: str | None = None) -> list[dict]:
     - user_id = None → TẤT CẢ (chỉ gọi từ code nội bộ/test trực tiếp store).
     - user_id = "__legacy_only__" (sentinel từ route no-token) → CHỈ session
       legacy user_id='' — không lộ session của user thật (review PR #25).
-    - user_id khác → session của user đó (+ legacy user_id='').
+    - user_id khác → CHỈ session của user đó; legacy không tự động được chia sẻ.
 
     Phoenix-mentor review (PR #7): tránh N+1 query — 3 câu GROUP BY tổng
     hợp thay vì 3×N query con trong vòng lặp (N = số session hiển thị).
@@ -303,7 +303,7 @@ def list_sessions(limit: int = 20, user_id: str | None = None) -> list[dict]:
         where = "WHERE user_id = ''"
         params: list = []
     elif user_id is not None:
-        where = "WHERE user_id IN (?, '')"
+        where = "WHERE user_id = ?"
         params = [user_id]
     else:
         where = ""

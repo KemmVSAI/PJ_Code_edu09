@@ -215,7 +215,8 @@ async def create_session(request: SessionCreateRequest, http: Request):
 async def list_sessions(limit: int = 20, http: Request = None):
     """Danh sách session của user đã xác thực; thiếu/sai Bearer token → 401."""
     user = _current_user(http, required=True)
-    assert user is not None
+    if user is None:
+        raise HTTPException(status_code=401, detail="Thiếu Bearer token")
     return [SessionOut(**s) for s in session_store.list_sessions(limit, user_id=user["user_id"])]
 
 

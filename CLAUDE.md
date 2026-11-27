@@ -90,11 +90,12 @@ Accept/Reject/Override → **Confirmed Corpus** (input duy nhất của Summary/
 membership corpus đổi → snapshot stale bị invalidate, export chặn nếu hash hay
 corpus_version không khớp.
 
-Auth/session boundary: tạo session bắt buộc Bearer token (401 nếu thiếu); user chỉ
-list/get được session mình và session legacy `user_id=''`, truy cập session user khác
-trả 404. Không token chỉ list được session legacy; nhiều endpoint research vẫn cho
-no-token để script eval/legacy tương thích — đọc `_session_or_404` trong routes.py,
-đừng giả định mọi route đã bắt buộc auth hay xóa nhánh legacy tùy tiện.
+Auth/session boundary: tạo và list session bắt buộc Bearer token (401 nếu thiếu);
+user chỉ list/get được session có đúng `user_id` của mình, truy cập session user khác
+trả 404. Session legacy `user_id=''` không được chia sẻ với user đã đăng nhập; các
+endpoint research còn giữ no-token legacy để script eval tương thích — đọc
+`_session_or_404` trong routes.py, đừng giả định mọi route đã bắt buộc auth hay xóa
+nhánh legacy tùy tiện.
 
 ## Frontend (`frontendvip/`)
 
