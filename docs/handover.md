@@ -1,0 +1,101 @@
+# Handover Guide — Nhận bàn giao LitReview Agent và làm tiếp
+
+> Phục vụ checklist B4 (mục #79 "người ngoài nhận bàn giao làm tiếp được ngay").
+> Đọc docs này + CLAUDE.md (invariants kỹ thuật) là đủ bắt đầu. Mọi link truy
+> được trên repo.
+
+## 1. Bản đồ code — ai giữ gì, ở đâu
+
+```
+src/
+  main.py                  App entry, mount /api/v1, /health (openalex_mode)
+  config.py                Pydantic Settings — mọi env var, giá trị mặc định
+  api/routes.py            32 endpoint: auth(4) + session/ownership + W1–W5 + chat
+  models/schemas.py        Pydantic contracts: PaperOut, SessionOut, Rank*, Draft*, Auth*
+  services/
+    session_store.py       NƠI DUY NHẤT chạm SQLite (41 hàm; WAL, per-thread conn)
+    openalex.py            Connector search/get_by_id; normalize work JSON
+    venue_quality.py       Bảng tra hạng venue (CORE A*/A/B/C + SJR Q1/Q2), lru_cache
+    ranking_service.py     Ranking 4 tiêu chí — DETERMINISTIC, 0 LLM
+    screening.py           LLM 4 nhãn + evidence; retry; fail → không gán nhãn giả
+    summary_service.py     Tóm tắt 5 trường; "Not mentioned" khi thiếu
+    rag_service.py         RAG trên Confirmed Corpus; abstain khi thiếu evidence
+    generator_service.py   Matrix (không LLM) + Draft + claim resolve/verify
+    auth_service.py        scrypt + token hash-at-rest + ownership
+    llm.py                 get_llm(task) — cascade classify/generate/judge + fallback
+  agents/
+    graph.py               LangGraph ReAct: entry→guardrail→reason→act→(HITL)→finalize
+    state.py               AgentState — THÊM NODE PHẢI SỬA STATE (CLAUDE.md)
+    nodes/                 reason/act/assess/finalize (HITL human_review_node)
+    tools/                 TOOL_REGISTRY: search_knowledge (corpus thật), calculate,
+                           mcp_knowledge_lookup (ủy quyền corpus), send_email (demo HITL)
+frontendvip/client/
+  lib/api.ts               ĐIỂM DUY NHẤT gọi backend — mọi fetch qua đây
+  lib/paper-adapter.ts     Map Paper BE → UI shape
+  lib/use-api.ts           React hooks gọi api.ts
+  pages/                   Index (dashboard) / ResearchChat / LitReviewDraft / ReviewExport
+  components/research/     Tab Search/Screening/Summary/RAG/Matrix + workspace hooks
+  i18n/                    VI/EN — thêm key cả 2 locale
+```
+
+## 2. Invariants — 7 quy tắc không được phá (đọc CLAUDE.md đầy đủ)
+
+1. **CODE WINS** — code là source of truth, .md chỉ tóm tắt.
+2. **Fail loudly** — except → log FAILED + raise; CẤM silent fallback.
+3. **Ranking ≠ Screening** — ranking sắp xếp (deterministic); screening phân loại
+   (LLM); quyết định cuối thuộc người. Không hiển thị điểm ranking như độ tin cậy.
+4. **Lỗi kỹ thuật ≠ nhãn nghiệp vụ** — lỗi → `failed/timeout`, không gán nhãn giả.
+5. **Judge ≠ generate** — `get_llm("judge")` raise nếu trùng model.
+6. **Không suy diễn** — thiếu → "Not available"/abstain; evidence nguyên văn;
+   claim unsupported chặn approve (FR-APR-09).
+7. **API contract FE↔BE** — đổi route BE → chạy `python scripts/check_api_match.py`
+   và sửa `api.ts` cùng PR.
+
+## 3. Task hằng ngày — lệnh bắt buộc trước khi push
+
+```powershell
+ruff check src/ tests/        # CI dùng ruff MỚI HƠN local — nếu local pass mà
+                              # CI fail I001: chạy `ruff --fix` rồi xem lại
+pytest tests/ -q              # 160 test, không cần API key
+cd frontendvip; npx tsc --noEmit; npx vitest --run   # FE
+```
+
+Commit message: **Conventional Commits** (`feat:`, `fix:`, `docs:`…) + tiếng
+Việt — đã có lần CI fail vì import sort (ruff version chênh), đừng lặp lại.
+
+## 4. Việc tiếp theo đã biết — nhận bàn giao là làm ngay
+
+| Việc | Ở đâu đã ghi | Ưu tiên |
+|---|---|---|
+| Deploy production (Render + Netlify) | test_report.md mục 4 rủi ro #1 | Cao nhất |
+| Pilot ≥5 user (kịch bản + phiếu đo sẵn) | value_quantification.md mục 6.1 | Cao |
+| Dashboard vận hành (query DB → 1 trang admin) | tradeoffs_and_operations.md mục 3 (metric + ngưỡng định nghĩa xong) | Sau deploy |
+| Human annotation F1 (2 annotator, PRD 15.2) | metrics_summary.json next_steps | Trung |
+| Full-text PDF + đa nguồn (US-08) | PRD P2; điểm mở: source_type/chroma config | Dài hạn |
+| Role-based quyền Reviewer | PRD mục roles; ownership đã ở tầng route | Dài hạn |
+| Dọn dead code FE (research-papers/service/data mock fixtures ~768 dòng) | ui_ux_report.md mục 4 | Nhẹ — không gấp |
+
+## 5. Debug nhanh — lỗi hay gặp
+
+| Triệu chứng | Nguyên nhân | Xử lý |
+|---|---|---|
+| `429` / `failed` screening | Hết quota OpenRouter 50 req/ngày | Chờ reset 00:00 UTC; KHÔNG "fix" bằng silent fallback |
+| `400 Request path cannot be relayed` | Sự cố OpenRouter platform | Test curl trực tiếp; chờ |
+| `/rank` 404 "Paper không trong Working Set" | Paper chưa add vào session | POST /sessions/papers trước |
+| FE trắng trang khi thêm paper | (đã fix BUG-B) paper thiếu trường | Đảm bảo mapApiPaper nhận đủ trường |
+| CI fail I001 import sort | ruff version chênh local vs runner | `ruff --fix` + commit |
+| SQLite `database is locked` | (đã fix) WAL + busy_timeout 30s | Không mở nhiều process ghi cùng lúc |
+
+## 6. Tài liệu liên quan (đọc theo nhu cầu)
+
+| Cần hiểu | Đọc |
+|---|---|
+| Kiến trúc 2 đường xử lý | docs/architecture_diagram.md |
+| Guardrails 4 tầng | docs/guardrails.md |
+| PRD + user story + AC | docs/prd.md |
+| Eval metrics + cách chấm | eval/results/ + docs/eval-dataset.md |
+| Số liệu giá trị + ROI | docs/value_quantification.md |
+| Tradeoff kỹ thuật + vận hành | docs/tradeoffs_and_operations.md |
+| Pitch + Q&A phản biện | docs/pitch_and_qa.md |
+| Test + hướng dẫn giám khảo | docs/test_report.md |
+| Phản hồi → thay đổi (liệu sản phẩm có "nghe" không) | docs/feedback_to_changes.md |
