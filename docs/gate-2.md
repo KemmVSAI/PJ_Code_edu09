@@ -5,6 +5,9 @@
 **Sản phẩm:** LitReview Agent
 **Trạng thái:** Deliverables hoàn thiện — MVP chạy end-to-end với LLM thật
 
+> Giai đoạn tiếp theo: [Gate 3 — Production Ready](gate-3.md) (Evaluation
+> Metrics / Guardrails / Reliability / Cost & Performance + pilot kit).
+
 ## Tiêu chí G2MVP
 
 Hệ thống nhận input thật từ user (Research Question gõ tay, search query thật),
