@@ -379,12 +379,7 @@ async def test_api_export_blocked_after_corpus_changed(client):
 
 
 async def test_api_approve_export_other_users_session_is_404(client, anon_client):
-    """Session boundary (G1c): user B đã đăng nhập không chạm được draft của user A.
-
-    Lưu ý: request KHÔNG token hiện KHÔNG bị lọc ownership (routes._session_or_404,
-    giữ tương thích script eval legacy) — ghi nhận là khoảng trống trong
-    docs/guardrails-safety-report.md, không test ở đây.
-    """
+    """Session boundary (G1c): user B đã đăng nhập không chạm được draft của user A."""
     sid, draft_id = await _approved_session(client)
     import uuid
 
@@ -396,3 +391,14 @@ async def test_api_approve_export_other_users_session_is_404(client, anon_client
     for path in ("/api/v1/draft/approve", "/api/v1/export"):
         resp = await anon_client.post(path, json={"session_id": sid, "draft_id": draft_id})
         assert resp.status_code == 404, f"{path} → {resp.status_code}"
+
+
+async def test_api_approve_export_without_token_is_404(client, anon_client):
+    """Regression L1 (docs/guardrails-safety-report.md): request KHÔNG token chỉ đọc
+    được session legacy (user_id=''), không chạm được session của user đã đăng ký."""
+    sid, draft_id = await _approved_session(client)
+    for path in ("/api/v1/draft/approve", "/api/v1/export"):
+        resp = await anon_client.post(path, json={"session_id": sid, "draft_id": draft_id})
+        assert resp.status_code == 404, f"{path} → {resp.status_code}"
+    resp = await anon_client.get(f"/api/v1/sessions/{sid}/draft")
+    assert resp.status_code == 404

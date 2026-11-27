@@ -48,10 +48,11 @@ if [ -z "$PY" ]; then
   [ -n "$PY" ] || exit 0
 fi
 
-# "py -3" là 2 từ, còn đường dẫn .venv có thể chứa dấu cách (vd "Build Phase
-# AI20K") — phải quote "$PY", tách riêng nhánh "py -3" (word-splitting làm
-# hook chết với "No such file or directory" và log không được gửi).
+# Quote the interpreter path: the repository may live in a Windows path
+# containing spaces (for example, "Build Phase").  The `py -3` fallback is
+# the only supported multi-word command and must remain expanded.
 if [ "$PY" = "py -3" ]; then
   exec py -3 "$@"
+else
+  exec "$PY" "$@"
 fi
-exec "$PY" "$@"

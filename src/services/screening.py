@@ -19,6 +19,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, ValidationError
 
+from src.config import get_settings
 from src.services.llm import get_llm
 from src.services.session_store import PaperOut
 
@@ -110,9 +111,9 @@ async def classify_paper(paper: PaperOut, research_question: str) -> dict:
     last_error = ""
     for attempt in range(2):  # FR-SCRN-09: retry tối đa 1 lần
         if attempt > 0:
-            # Backoff trước retry — model free trả 429 theo phút; retry ngay lập
-            # tức hầu như chắc chắn 429 lần nữa.
-            await asyncio.sleep(20)
+            # Backoff ngắn trước lần retry duy nhất: 429 quota ngày không được
+            # giữ request chờ lâu; fallback OpenRouter đã ở tầng client LLM.
+            await asyncio.sleep(get_settings().screening_retry_backoff_seconds)
         try:
             resp = await llm.ainvoke(prompt)
             content = resp.content if hasattr(resp, "content") else str(resp)
