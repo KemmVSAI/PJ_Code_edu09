@@ -1,54 +1,87 @@
-# Weekly Journal — Team [Tên Team]
+# Weekly Journal — Team P-107 (LitReview Agent, EDU-09)
 
 > Ghi lại mỗi tuần: học được gì, khó khăn gì, quyết định gì, kế hoạch tiếp.
+> Cập nhật 2026-11-27 — tóm tắt theo tuần làm việc thật (chi tiết commit truy
+> được trên GitHub: github.com/AI20K-Build-Phase-Cohort-5/P-107).
 
 ---
 
-## Week 1: [Ngày bắt đầu] - [Ngày kết thúc]
+## Week 1: 2026-11-17 → 2026-11-23 — Từ template đến MVP chạy thật
 
 ### Mục tiêu tuần này
-- [ ] [Mục tiêu 1]
-- [ ] [Mục tiêu 2]
-- [ ] [Mục tiêu 3]
+- [x] Khởi tạo repo từ template, hiểu cấu trúc LangGraph + FastAPI
+- [x] Dựng pipeline nghiên cứu W1–W5 (search → screen → summary → RAG → draft/export)
+- [x] Frontend React 18 + Vite nối backend thật (thay mock catalog)
+- [x] Gate 1 nộp đúng hạn
 
 ### Đã hoàn thành
-- [thành quả 1]
-- [thành quả 2]
+- Search OpenAlex thật + Working Set + dedupe ID/DOI (FR-SRCH-04)
+- AI Screening 4 nhãn + reason + evidence nguyên văn (LLM thật qua OpenRouter)
+- Summary 5 trường + "Not mentioned" không suy diễn; RAG abstain khi thiếu evidence
+- Draft + claim resolve + Approval gate chặn unsupported (FR-APR-09) + Export DOCX
+- 17+ PR merged qua develop, CI ruff + pytest
 
 ### Khó khăn & Giải pháp
 | Khó khăn | Giải pháp | Kết quả |
 |----------|-----------|---------|
-| [mô tả] | [cách xử lý] | [output] |
+| Model free OpenRouter trả `arguments=null` → /chat 500 | Fallback JSON thuần trong finalize_node (BUG-01) | MT-02/MT-04 PASS sau fix |
+| RAG in-scope 12.4s sát ngưỡng 15s | Đổi model tier classify (BUG-02) | 7.6s (−39%) |
+| OpenAlex dead thật sự một buổi | Fault injection env + error + Retry UI (MT-05) | Fail-loudly đúng thiết kế |
+| 429 quota 50 req/ngày account-level | max_tokens theo task + fallback chain 3 model | Ổn định cho demo |
 
 ### Bài học
-- [bài học 1]
-- [bài học 2]
+- Fail-loudly > silent fallback: khi provider chết, hệ thống trả lỗi rõ thay vì
+  trả dữ liệu dở — chính thiết kế này cứu demo (chỉ cần giải thích, không phải
+  sửa gấp).
+- Test phải mock LLM ở seam (injectable fn), không mock graph — còn chạy được
+  khi key hết.
 
 ### Kế hoạch tuần sau
-- [ ] [task 1]
-- [ ] [task 2]
+- Hoàn thiện Gate 2: video, screenshot manual test, eval evidence.
 
 ---
 
-## Week 2: [Ngày bắt đầu] - [Ngày kết thúc]
+## Week 2: 2026-11-24 → 2026-11-30 — Gate 2 + Gate 3 + tối ưu checklist
 
 ### Mục tiêu tuần này
-- [ ] [Mục tiêu 1]
+- [x] Nộp Gate 2 (G2MVP) đầy đủ deliverables
+- [x] Bắt đầu Gate 3 (Production ready): venue quality, ownership, pilot kit
+- [x] Tối ưu checklist đánh giá theo từng mục
 
 ### Đã hoàn thành
--
+- Gate 2 nộp: video 3 phút, 5 manual TC + 15 screenshot, eval evidence (F1
+  0.746, Faithfulness 1.0, Traceability 1.0, E2E 14/14)
+- CI chuyển self-hosted runner theo hướng dẫn BTC (fix billing limit)
+- Venue quality: Open/Close access + hạng CORE A*/A/B/C + SJR Q1/Q2 + badge UI
+- Session ownership theo user (22 endpoints, migration) — login thật, mỗi user
+  thấy session của mình
+- 6 docs bàn giao/đánh giá: value_quantification, feedback_to_changes,
+  pitch_and_qa, tradeoffs_and_operations, test_report, ui_ux_report, handover
+- PR #25/#26/#27 review bởi phoenix-mentor — cả 2 focus areas (401 bypass,
+  performance) xử lý trong ngày
 
 ### Khó khăn & Giải pháp
 | Khó khăn | Giải pháp | Kết quả |
 |----------|-----------|---------|
-| | | |
+| CI fail 4s: ruff version trên runner mới hơn local | Chạy ruff --fix + verify pytest trước push | Bài học: verify với đúng version |
+| OpenRouter relay chết 1 buổi (400 mọi model) | Trace + curl trực tiếp xác nhận platform — hệ thống fail đúng thiết kế | Không bịa output |
+| checklist.xlsx khóa ghi khi đang mở Excel | Chờ user đóng rồi ghi lại | (vận hành nhỏ) |
 
 ### Bài học
--
+- Review bot bắt 401-bypass mà team bỏ sót — review ngoài mắt luôn giá trị.
+- "Điền checklist" tốt nhất là làm thật từng mục rồi điền, không điền cho xong.
 
 ### Kế hoạch tuần sau
--
+- Deploy production URL (Render + Netlify) — blocker còn lại của Gate 3
+- Pilot ≥5 user theo kit đã chuẩn bị; human annotation F1
+- Slides Demo Day từ pitch outline 10 slide
 
 ---
 
-<!-- Tiếp tục copy block trên cho Week 3, 4, 5, 6 -->
+## Week 3: 2026-12-01 → — Demo Day (kế hoạch)
+
+### Mục tiêu tuần này
+- [ ] Deploy URL + kiểm tra pre-Demo Day (test_report.md mục 4)
+- [ ] Pilot 5 user + bảng phản hồi → thay đổi
+- [ ] Slides + diễn tập Q&A luân phiên (6 câu ★)
+- [ ] Chốt số thật thay ước lượng trong value_quantification

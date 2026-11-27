@@ -1,29 +1,60 @@
-# Worklog — Team [Tên Team]
+# Worklog — Team P-107 (LitReview Agent)
 
-> Ghi lại tất cả công việc đã làm theo ngày. Ai làm gì, kết quả gì.
+> Ghi lại công việc theo ngày. Chi tiết commit truy được trên GitHub
+> (github.com/AI20K-Build-Phase-Cohort-5/P-107) — bảng dưới tóm tắt theo
+> mốc làm việc, tên thành viên theo bảng phân công trong README.
 
----
+## 2026-11-17 → 2026-11-23 (Sprint 1 — MVP + Gate 1)
 
-## [YYYY-MM-DD]
+| Member | Task | Output |
+|--------|------|--------|
+| Việt (KemmVSAI) | Dựng pipeline W1–W5 backend: search/rank/screen/summary/RAG/generate/export; cascade LLM router; fail-loudly | Backend chạy end-to-end, 17+ PR |
+| Long Nhật (LongNhat2kruoi) | Frontend React nối backend thật; multi-turn agent; i18n VI/EN; dark mode | UI hoàn chỉnh 4 trang + banner mock |
+| Cường (Ptuancuong) | Guardrails 2 lớp; eval scripts (F1/summary/citation/RAG/E2E) | docs/guardrails.md + eval pipeline |
+| Dương (leduong04) | Review & Export: Approval Snapshot + hash + DOCX export | Approval + export history |
 
-| Member | Task | Status | Output | Time |
-|--------|------|--------|--------|------|
-| [Tên] | [mô tả task] | ✅ Done | [link/kết quả] | 2h |
-| [Tên] | [mô tả task] | 🔄 WIP | [mô tả tiến độ] | 1.5h |
-| [Tên] | [mô tả task] | ❌ Blocked | [lý do block] | - |
+## 2026-11-21 (Fix round từ real test)
 
-**Tổng kết ngày:** [1-2 câu về tiến độ chung]
+| Member | Task | Output |
+|--------|------|--------|
+| Việt | BUG-01 finalize fallback JSON; BUG-02 RAG classify tier (12.4→7.6s); claim citation fallback | d2e01a8, c4083f1 |
+| Long Nhật | BUG-A/B/F từ UI test: Add-to-session thật, trắng trang, nút AI screening | 7725a4c |
+| Cường | Evidence snippet verification (fuzzy match abstract thật) | 7b003b7 |
 
----
+## 2026-11-22 (Gate 2 evidence)
 
-## [YYYY-MM-DD]
+| Member | Task | Output |
+|--------|------|--------|
+| Cường | 5 manual TC (MT-01…05) + raw logs + eval re-score | eval-evidence-report.md |
+| Long Nhật | 15/15 screenshots + video demo 3 phút | Drive + screenshots/ |
+| Việt | docs/gate-2.md + README real-mode guide + bảng phân công | Gate 2 nộp |
 
-| Member | Task | Status | Output | Time |
-|--------|------|--------|--------|------|
-| | | | | |
+## 2026-11-23 (CI + sổ tay)
 
-**Tổng kết ngày:**
+| Member | Task | Output |
+|--------|------|--------|
+| Việt | CI self-hosted theo BTC (fix billing); PR #20/#21 → main | 66dab11 |
+| Long Nhật | Sync i18n + dark mode + tokens (PR #22) | e1fd848 |
 
----
+## 2026-11-24 (Gate 2 complete)
 
-<!-- Format: copy block trên cho mỗi ngày làm việc -->
+| Member | Task | Output |
+|--------|------|--------|
+| Cường | checklist rà tài liệu .md (PR #23) | 2c83f6f |
+| Long Nhật | Auth thật: register/login/logout/me, scrypt + token hash (PR #24) | e039234 |
+
+## 2026-11-25 → 2026-11-26 (Gate 3 — venue quality + ownership)
+
+| Member | Task | Output |
+|--------|------|--------|
+| Việt (với Claude Code) | venue_quality.py (CORE+SJR, longest-match, lru_cache); badge UI; session ownership 22 endpoints; migration user_id | PR #25/#26: 74c4ad8, 1e8af4a |
+| Việt | Fix review bot: 401-bypass (legacy sentinel), lru_cache venue; ruff I001; badge redundant | 0b06b74, 936446e (PR #27) |
+| — | PR #25/#26/#27 merged; phoenix-mentor review xác nhận no security concern | main = 590f252 |
+
+## 2026-11-27 (Tối ưu checklist + tài liệu)
+
+| Member | Task | Output |
+|--------|------|--------|
+| Việt (với Claude Code) | 6 docs đánh giá: value_quantification, feedback_to_changes, pitch_and_qa (outline 10 slide + 14 Q&A), tradeoffs_and_operations (8 tradeoff + 7 metric), test_report (12 tính năng + negative test), ui_ux_report, handover | docs/*.md |
+| — | Checklist điền 84 mục: Đã có 68 / Đang làm 7 / Chưa 9 | checklist.xlsx |
+| — | JOURNAL.md + WORKLOG.md điền thật (deliverable #8/#9) | file này |
