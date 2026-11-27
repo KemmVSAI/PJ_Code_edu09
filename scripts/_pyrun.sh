@@ -48,5 +48,11 @@ if [ -z "$PY" ]; then
   [ -n "$PY" ] || exit 0
 fi
 
-# shellcheck disable=SC2086
-exec $PY "$@"
+# Quote the interpreter path: the repository may live in a Windows path
+# containing spaces (for example, "Build Phase").  The `py -3` fallback is
+# the only supported multi-word command and must remain expanded.
+if [ "$PY" = "py -3" ]; then
+  exec py -3 "$@"
+else
+  exec "$PY" "$@"
+fi
