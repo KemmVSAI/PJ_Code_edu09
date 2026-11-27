@@ -230,6 +230,16 @@ class TestAuthenticationAndIsolationHTTP:
             response = await client.get(f"/api/v1/sessions/{sid}")
         assert response.status_code == 404
 
+    async def test_authenticated_users_cannot_read_or_list_legacy_sessions(self, isolated_http_db):
+        legacy = session_store.create_session("legacy private RQ", f"legacy-{uuid.uuid4().hex}")
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            token = await _register(client, "authenticated-user")
+            response = await client.get(f"/api/v1/sessions/{legacy['session_id']}", headers=_bearer(token))
+            listing = await client.get("/api/v1/sessions", headers=_bearer(token))
+        assert response.status_code == 404
+        assert listing.status_code == 200
+        assert legacy["session_id"] not in {session["session_id"] for session in listing.json()}
+
     async def test_cross_user_session_access_returns_404(self, isolated_http_db):
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             token_a = await _register(client, "owner-a")

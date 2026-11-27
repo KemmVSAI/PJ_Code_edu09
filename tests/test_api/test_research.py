@@ -28,8 +28,8 @@ async def test_create_session_requires_auth(anon_client):
 async def test_list_sessions_scoped_to_user(client, anon_client):
     """Hướng B: user A tạo session — user B không thấy qua list."""
     created = (await client.post("/api/v1/sessions", json={"message": "session cua A"})).json()
-    # user khác (anon) không thấy session của A trong list… nhưng legacy '' là shared.
-    # list cho anon (no token) trả tất cả — dùng client mới với user khác:
+    # user khác (anon) không thấy session của A trong list.
+    # Dùng client mới với user khác để kiểm tra ownership thực tế:
     import uuid
 
     from httpx import ASGITransport, AsyncClient
