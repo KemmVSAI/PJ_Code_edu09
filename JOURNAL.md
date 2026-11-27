@@ -72,6 +72,7 @@
 - "Điền checklist" tốt nhất là làm thật từng mục rồi điền, không điền cho xong.
 
 ### Kế hoạch tuần sau
+- Tạo docs/gate-3.md (Gate 3 — Production Ready) — ✅ đã làm 27/11
 - Deploy production URL (Render + Netlify) — blocker còn lại của Gate 3
 - Pilot ≥5 user theo kit đã chuẩn bị; human annotation F1
 - Slides Demo Day từ pitch outline 10 slide
@@ -81,7 +82,7 @@
 ## Week 3: 2026-12-01 → — Demo Day (kế hoạch)
 
 ### Mục tiêu tuần này
-- [ ] Deploy URL + kiểm tra pre-Demo Day (test_report.md mục 4)
-- [ ] Pilot 5 user + bảng phản hồi → thay đổi
-- [ ] Slides + diễn tập Q&A luân phiên (6 câu ★)
+- [ ] Deploy URL + điền vào [docs/gate-3.md](docs/gate-3.md) mục 1 + kiểm tra pre-Demo Day (test_report.md mục 4)
+- [ ] Pilot 5 user (kit: value_quantification.md mục 6.1) + điền số thật vào gate-3.md mục 6 + bảng phản hồi → thay đổi
+- [ ] Slides từ pitch outline (pitch_and_qa.md Phần 1) + diễn tập Q&A luân phiên (6 câu ★)
 - [ ] Chốt số thật thay ước lượng trong value_quantification

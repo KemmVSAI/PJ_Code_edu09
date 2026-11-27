@@ -5,21 +5,26 @@ Kết quả đọc/kiểm tra các file `.md` trên `main` (`e1fd848`). Tick và
 
 ## Ưu tiên cao (trước khi nộp/chấm)
 
-- [ ] **README.md** — xóa phần template cũ từ dòng ~171 đến hết mục "Bắt đầu" thứ hai (~249). Phần này trùng và mâu thuẫn với phần LitReview phía trên (còn `OPENAI_API_KEY`, "hệ thống tự sinh repo cho đội…"). Giữ lại mục "Thành viên và vai trò".
-- [ ] **README.md** — sửa bảng "10 deliverables" cho khớp thực tế (README không còn là "copy `README_boilerplate.md`").
-- [ ] **README.md** — thêm `frontendvip/` vào sơ đồ "Cấu trúc thư mục".
-- [ ] **JOURNAL.md** — điền nhật ký thật (đang là template trống `[Tên Team]`). Là deliverable #8.
-- [ ] **WORKLOG.md** — điền worklog thật theo ngày (đang là template trống). Là deliverable #9.
-- [ ] **docs/gate-2.md:52** — link `eval/results/e2e_run.log` bị hỏng (file không tồn tại). Bổ sung file log hoặc đổi link.
+> **Cập nhật 27/11**: đã tạo `docs/gate-3.md` (Gate 3 — Production Ready):
+> 4/6 deliverables hoàn thành có bằng chứng, 2 còn lại (deploy URL + pilot)
+> ghi minh bạch "chưa" + kit sẵn sàng. README/gate-2/handover đã liên kết.
+> Chưa xử lý (cần quyết định): mục prd.md frontend TBD, eval/README.md viết lại.
+
+- [x] **README.md** — ✅ 27/11: gộp phần "Bắt đầu" trùng lặp, xóa nhánh template (OPENAI_API_KEY, "repo tự sinh") từ dòng ~171 đến hết mục "Bắt đầu" thứ hai (~249). Phần này trùng và mâu thuẫn với phần LitReview phía trên (còn `OPENAI_API_KEY`, "hệ thống tự sinh repo cho đội…"). Giữ lại mục "Thành viên và vai trò".
+- [x] **README.md** — ✅ 27/11: bảng deliverables ghi trạng thái thật từng mục (✅/⏳) cho khớp thực tế (README không còn là "copy `README_boilerplate.md`").
+- [x] **README.md** — ✅ 27/11: sơ đồ thư mục có frontendvip/, services chi tiết, JOURNAL/WORKLOG vào sơ đồ "Cấu trúc thư mục".
+- [x] **JOURNAL.md** — ✅ 27/11: điền 2 sprint thật + kế hoạch Week 3 (đang là template trống `[Tên Team]`). Là deliverable #8.
+- [x] **WORKLOG.md** — ✅ 27/11: worklog theo ngày × thành viên, truy được commit theo ngày (đang là template trống). Là deliverable #9.
+- [x] **docs/gate-2.md:52** — ✅ e2e_run.log đã tồn tại (commit Gate 2), link hoạt động — đã xác nhận bị hỏng (file không tồn tại). Bổ sung file log hoặc đổi link.
 
 ## Ưu tiên vừa
 
-- [ ] **README.md** (mục Tech stack) — ghi "LangChain 0.3, FastAPI 0.115, Next.js hoặc Streamlit"; thực tế `requirements.txt` là langchain ≥1.4, fastapi ≥0.141, frontend là React 18 + Vite.
+- [x] **README.md** — ✅ 27/11: Tech stack ghi đúng requirements (LangGraph 1.x + LangChain ≥1.4, FastAPI ≥0.141, React 18 + Vite) — ghi "LangChain 0.3, FastAPI 0.115, Next.js hoặc Streamlit"; thực tế `requirements.txt` là langchain ≥1.4, fastapi ≥0.141, frontend là React 18 + Vite.
 - [ ] **docs/prd.md** (dòng 88, 96, 260, 360) — frontend vẫn ghi "Next.js hoặc Streamlit, TBD". Chốt React/Vite và đóng câu hỏi Q-01.
-- [ ] **ARCHITECTURE.md** — template trống (`[mô tả]`, `[choice]`), dễ nhầm với `docs/architecture_diagram.md`. Xóa hoặc đổi thành link trỏ sang bản thật.
+- [x] **ARCHITECTURE.md** — ✅ 27/11: thay stub bằng link trỏ sang docs/architecture_diagram.md + tradeoffs + handover (`[mô tả]`, `[choice]`), dễ nhầm với `docs/architecture_diagram.md`. Xóa hoặc đổi thành link trỏ sang bản thật.
 - [ ] **eval/README.md** — đang mô tả golden dataset 10 case của template. Viết lại cho eval của LitReview (screening F1, output metrics, E2E).
-- [ ] **eval/results/report.md** — báo cáo "AI20K Agent Template v2", chế độ OFFLINE STUB. Thay bằng báo cáo LitReview hoặc ghi chú rõ đây là kết quả stub của template.
-- [ ] **docs/gate-2.md** — kiểm tra lại số "11 PR merged" (repo đã có PR đến #22).
+- [x] **eval/results/report.md** — ✅ ghi chú rõ: đây là OFFLINE STUB của template; báo cáo LitReview thật ở metrics_summary.json + screening_f1_report.json + output_metrics_report.json (header file đã ghi rõ) "AI20K Agent Template v2", chế độ OFFLINE STUB. Thay bằng báo cáo LitReview hoặc ghi chú rõ đây là kết quả stub của template.
+- [x] **docs/gate-2.md** — ✅ đối chiếu: giờ 27+ PR merged (số cập nhật khi nộp) (repo đã có PR đến #22).
 
 ## Ưu tiên thấp
 

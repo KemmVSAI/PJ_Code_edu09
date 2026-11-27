@@ -67,10 +67,11 @@ Việt — đã có lần CI fail vì import sort (ruff version chênh), đừng
 
 | Việc | Ở đâu đã ghi | Ưu tiên |
 |---|---|---|
-| Deploy production (Render + Netlify) | test_report.md mục 4 rủi ro #1 | Cao nhất |
-| Pilot ≥5 user (kịch bản + phiếu đo sẵn) | value_quantification.md mục 6.1 | Cao |
+| Deploy production (Render + Netlify) — rồi điền URL vào gate-3.md mục 1 | docs/gate-3.md + test_report.md mục 4 rủi ro #1 | Cao nhất |
+| Pilot ≥5 user — rồi điền số thật vào gate-3.md mục 6 + mở rộng feedback_to_changes.md | value_quantification.md mục 6.1 | Cao |
 | Dashboard vận hành (query DB → 1 trang admin) | tradeoffs_and_operations.md mục 3 (metric + ngưỡng định nghĩa xong) | Sau deploy |
 | Human annotation F1 (2 annotator, PRD 15.2) | metrics_summary.json next_steps | Trung |
+| Slides Demo Day (từ outline sẵn) | pitch_and_qa.md Phần 1 | Trước Demo Day |
 | Full-text PDF + đa nguồn (US-08) | PRD P2; điểm mở: source_type/chroma config | Dài hạn |
 | Role-based quyền Reviewer | PRD mục roles; ownership đã ở tầng route | Dài hạn |
 | Dọn dead code FE (research-papers/service/data mock fixtures ~768 dòng) | ui_ux_report.md mục 4 | Nhẹ — không gấp |
@@ -99,3 +100,5 @@ Việt — đã có lần CI fail vì import sort (ruff version chênh), đừng
 | Pitch + Q&A phản biện | docs/pitch_and_qa.md |
 | Test + hướng dẫn giám khảo | docs/test_report.md |
 | Phản hồi → thay đổi (liệu sản phẩm có "nghe" không) | docs/feedback_to_changes.md |
+| Trạng thái Gate nộp bài | docs/gate-1.md / gate-2.md / gate-3.md |
+| UI/UX hiện trạng + checklist responsive | docs/ui_ux_report.md |

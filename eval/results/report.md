@@ -1,5 +1,13 @@
 # Evaluation Report — AI20K Agent Template v2
 
+> ⚠️ **LƯU Ý**: đây là báo cáo OFFLINE STUB của **template gốc** (golden dataset
+> 10 case mẫu, không phải LitReview Agent) — chỉ chứng minh eval pipeline chạy
+> được không cần API key. Kết quả eval THẬT của LitReview Agent xem tại:
+> [metrics_summary.json](metrics_summary.json) ·
+> [screening_f1_report.json](screening_f1_report.json) ·
+> [output_metrics_report.json](output_metrics_report.json) ·
+> [e2e_run.log](e2e_run.log) · tổng hợp tại [docs/gate-3.md](../../docs/gate-3.md).
+
 > Sinh tự động bởi `eval/run_eval.py` lúc 2026-09-18 03:57 UTC. Chạy lại: `make eval`.
 
 ## 1. Benchmark Spec
