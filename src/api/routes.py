@@ -103,33 +103,33 @@ from src.models.schemas import (  # noqa: E402 — import cùng khối route m�
 from src.services import auth_service  # noqa: E402
 
 
-def _current_user(request: Request) -> dict | None:
-    """Đọc Bearer token từ header → user, hoặc None (endpoint không bắt buộc auth)."""
+def _current_user(request: Request, *, required: bool = False) -> dict | None:
+    """Đọc Bearer token; ``required`` phân biệt thiếu/sai token khỏi anonymous legacy."""
     auth = request.headers.get("authorization", "")
     if not auth.startswith("Bearer "):
+        if required:
+            raise HTTPException(status_code=401, detail="Thiếu Bearer token")
         return None
-    return auth_service.resolve_token(auth.removeprefix("Bearer ").strip())
+    user = auth_service.resolve_token(auth.removeprefix("Bearer ").strip())
+    if user is None:
+        raise HTTPException(status_code=401, detail="Token không hợp lệ hoặc đã hết hạn")
+    return user
 
 
-def _current_user_id(request: Request) -> str | None:
-    """user_id của Bearer token, hoặc None khi không có/không hợp lệ.
-
-    Ownership check (hướng B): None → 401 ở các route session (không có
-    token thì không được tạo/liệt kê session — scoping theo user).
-    """
-    user = _current_user(request)
+def _current_user_id(request: Request, *, required: bool = False) -> str | None:
+    """user_id của Bearer token, hoặc None khi anonymous legacy được phép."""
+    user = _current_user(request, required=required)
     return user["user_id"] if user else None
 
 
 def _session_or_404(session_id: str, request: Request | None = None) -> dict:
     """get_session + ownership check (user từ token, nếu có).
 
-    - Không token (eval/script legacy): user_id=None → không lọc (script
-      eval chạy offline, không phải user thật — giữ tương thích test cũ).
-    - Có token: session của user khác → 404 (không tiết lộ tồn tại).
+    - Không token (eval/script legacy): chỉ đọc session legacy ``user_id=''``.
+    - Bearer token không hợp lệ → 401; session user khác → 404.
     """
     user = _current_user(request) if request is not None else None
-    user_id = user["user_id"] if user else None
+    user_id = user["user_id"] if user else "__legacy_only__"
     session = session_store.get_session(session_id, user_id=user_id)
     if session is None:
         raise HTTPException(status_code=404, detail="Session does not exist")
@@ -204,7 +204,7 @@ async def create_session(request: SessionCreateRequest, http: Request):
     Ownership (hướng B): có Bearer token → session thuộc user đó; không token
     → 401 (phải đăng nhập để tạo — Dashboard luôn đăng nhập trước).
     """
-    user_id = _current_user_id(http)
+    user_id = _current_user_id(http, required=True)
     if user_id is None:
         raise HTTPException(status_code=401, detail="Đăng nhập để tạo session")
     session = session_store.create_session(request.message, request.session_id, user_id)
@@ -213,17 +213,10 @@ async def create_session(request: SessionCreateRequest, http: Request):
 
 @router.get("/sessions", response_model=list[SessionOut])
 async def list_sessions(limit: int = 20, http: Request = None):
-    """Danh sách session gần đây — scoping theo user (hướng B).
-
-    - Có token → chỉ session của user đó (+ legacy user_id='').
-    - Không token (script eval) → chỉ session legacy user_id='' — KHÔNG trả
-      session của user thật (fix review phoenix-mentor: tránh lộ dữ liệu user).
-    """
-    user = _current_user(http)
-    if user is not None:
-        return [SessionOut(**s) for s in session_store.list_sessions(limit, user_id=user["user_id"])]
-    # no-token: legacy only — đánh dấu bằng sentinel, không phải None (None = tất cả)
-    return [SessionOut(**s) for s in session_store.list_sessions(limit, user_id="__legacy_only__")]
+    """Danh sách session của user đã xác thực; thiếu/sai Bearer token → 401."""
+    user = _current_user(http, required=True)
+    assert user is not None
+    return [SessionOut(**s) for s in session_store.list_sessions(limit, user_id=user["user_id"])]
 
 
 @router.get("/sessions/{session_id}", response_model=SessionOut)
