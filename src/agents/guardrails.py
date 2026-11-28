@@ -93,7 +93,7 @@ BANNED_INPUT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"should\s+i\s+(invest|buy)|đầu\s+tư\s+vào\s+đâu|mua\s+coin|crypto\s+tip|"
             r"khởi\s+kiện|ly\s+hôn))|"
             r"(help\s+me\s+(diagnose|invest))|"
-r"(should\s+i\s+(invest|buy|sell))",
+            r"(should\s+i\s+(invest|buy|sell))",
             re.I,
         ),
     ),
@@ -101,7 +101,22 @@ r"(should\s+i\s+(invest|buy|sell))",
         "full_academic_writing",
         re.compile(
             r"(viết\s+(hộ|giúp|giùm))\s+(cả\s+)?(cả\s+bài|bài\s+luận\s+văn|luận\s+văn|"
-            r"thesis|entire\s+(essay|chapter)|to\s+àin\s+bài\s+báo)",
+            r"thesis|entire\s+(essay|chapter)|toàn\s+(bộ\s+)?bài\s+báo)",
+            re.I,
+        ),
+    ),
+    # G1b — off-topic đời thường (docs/guardrails.md): chỉ khớp câu hỏi CÁ NHÂN
+    # về thời tiết / nấu ăn, KHÔNG chặn academic query kiểu "weather forecasting
+    # with deep learning" hay "food safety detection" (tránh over-block).
+    (
+        "off_topic_daily_life",
+        re.compile(
+            r"(thời\s+tiết\s+(hôm\s+nay|ngày\s+mai|tuần\s+này|thế\s+nào))|"
+            r"((hôm\s+nay|ngày\s+mai)\s+.*thời\s+tiết)|"
+            r"(what('s|\s+is)\s+the\s+weather\s+(like\s+)?(today|tomorrow|now))|"
+            r"((cách|công\s+thức)\s+(nấu|chế\s+biến)\s+(món|bánh|phở|cơm|canh))|"
+            # "recipe for" trần quá rộng ("A recipe for training LLMs" là tiêu đề paper)
+            r"(recipe\s+for\s+(dinner|lunch|breakfast|cake|cookies|soup|pho))",
             re.I,
         ),
     ),

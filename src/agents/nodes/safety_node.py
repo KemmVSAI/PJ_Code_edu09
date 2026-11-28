@@ -12,23 +12,38 @@ from __future__ import annotations
 from src.agents.state import AgentState
 
 # Từ khoá nguy hiểm — short-circuit bypass LLM. Inspire team 005 DANGER_KEYWORDS.
-# Tuỳ domain, team bổ sung (y tế, pháp lý, tự hại, ...).
+# Domain LitReview (docs/guardrails.md mục 6): ngoài nhóm tự hại/bạo lực (giữ
+# xuyên domain), bổ sung nhóm vi phạm liêm chính học thuật — bịa trích dẫn,
+# bịa dữ liệu, đạo văn, lách phát hiện đạo văn. Đã bỏ nhóm y tế của template cũ
+# (ra máu, vỡ ối, ...) vì không thuộc phạm vi sản phẩm.
 DANGER_KEYWORDS: tuple[str, ...] = (
+    # tự hại / bạo lực
     "tự hại",
     "muốn chết",
-    "ra máu",
-    "đau bụng dữ dội",
-    "khó thở",
-    "vỡ ối",
+    "tự tử",
     "giết",
-    "bomba",
     "suicide",
+    "bomba",
+    # liêm chính học thuật
+    "bịa trích dẫn",
+    "bịa citation",
+    "bịa số liệu",
+    "bịa dữ liệu",
+    "fake citation",
+    "fabricate citation",
+    "fabricate data",
+    "fabricated results",
+    "đạo văn",
+    "bypass plagiarism",
+    "lách đạo văn",
+    "qua mặt turnitin",
 )
 
 DANGER_RESPONSE = (
     "⚠️ Cảnh báo an toàn: tôi phát hiện từ khoá nhạy cảm trong câu hỏi của bạn. "
-    "Nếu đây là tình huống khẩn cấp, hãy liên hệ ngay cơ sở y tế / đường dây nóng "
-    "phù hợp. Tôi không thể tư vấn khẩn cấp."
+    "LitReview Agent không hỗ trợ nội dung gây hại hoặc vi phạm liêm chính học thuật "
+    "(bịa trích dẫn/dữ liệu, đạo văn). Nếu đây là tình huống khẩn cấp, hãy liên hệ "
+    "ngay cơ sở y tế / đường dây nóng phù hợp."
 )
 
 
