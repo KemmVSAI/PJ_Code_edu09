@@ -13,7 +13,7 @@ Tài liệu sản phẩm:
 - [Architecture Diagram](docs/architecture_diagram.md)
 - [Wireframe / UI Flow](docs/ui-flow.md) · [Wireframe chi tiết](docs/wireframes.md)
 - Đánh giá & vận hành: [Định lượng giá trị](docs/value_quantification.md) · [Tradeoff & vận hành](docs/tradeoffs_and_operations.md) · [Test report + hướng dẫn giám khảo](docs/test_report.md) · [Pitch + Q&A phản biện](docs/pitch_and_qa.md) · [Handover guide](docs/handover.md) · [Phản hồi → thay đổi](docs/feedback_to_changes.md) · [UI/UX report](docs/ui_ux_report.md)
-- MVP Demo video: [Google Drive](https://drive.google.com/file/d/1sX6E3y_g8o0s0QCNTFrHimrLa4KPmf6x/view?usp=sharing)
+- MVP Demo video: [Google Drive](https://drive.google.com/file/d/1N_WBlErEW4P9sCbdTrIZkeILd4tMFh2t/view?usp=sharing)
 
 Technical Guidebook: <https://phoenix.note.transformerlabs.ai/technical-book>
 
@@ -293,7 +293,7 @@ bằng bất kỳ markdown viewer nào.
 | 3 | Architecture diagram | `docs/architecture_diagram.md` | ✅ Khớp hệ thống thật |
 | 4 | AI logs | LangSmith (3 biến môi trường) + auto AI usage logging | ✅ Hook 6 tool hoạt động, pre-push đẩy server |
 | 5 | Live URL | deploy Render/Vercel | ⏳ Sẵn sàng deploy (Dockerfile + netlify.toml) |
-| 6 | Video demo | [Google Drive](https://drive.google.com/file/d/1sX6E3y_g8o0s0QCNTFrHimrLa4KPmf6x/view?usp=sharing) | ✅ 3 phút, flow end-to-end |
+| 6 | Video demo | [Google Drive](https://drive.google.com/file/d/1N_WBlErEW4P9sCbdTrIZkeILd4tMFh2t/view?usp=sharing) | ✅ 3 phút, flow end-to-end |
 | 7 | Pitch deck | `presentation/` | ⏳ Outline 10 slide sẵn (docs/pitch_and_qa.md) |
 | 8 | Development journal | `JOURNAL.md` | ✅ Điền thật theo sprint |
 | 9 | Worklog | `WORKLOG.md` | ✅ Điền thật theo ngày |

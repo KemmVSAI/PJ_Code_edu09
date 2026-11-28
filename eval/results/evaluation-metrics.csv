@@ -1,0 +1,9 @@
+metric,target,result,tests,pass,fail,status,source_run,limitation
+Screening Macro-F1,>=0.80,0.746,"15 total; 12 exact label matches; 3 disagreements; 3 abstentions excluded from 3-class F1",12 exact matches,3 label disagreements,FAIL,"screening_f1_report.json; built_at 2026-11-21T08:34:17Z","All 15 completed with 0 technical failures; reference labels are heuristic, not human-adjudicated"
+Citation Traceability,100%,100% (6/6 claims),6 claims,6,0,PASS,"output_metrics_report.json; built_at 2026-11-21T07:49:07Z","Checks paper ID resolution, not semantic claim support"
+Citation-Evidence Support,>=80%,NOT MEASURED,0 human-labeled claims,0,0,NOT MEASURED,"No saved claim-support annotation artifact","Traceability is not evidence-support validation"
+RAG Abstention,100% zero-fail,100% (5/5 checks),5 behavior checks,5,0,PASS,"output_metrics_report.json plus raw/MT-01.txt; 2026-11-21/22","3 out-of-scope and 2 in-scope checks from separate saved runs"
+Summary Faithfulness,>=80%,100% (23/23 fields),23 fields across 6 papers,23,0,PASS_WITH_LIMIT,"output_metrics_report.json; built_at 2026-11-21T07:49:07Z","Automated bilingual entity/keyword overlap checker; not human-rated"
+Manual Acceptance MT-01..MT-05,Not set,5/5 test cases after fixes,5 test cases,5,0,PASS_WITH_LIMIT,"eval-evidence-report.md; run date 2026-11-22","MT-02 and some MT-04 checks failed before fix; see raw files"
+Unsupported Claim Approval Guard,Block unsupported,1/1 boundary case blocked,1 boundary case,1,0,PASS_WITH_LIMIT,"raw/MT-03.txt; eval-evidence-report.md","Tests approval gate behavior; does not measure claim evidence quality"
+E2E Task Completion,>=80%,Reported 14/14,14 reported steps,14 reported,0 reported,NOT AUDITABLE,"docs/gate-2.md references missing eval/results/e2e_run.log","Excluded from verified totals because raw run log is absent"
