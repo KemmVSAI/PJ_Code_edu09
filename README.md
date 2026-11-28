@@ -3,15 +3,16 @@
 AI Agent hỗ trợ quy trình Literature Review từ tìm kiếm và sàng lọc bài báo đến
 bản nháp có citation/evidence và export DOCX sau khi người dùng phê duyệt.
 
-Đội: **P-107** · Mã đề: **EDU-09** · Giai đoạn: **Gate 2 — MVP**
+Đội: **P-107** · Mã đề: **EDU-09** · Giai đoạn: **Gate 3 — Production Ready**
 
 Tài liệu sản phẩm:
 
-- [Gate 1 submission index](docs/gate-1.md) · [Gate 2 — MVP Demo](docs/gate-2.md)
+- [Gate 1 submission index](docs/gate-1.md) · [Gate 2 — MVP Demo](docs/gate-2.md) · [Gate 3 — Production Ready](docs/gate-3.md)
 - [Project Brief](docs/brief.md)
 - [PRD](docs/prd.md)
 - [Architecture Diagram](docs/architecture_diagram.md)
 - [Wireframe / UI Flow](docs/ui-flow.md) · [Wireframe chi tiết](docs/wireframes.md)
+- Đánh giá & vận hành: [Định lượng giá trị](docs/value_quantification.md) · [Tradeoff & vận hành](docs/tradeoffs_and_operations.md) · [Test report + hướng dẫn giám khảo](docs/test_report.md) · [Pitch + Q&A phản biện](docs/pitch_and_qa.md) · [Handover guide](docs/handover.md) · [Phản hồi → thay đổi](docs/feedback_to_changes.md) · [UI/UX report](docs/ui_ux_report.md)
 - MVP Demo video: [Google Drive](https://drive.google.com/file/d/1N_WBlErEW4P9sCbdTrIZkeILd4tMFh2t/view?usp=sharing)
 
 Technical Guidebook: <https://phoenix.note.transformerlabs.ai/technical-book>
@@ -169,9 +170,12 @@ python scripts/eval_screening_f1.py   # Macro-F1 (≈15 LLM calls)
 python scripts/eval_output_metrics.py # Summary/Citation/RAG (≈10 LLM calls)
 ```
 
-Bằng chứng kết quả: [docs/gate-2.md](docs/gate-2.md) và [eval/results/](eval/results/).
+Bằng chứng kết quả: [docs/gate-2.md](docs/gate-2.md) · [docs/gate-3.md](docs/gate-3.md) · [docs/test_report.md](docs/test_report.md) · [eval/results/](eval/results/).
 
 ## Template có sẵn những gì
+
+> Phần này mô tả điểm xuất phát của template AI20K Agent — team đã phát triển
+> thành LitReview Agent (xem các mục phía trên).
 
 - **Cấu trúc thư mục tách lớp** — `agents/`, `api/`, `services/`, `models/` đã
   chia sẵn, không phải bàn lại từ đầu.
@@ -186,60 +190,26 @@ Bằng chứng kết quả: [docs/gate-2.md](docs/gate-2.md) và [eval/results/]
 - **AI usage logging** — hook cài sẵn cho 6 công cụ AI, log tự động gửi lên
   grading server mỗi lần `git push`.
 
-## Yêu cầu
-
-- Python 3.11 (phiên bản CI đang dùng)
-- Git
-- Docker — tuỳ chọn, chỉ cần nếu chạy `docker compose`
-
-## Bắt đầu
+## Bắt đầu — bản ngắn (chi tiết đầy đủ ở mục "Yêu cầu" phía trên)
 
 ### 1. Clone repo của đội
-
-Khi đội được chốt, hệ thống tự sinh repo cho đội từ template này, nằm trong org
-GitHub của khoá bạn đang học và đặt tên theo mã đội. Copy URL ở trang đội trên
-Phoenix rồi clone về:
 
 ```bash
 git clone https://github.com/AI20K-Build-Phase-Cohort-5/P-107.git
 cd P-107
 ```
 
-Không cần `rm -rf .git`, `git init` hay `git remote add`: repo sinh từ template
-đã bắt đầu bằng lịch sử riêng của đội và remote trỏ sẵn đúng chỗ. Chưa thấy repo
-của đội thì báo BTC — repo tự tạo nằm ngoài org sẽ không được chấm.
-
-### 2. Cài môi trường
+### 2. Cài môi trường + env + hooks (chi tiết: mục 2–4 phía trên)
 
 ```bash
 python3.11 -m venv .venv
 source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+cp .env.example .env           # điền OPENROUTER_API_KEY + AI_LOG_API_KEY riêng từng người
+bash scripts/setup_hooks.sh    # Windows: powershell -ExecutionPolicy Bypass -File scripts\setup_hooks.ps1
 ```
 
-### 3. Cấu hình biến môi trường
-
-```bash
-cp .env.example .env
-```
-
-Mở `.env` và điền `OPENAI_API_KEY`. Riêng `AI_LOG_API_KEY`, mỗi thành viên tự
-tạo key riêng tại [dashboard Phoenix](https://phoenix.note.transformerlabs.ai/api-keys)
-rồi thay vào chỗ `<get-your-api-key-from-dashboard-phoenix>` — giá trị trong
-`.env.example` chỉ là placeholder, để nguyên thì log không vào được hệ thống chấm.
-
-### 4. Cài hook ghi log AI
-
-```bash
-bash scripts/setup_hooks.sh                                      # Linux / macOS / Git Bash
-powershell -ExecutionPolicy Bypass -File scripts\setup_hooks.ps1 # Windows PowerShell
-```
-
-Chạy một lần sau khi clone. Hook ghi lại prompt khi bạn dùng Claude Code, Cursor,
-Codex CLI, Gemini CLI, Antigravity hoặc GitHub Copilot, và cài pre-push hook để
-đẩy log lên server.
-
-### 5. Chạy server
+### 3. Chạy server
 
 ```bash
 uvicorn src.main:app --reload --port 8000
@@ -269,22 +239,29 @@ src/
     tools/           Agent tools (@tool)
   api/routes.py      FastAPI endpoints
   models/schemas.py  Pydantic schemas
-  services/llm.py    LLM client
+  services/          session_store (SQLite), openalex, venue_quality,
+                     ranking_service, screening, summary, rag, generator,
+                     auth_service, llm, docx
   config.py          Pydantic Settings
   main.py            App entry point
-tests/               pytest suite
-scripts/             Hook ghi log AI + installer
+tests/               pytest suite (172 test, mock LLM)
+scripts/             Hook ghi log AI + eval/E2E scripts
+frontendvip/         Frontend React 18 + Vite + TS (pnpm)
+  client/pages/      Route components
+  client/lib/        api.ts (điểm gọi backend duy nhất) + hooks
 docs/
   guide/             Technical Guidebook (nguồn của bản online)
   architecture_diagram.md
+  gate-1/2/3.md      Submission index từng gate
 eval/                Kết quả evaluation
 presentation/        Slide và video Demo Day
+JOURNAL.md           Development journal (deliverable #8)
+WORKLOG.md           Worklog theo ngày (deliverable #9)
 .claude/ .codex/ .cursor/ .gemini/ .agents/ .github/hooks/
                      Config hook cho từng công cụ
 .github/workflows/   CI
 Dockerfile           Multi-stage build
 docker-compose.yml   Chạy backend bằng Docker
-README_boilerplate.md  Khung README cho dự án của đội
 ```
 
 ## Technical Guidebook
@@ -309,29 +286,29 @@ bằng bất kỳ markdown viewer nào.
 
 ## 10 deliverables cho Demo Day
 
-| # | Deliverable | Vị trí | Template lo tới đâu |
+| # | Deliverable | Vị trí | Trạng thái |
 |---|---|---|---|
-| 1 | Source code | `src/` | Khung sẵn |
-| 2 | README | copy `README_boilerplate.md` thành `README.md` | Khung sẵn |
-| 3 | Architecture diagram | `docs/architecture_diagram.md` | Khung sẵn |
-| 4 | AI logs | LangSmith (3 biến môi trường) + auto AI usage logging | Cấu hình sẵn |
-| 5 | Live URL | deploy lên Render/Vercel | CI/CD sẵn |
-| 6 | Video demo | `presentation/` | Đội tự làm |
-| 7 | Pitch deck | `presentation/` | Đội tự làm |
-| 8 | Development journal | `JOURNAL.md` | Khung sẵn |
-| 9 | Worklog | `WORKLOG.md` | Khung sẵn |
-| 10 | Evaluation evidence | `eval/` | Đội tự làm |
+| 1 | Source code | `src/` | ✅ Hoàn thiện |
+| 2 | README | `README.md` | ✅ Viết riêng cho LitReview Agent |
+| 3 | Architecture diagram | `docs/architecture_diagram.md` | ✅ Khớp hệ thống thật |
+| 4 | AI logs | LangSmith (3 biến môi trường) + auto AI usage logging | ✅ Hook 6 tool hoạt động, pre-push đẩy server |
+| 5 | Live URL | deploy Render/Vercel | ⏳ Sẵn sàng deploy (Dockerfile + netlify.toml) |
+| 6 | Video demo | [Google Drive](https://drive.google.com/file/d/1sX6E3y_g8o0s0QCNTFrHimrLa4KPmf6x/view?usp=sharing) | ✅ 3 phút, flow end-to-end |
+| 7 | Pitch deck | `presentation/` | ⏳ Outline 10 slide sẵn (docs/pitch_and_qa.md) |
+| 8 | Development journal | `JOURNAL.md` | ✅ Điền thật theo sprint |
+| 9 | Worklog | `WORKLOG.md` | ✅ Điền thật theo ngày |
+| 10 | Evaluation evidence | `eval/` + `docs/test_report.md` | ✅ F1/Faithfulness/Traceability/E2E + manual 5 TC |
 
 ## Tech stack
 
 | Lớp | Công nghệ |
 |---|---|
-| Agent | LangGraph + LangChain 0.3 |
-| Backend | FastAPI 0.115 + Uvicorn |
-| LLM | OpenRouter/OpenAI-compatible API, model cấu hình trong `.env` |
-| Giao diện | Next.js hoặc Streamlit (đội tự chọn, hướng dẫn ở chương 6) |
-| Lint / test | ruff + pytest 8 |
-| DevOps | Docker + GitHub Actions |
+| Agent | LangGraph 1.x + LangChain ≥1.4 |
+| Backend | FastAPI ≥0.141 + Uvicorn |
+| LLM | OpenRouter/OpenAI-compatible API, model cấu hình trong `.env` (cascade classify/generate/judge) |
+| Giao diện | React 18 + Vite + TypeScript + TailwindCSS (frontendvip/, pnpm) |
+| Lint / test | ruff + pytest (172 test) + vitest + tsc |
+| DevOps | Docker + GitHub Actions (self-hosted runner) |
 
 ## AI usage logging
 
