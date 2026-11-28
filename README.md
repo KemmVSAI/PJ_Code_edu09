@@ -293,7 +293,7 @@ bằng bất kỳ markdown viewer nào.
 | 3 | Architecture diagram | `docs/architecture_diagram.md` | ✅ Khớp hệ thống thật |
 | 4 | AI logs | LangSmith (3 biến môi trường) + auto AI usage logging | ✅ Hook 6 tool hoạt động, pre-push đẩy server |
 | 5 | Live URL | deploy Render/Vercel | ⏳ Sẵn sàng deploy (Dockerfile + netlify.toml) |
-| 6 | Video demo | [Google Drive](https://drive.google.com/file/d/1sX6E3y_g8o0s0QCNTFrHimrLa4KPmf6x/view?usp=sharing) | ✅ 3 phút, flow end-to-end |
+| 6 | Video demo | [Google Drive](https://drive.google.com/file/d/1N_WBlErEW4P9sCbdTrIZkeILd4tMFh2t/view?usp=sharing) | ✅ 3 phút, flow end-to-end |
 | 7 | Pitch deck | `presentation/` | ⏳ Outline 10 slide sẵn (docs/pitch_and_qa.md) |
 | 8 | Development journal | `JOURNAL.md` | ✅ Điền thật theo sprint |
 | 9 | Worklog | `WORKLOG.md` | ✅ Điền thật theo ngày |
