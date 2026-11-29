@@ -49,9 +49,10 @@ async def chat(request: ChatRequest, http: Request) -> ChatResponse:
     if request.session_id:
         user = _current_user(http)
         if user is not None:
-            existing = session_store.get_session(request.session_id, user_id=user["user_id"])
-            exists_any = session_store.get_session(request.session_id) is not None
-            if exists_any and existing is None:
+            # 1 lần get_session (không scope) + so user_id — thay 2 query
+            # (review PR #41: double-check redundant)
+            existing_any = session_store.get_session(request.session_id)
+            if existing_any is not None and existing_any["user_id"] not in ("", user["user_id"]):
                 # session tồn tại nhưng của user khác → chặn (không tiết lộ nội dung)
                 raise HTTPException(status_code=404, detail="Session does not exist")
     # Tool search_knowledge truy vấn Confirmed Corpus của đúng session (session isolation)
