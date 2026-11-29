@@ -13,7 +13,7 @@ from pydantic import BaseModel
 
 from src.agents.graph import agent
 from src.agents.tools.knowledge import current_session_id
-from src.models.schemas import ChatRequest, ChatResponse
+from src.models.schemas import ChatMessageOut, ChatRequest, ChatResponse
 
 logger = logging.getLogger("ai20k.api")
 
@@ -57,14 +57,45 @@ async def chat(request: ChatRequest, http: Request) -> ChatResponse:
     # Tool search_knowledge truy vấn Confirmed Corpus của đúng session (session isolation)
     current_session_id.set(request.session_id)
     try:
+        # Chat log (fix audit 29/11): lưu lượt user TRƯỚC invoke — nếu invoke
+        # 500 thì user message vẫn còn (không mất câu hỏi của người dùng).
+        session_store.save_chat_message(request.session_id, "user", request.message)
         result = await agent.ainvoke(
             {"query": request.message, "session_id": request.session_id},
             config=_config(request.session_id),
         )
-        return _to_chat_response(result, request.session_id)
+        response = _to_chat_response(result, request.session_id)
+        # Lưu lượt assistant (guardrail refusal / HITL interrupt / answer đều lưu —
+        # restore hội thoại đúng như user đã thấy).
+        session_store.save_chat_message(
+            request.session_id,
+            "assistant",
+            response.response,
+            status="hitl_interrupt" if response.analysis == "HITL interrupt" else "complete",
+        )
+        return response
     except Exception as exc:
         logger.error("FAILED /chat — %s", exc)
         raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@router.get("/chat/history", response_model=list[ChatMessageOut])
+async def chat_history(session_id: str, http: Request):
+    """Khôi phục hội thoại — restore sau navigate/F5 (audit 29/11).
+
+    Ownership: có token → chỉ session của user (+ legacy); session của user
+    khác → 404 (như /chat). No-token → chỉ session legacy.
+    """
+    user = _current_user(http)
+    if user is not None:
+        _session_or_404(session_id, http)
+    else:
+        # No-token: chỉ đọc chat của session legacy (eval/script)
+        session = session_store.get_session(session_id, user_id="__legacy_only__")
+        if session is None:
+            raise HTTPException(status_code=404, detail="Session does not exist")
+    messages = session_store.list_chat_messages(session_id)
+    return [ChatMessageOut(**m) for m in messages]
 
 
 class ResumeRequest(BaseModel):
@@ -73,11 +104,24 @@ class ResumeRequest(BaseModel):
 
 
 @router.post("/chat/resume", response_model=ChatResponse)
-async def chat_resume(request: ResumeRequest) -> ChatResponse:
+async def chat_resume(request: ResumeRequest, http: Request) -> ChatResponse:
     """Resume sau HITL interrupt — phê duyệt hoặc từ chối hành động rủi ro."""
+    # Chat log (audit vòng 4): lượt interrupt đã lưu 'hitl_interrupt' — sau resume
+    # phải lưu thêm lượt assistant cuối, không thì restore hội thoại thiếu câu
+    # trả lời (cái này thay đổi mà cái kia không theo).
+    # Ownership khớp /chat: CHỈ chặn khi session TỒN TẠI trong DB và của user
+    # khác (session auto-gen từ test/script không nằm trong DB → cho qua).
+    user = _current_user(http)
+    if user is not None and session_store.get_session(request.session_id) is not None:
+        if session_store.get_session(request.session_id, user_id=user["user_id"]) is None:
+            raise HTTPException(status_code=404, detail="Session does not exist")
     try:
         result = await agent.ainvoke(Command(resume=request.resume), config=_config(request.session_id))
-        return _to_chat_response(result, request.session_id)
+        response = _to_chat_response(result, request.session_id)
+        session_store.save_chat_message(
+            request.session_id, "assistant", response.response, status="complete"
+        )
+        return response
     except Exception as exc:
         logger.error("FAILED /chat/resume — %s", exc)
         raise HTTPException(status_code=500, detail=str(exc)) from exc
@@ -93,6 +137,7 @@ async def agent_status(http: Request):
 # Auth — đăng ký / đăng nhập / thông tin user (MVP scope, bearer token)
 # ---------------------------------------------------------------------------
 
+from src.api.rate_limit import enforce_rate_limit  # noqa: E402
 from src.models.schemas import (  # noqa: E402 — import cùng khối route mới
     AuthResponse,
     LoginRequest,
@@ -104,15 +149,25 @@ from src.services import auth_service  # noqa: E402
 
 
 def _current_user(request: Request, *, required: bool = False) -> dict | None:
-    """Đọc Bearer token; ``required`` phân biệt thiếu/sai token khỏi anonymous legacy."""
+    """Đọc Bearer token; ``required`` phân biệt thiếu/sai token khỏi anonymous legacy.
+
+    Rate limit (Security & Anti-spam): gọi ở đây vì mọi research endpoint đều
+    đi qua (_current_user trực tiếp hoặc qua _session_or_404) — flag
+    request.state bảo đảm đếm 1 lần/request.
+    """
+    # Rate limit: 1 KEY/request — resolve token TRƯỚC rồi enforce (user_id nếu
+    # hợp lệ, IP nếu không). Idempotent flag chống đếm trùng khi _current_user
+    # được gọi nhiều lần trong 1 request. (Fix vòng 5: trước đây enforce 2 lần
+    # với 2 key khác nhau — flag chặn lần 2 → bucket user KHÔNG bao giờ đếm.)
     auth = request.headers.get("authorization", "")
-    if not auth.startswith("Bearer "):
-        if required:
-            raise HTTPException(status_code=401, detail="Thiếu Bearer token")
-        return None
-    user = auth_service.resolve_token(auth.removeprefix("Bearer ").strip())
-    if user is None:
+    token = auth.removeprefix("Bearer ").strip() if auth.startswith("Bearer ") else ""
+    user = auth_service.resolve_token(token) if token else None
+    if user is None and required and (not auth.startswith("Bearer ") or not token):
+        raise HTTPException(status_code=401, detail="Thiếu Bearer token")
+    if user is None and token:
+        # token có nhưng không resolve được → 401 (tránh kẻ xấu né limit bằng token rác)
         raise HTTPException(status_code=401, detail="Token không hợp lệ hoặc đã hết hạn")
+    enforce_rate_limit(request, user["user_id"] if user else None)
     return user
 
 
@@ -137,8 +192,9 @@ def _session_or_404(session_id: str, request: Request | None = None) -> dict:
 
 
 @router.post("/auth/register", response_model=AuthResponse, status_code=201)
-async def auth_register(request: RegisterRequest) -> AuthResponse:
-    """Đăng ký user mới — email trùng/validate fail → 400/409."""
+async def auth_register(request: RegisterRequest, http: Request) -> AuthResponse:
+    """Đăng ký user mới — email trùng/validate fail → 400/409. Rate limit theo IP."""
+    enforce_rate_limit(http, None)
     try:
         user = auth_service.create_user(request.email, request.display_name, request.password)
     except ValueError as exc:
@@ -151,8 +207,9 @@ async def auth_register(request: RegisterRequest) -> AuthResponse:
 
 
 @router.post("/auth/login", response_model=AuthResponse)
-async def auth_login(request: LoginRequest) -> AuthResponse:
-    """Đăng nhập — sai email/password → 401 (không tiết lộ cái nào sai)."""
+async def auth_login(request: LoginRequest, http: Request) -> AuthResponse:
+    """Đăng nhập — sai email/password → 401 (không tiết lộ cái nào sai). Rate limit theo IP (anti brute-force)."""
+    enforce_rate_limit(http, None)
     user = auth_service.authenticate(request.email, request.password)
     if user is None:
         raise HTTPException(status_code=401, detail="Email hoặc mật khẩu không đúng")
@@ -524,6 +581,7 @@ async def get_corpus(session_id: str, http: Request):
 # ---------------------------------------------------------------------------
 
 from src.models.schemas import (  # noqa: E402
+    SummaryApprovalRequest,
     SummaryRequest,
     SummaryResponse,
     SummaryUpdateRequest,
@@ -537,8 +595,16 @@ async def summarize(request: SummaryRequest, http: Request):
 
     Paper metadata-only → 4 trường M/D/R/F là not_mentioned, không gọi LLM.
     Lỗi kỹ thuật sau retry → summary_status failed/timeout, không có fields giả.
+    Confirmed Corpus là input duy nhất của Summary (PRD flow: Corpus → Summary) —
+    paper chưa Include (không trong corpus) → 404 (gap #20 audit 28/11).
     """
     _session_or_404(request.session_id, http)
+    corpus_ids = {p.paper_id for p in session_store.get_corpus(request.session_id)}
+    if request.paper_id not in corpus_ids:
+        raise HTTPException(
+            status_code=404,
+            detail="Paper not in Confirmed Corpus — screen and Include the paper first (PRD flow)",
+        )
     paper = session_store.get_paper(request.session_id, request.paper_id)
     if paper is None:
         raise HTTPException(status_code=404, detail="Paper not in session")
@@ -565,6 +631,26 @@ async def edit_summary_field(session_id: str, paper_id: str, request: SummaryUpd
     """Sửa một trường summary — user_edited flag, giữ provenance gốc (FR-SUMM-05)."""
     _session_or_404(session_id, http)
     updated = session_store.update_summary_field(session_id, paper_id, request.field_name, request.value)
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Summary or field does not exist")
+    return {"session_id": session_id, "paper_id": paper_id, **updated}
+
+
+@router.patch("/sessions/{session_id}/papers/{paper_id}/summary/approval")
+async def update_summary_approval(
+    session_id: str,
+    paper_id: str,
+    request: SummaryApprovalRequest,
+    http: Request,
+):
+    """Persist tick Approve của user cho 1 trường summary (fix #4 audit 28/11).
+
+    Reload không làm mất tick — approvals lưu trong paper_summary.approvals_json.
+    """
+    _session_or_404(session_id, http)
+    updated = session_store.update_summary_approval(
+        session_id, paper_id, request.field_name, request.approved
+    )
     if updated is None:
         raise HTTPException(status_code=404, detail="Summary or field does not exist")
     return {"session_id": session_id, "paper_id": paper_id, **updated}
@@ -759,7 +845,7 @@ async def get_approval(session_id: str, draft_id: int, http: Request):
 async def get_exports(session_id: str, approval_id: int, http: Request):
     """Export Records của một approval — lịch sử file DOCX đã sinh (FR-APR-05)."""
     _session_or_404(session_id, http)
-    return session_store.list_export_records(approval_id)
+    return session_store.list_export_records(approval_id, session_id=session_id)
 
 
 @router.post("/export", response_model=ExportResponse)

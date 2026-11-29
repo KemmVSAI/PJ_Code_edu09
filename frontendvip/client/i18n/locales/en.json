@@ -47,11 +47,6 @@
     "menuTitle": "Language"
   },
   "header": {
-    "notifications": "Notifications",
-    "notificationsUnread": "Notifications, {{count}} unread",
-    "notificationsNew": "{{count}} new",
-    "noNotifications": "No notification system yet — demo placeholder",
-    "notificationsTitle": "System status",
     "signOut": "Sign out",
     "userEmail": "No real login in MVP — see PRD section 2",
     "userRole": "Research Lead",
@@ -87,7 +82,8 @@
     "statPendingReview": "Pending review",
     "statPendingHint": "drafts awaiting approval",
     "failedCreate": "Failed to create session",
-    "deleteNotImplemented": "Session delete is a Should-have (FR-SES-06) — not implemented in the MVP."
+    "deleteNotImplemented": "Session delete is a Should-have (FR-SES-06) — not implemented in the MVP.",
+    "noSearchResult": "No sessions match your search"
   },
   "sessionsTable": {
     "topic": "Topic",
@@ -297,7 +293,10 @@
     "openAlexTooltip": "OpenAlex relevance score for this query — used for ordering, not the reliability of AI Screening",
     "viewDetails": "View details",
     "inSession": "In session",
-    "addToSession": "Add to session"
+    "addToSession": "Add to session",
+    "previewPdf": "Preview PDF",
+    "openFullText": "Open full text",
+    "openExternalLink": "Open external link"
   },
   "screening": {
     "title": "Smart screening",
@@ -340,8 +339,8 @@
     "weightAria": "{{component}} weight"
   },
   "summaries": {
-    "noPapers": "No papers in this session yet",
-    "noPapersHint": "Add papers from Academic search, then generate structured summaries for each one.",
+    "noPapers": "No papers in Confirmed Corpus",
+    "noPapersHint": "Run AI screening and Include papers — summaries only run on reviewed papers.",
     "openSearch": "Open academic search",
     "sessionPapers": "Session papers",
     "approvedOf": "{{approved}} of {{total}} approved",
@@ -521,5 +520,14 @@
     "supported": "supported",
     "partially_supported": "partially_supported",
     "unsupported": "unsupported"
+  },
+  "pdfViewer": {
+    "sourceNote": "PDF source: OpenAlex best_oa_location (publisher/repository) — respecting each source license",
+    "loading": "Loading PDF…",
+    "timeoutTitle": "PDF did not respond",
+    "timeoutHint": "The document took too long or the source blocks iframe embedding. Open the external source to read it.",
+    "openExternal": "Open external source",
+    "noPdfTitle": "No public PDF for this paper",
+    "noPdfHint": "OpenAlex does not provide a verifiable PDF for this paper. You can still view metadata, abstract, and open the source page / DOI below."
   }
 }

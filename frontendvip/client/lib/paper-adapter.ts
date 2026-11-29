@@ -42,6 +42,8 @@ export function mapApiPaper(
     relevance: Math.round(api.relevance_score ?? 0), // điểm OpenAlex cho query — nội bộ sắp xếp
     openAccess: api.open_access ?? "unknown",
     venueQuality: api.venue_quality ?? "unknown",
+    bestPdfUrl: api.best_pdf_url ?? "",
+    landingPageUrl: api.landing_page_url ?? "",
     aiRecommendation: decision,
     aiClassification: screening?.ai_classification ?? null,
     aiRationale: screening?.reason ?? "",

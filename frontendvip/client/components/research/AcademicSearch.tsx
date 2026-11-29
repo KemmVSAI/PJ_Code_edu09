@@ -2,6 +2,8 @@ import {
   AlertCircle,
   Check,
   ChevronDown,
+  ExternalLink,
+  FileText,
   Plus,
   Search,
   SlidersHorizontal,
@@ -51,6 +53,8 @@ const DOMAIN_LABEL_KEYS: Record<(typeof RESEARCH_DOMAINS)[number], string> = {
 interface AcademicSearchProps {
   workspace: ResearchWorkspace;
   onSelectPaper: (id: string) => void;
+  /** Bấm Preview PDF → mở PdfViewerModal (lazy — chỉ fetch khi bấm). */
+  onPreviewPdf: (paper: Paper) => void;
 }
 
 function countActiveFilters(form: SearchForm) {
@@ -63,21 +67,34 @@ function countActiveFilters(form: SearchForm) {
 }
 
 /** Badge Open/Closed access + hạng venue (A-star/A/Q1/Q2) — chỉ hiện khi có dữ liệu thật.
- *  'unknown'/'unranked' không hiện gì: không suy diễn hạng (invariant không bịa). */
+ *  'unknown'/'unranked' không hiện gì: không suy diễn hạng (invariant không bịa).
+ *  Tooltip giải thích: title attribute (desktop hover) + focusable/tabIndex
+ *  (mobile tap dài / bàn phím). Nguồn xếp hạng ghi rõ — không gắn sai nguồn. */
 export function VenueQualityBadges({ paper }: { paper: Paper }) {
   if (paper.openAccess === "unknown" && paper.venueQuality === "unknown") return null;
   const rank = paper.venueQuality;
   const isTop = rank === "A*" || rank === "A" || rank === "Q1";
   const hasRank = isTop || rank === "B" || rank === "C" || rank === "Q2" || rank === "Q3";
+  const oaTooltip =
+    paper.openAccess === "open"
+      ? "Open access — toàn văn miễn phí công khai (OpenAlex oa_status: gold/green/hybrid/bronze)"
+      : "Close access — chỉ có abstract/trang xuất bản, toàn văn nằm sau paywall (OpenAlex oa_status: closed)";
+  const rankTooltip =
+    rank === "A*" || rank === "A" || rank === "B" || rank === "C"
+      ? `Hạng ${rank} theo CORE Conference Ranker (hội nghị khoa học máy tính) — tra từ bảng tĩnh của hệ thống`
+      : `${rank} theo Scimago Journal Rank (SJR) — tạp chí thuộc top 25%/50% ngành; tra từ bảng tĩnh của hệ thống`;
   return (
     <span className="flex items-center gap-1.5">
       {paper.openAccess !== "unknown" && (
         <Badge
           variant="outline"
+          title={oaTooltip}
+          tabIndex={0}
+          aria-label={oaTooltip}
           className={
             paper.openAccess === "open"
-              ? "border-success/30 bg-success-soft text-success-soft-foreground"
-              : "border-border bg-muted text-muted-foreground"
+              ? "cursor-help border-success/30 bg-success-soft text-success-soft-foreground"
+              : "cursor-help border-border bg-muted text-muted-foreground"
           }
         >
           {paper.openAccess === "open" ? "Open access" : "Close access"}
@@ -86,10 +103,13 @@ export function VenueQualityBadges({ paper }: { paper: Paper }) {
       {hasRank && (
         <Badge
           variant="outline"
+          title={rankTooltip}
+          tabIndex={0}
+          aria-label={rankTooltip}
           className={
             isTop
-              ? "border-primary/40 bg-primary/10 font-bold text-primary"
-              : "border-border bg-muted text-foreground"
+              ? "cursor-help border-primary/40 bg-primary/10 font-bold text-primary"
+              : "cursor-help border-border bg-muted text-foreground"
           }
         >
           {rank}
@@ -104,11 +124,13 @@ function ResultCard({
   inSession,
   onToggle,
   onDetails,
+  onPreviewPdf,
 }: {
   paper: Paper;
   inSession: boolean;
   onToggle: () => void;
   onDetails: () => void;
+  onPreviewPdf: (paper: Paper) => void;
 }) {
   const { t } = useTranslation();
   return (
@@ -142,6 +164,33 @@ function ResultCard({
       <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
         {paper.abstract}
       </p>
+
+      {/* Nguồn toàn văn (yêu cầu PDF 29/11): chỉ hiện nút khi OpenAlex cung cấp —
+          không tự tạo URL PDF. Preview PDF = lazy load khi bấm (PdfViewerModal). */}
+      {(paper.bestPdfUrl || paper.landingPageUrl) && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {paper.bestPdfUrl && (
+            <Button variant="outline" size="sm" onClick={() => onPreviewPdf(paper)}>
+              <FileText className="size-4" /> {t("search.previewPdf")}
+            </Button>
+          )}
+          {paper.landingPageUrl && (
+            <a href={paper.landingPageUrl} target="_blank" rel="noopener noreferrer">
+              <Button variant="ghost" size="sm">
+                <ExternalLink className="size-4" />
+                {paper.bestPdfUrl
+                  ? t("search.openFullText")
+                  : t("search.openExternalLink")}
+              </Button>
+            </a>
+          )}
+          {!paper.bestPdfUrl && paper.landingPageUrl && paper.doi && (
+            <span className="text-xs text-muted-foreground">
+              DOI: {paper.doi}
+            </span>
+          )}
+        </div>
+      )}
       {paper.keyFinding ? (
         <p className="mt-3 rounded-lg bg-muted px-3 py-2 text-xs leading-relaxed text-foreground">
           <span className="font-semibold text-foreground">
@@ -195,6 +244,7 @@ function ResultCard({
 export function AcademicSearch({
   workspace,
   onSelectPaper,
+  onPreviewPdf,
 }: AcademicSearchProps) {
   const { t } = useTranslation();
   const {
@@ -488,6 +538,7 @@ export function AcademicSearch({
                 inSession={sessionIds.has(paper.id)}
                 onToggle={() => toggleCollected(paper.id)}
                 onDetails={() => onSelectPaper(paper.id)}
+                onPreviewPdf={onPreviewPdf}
               />
             ))}
           </div>

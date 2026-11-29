@@ -55,6 +55,16 @@ def _normalize_work(work: dict[str, Any]) -> PaperOut:
     oa = work.get("open_access") or {}
     open_access = lookup_open_access(oa.get("oa_status"), oa.get("is_oa"))
     venue_quality = lookup_venue(venue)
+    # Nguồn toàn văn (yêu cầu PDF 29/11): PASS-THROUGH từ OpenAlex — không tự
+    # tạo URL. best_oa_location.pdf_url là PDF do OpenAlex index từ publisher/
+    # repository; landing_page_url là trang nguồn. Không có → rỗng (FE không
+    # hiển thị nút PDF giả). Tôn trọng license: chỉ dẫn hướng, không tải hộ
+    # nội dung paywall.
+    best_oa = work.get("best_oa_location") or {}
+    pdf_url = str(best_oa.get("pdf_url") or "")
+    landing_page_url = str(
+        best_oa.get("landing_page_url") or primary.get("landing_page_url") or ""
+    )
     doi_raw = str(work.get("doi") or "")
     doi = doi_raw.removeprefix("https://doi.org/") if doi_raw else ""
     authors = [
@@ -77,6 +87,8 @@ def _normalize_work(work: dict[str, Any]) -> PaperOut:
         relevance_score=float(work.get("relevance_score") or 0.0),
         open_access=open_access,
         venue_quality=venue_quality,
+        best_pdf_url=pdf_url,
+        landing_page_url=landing_page_url,
     )
 
 

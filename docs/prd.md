@@ -85,7 +85,7 @@ API/domain validation, không chỉ trong prompt.
 - Python 3.11, FastAPI/Uvicorn, Pydantic, SQLite.
 - LangGraph/LangChain cho một workflow agent; OpenRouter qua API tương thích
   OpenAI cho LLM (provider được cấu hình bằng `LLM_PROVIDER`).
-- Frontend Next.js hoặc Streamlit (chưa chốt — xem mục 9).
+- Frontend: **React 18 + Vite + TypeScript** (`frontendvip/`, pnpm) — đã chốt (Q-01 đóng 29/11).
 - pytest + ruff; Docker + GitHub Actions; deploy backend trên nền tảng phù hợp.
 - MVP không cần vector store: evidence chunk được lưu/truy xuất trong database.
 
@@ -93,7 +93,7 @@ API/domain validation, không chỉ trong prompt.
 
 | Vấn đề chưa chốt | Cách chốt | Hạn chốt |
 |---|---|---|
-| Chọn Next.js hay Streamlit | Spike UX và thống nhất với người phụ trách frontend | Cuối tuần 1 |
+| ~~Chọn Next.js hay Streamlit~~ | **Đã chốt: React 18 + Vite + TS (`frontendvip/`)** — Q-01 đóng 29/11 | ✅ |
 | Nền tảng deploy cuối cùng | So sánh quota, HTTPS và thời gian cấu hình | Cuối tuần 2 |
 | Cách reviewer truy cập session | Prototype permission/session sharing tối thiểu | Cuối tuần 2 |
 | Bộ dữ liệu đánh giá screening | Gán nhãn mẫu công khai và thống nhất rubric | Cuối tuần 2 |
@@ -257,7 +257,7 @@ test tương ứng. LLM và OpenAlex phải mock được để test chạy khô
 | Retrieval | Evidence Chunk store trong database, không vector DB riêng |
 | Export | `python-docx` hoặc tương đương, sinh từ Approval Snapshot |
 | Quality | pytest, pytest-asyncio, ruff, Docker, GitHub Actions |
-| Frontend/deploy | Next.js hoặc Streamlit; nền tảng deploy TBD ở mục 9 |
+| Frontend/deploy | React 18 + Vite + TS (`frontendvip/`); nền tảng deploy: Render (backend) + Netlify (frontend) — cấu hình sẵn Dockerfile/netlify.toml |
 
 ### 14.2. Entities chính
 
@@ -357,7 +357,7 @@ Testing bắt đầu từ tuần 1; tuần 5 chỉ tích hợp/regression, khôn
 | A-02 | Một LLM provider, mock khi test | Chốt provider và model | Cuối tuần 1 |
 | A-03 | Một chủ đề và bộ dữ liệu screening | Hai annotator, adjudicate khi bất đồng | Cuối tuần 2 |
 | A-04 | APA 7, một DOCX template | Product chốt trước Generator | Cuối tuần 2 |
-| Q-01 | Next.js hay Streamlit | Spike UX rồi chốt với frontend owner | Cuối tuần 1 |
+| Q-01 | ~~Next.js hay Streamlit~~ | **ĐÃ ĐÓNG**: React 18 + Vite + TS (`frontendvip/`) | ✅ 29/11 |
 | Q-02 | Nền tảng deploy | So sánh quota/HTTPS/thời gian cấu hình | Cuối tuần 2 |
 | Q-03 | Cơ chế Reviewer truy cập session | Prototype sharing tối thiểu hoặc giữ single-user | Cuối tuần 2 |
 | Q-04 | Có user study Time Reduction không | Chỉ làm nếu còn thời gian; không phải điều kiện MVP | Tuần 5 |

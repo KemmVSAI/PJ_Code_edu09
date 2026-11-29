@@ -18,9 +18,11 @@ import { ComparisonMatrix } from "@/components/research/ComparisonMatrix";
 import { EvidenceRag } from "@/components/research/EvidenceRag";
 import { EvidenceSheet } from "@/components/research/EvidenceSheet";
 import { PaperDetailsPanel } from "@/components/research/PaperDetailsPanel";
+import { PdfViewerModal } from "@/components/research/PdfViewerModal";
 import { PaperSummaries } from "@/components/research/PaperSummaries";
 import { ResearchToolsPanel } from "@/components/research/ResearchToolsPanel";
 import { SmartScreening } from "@/components/research/SmartScreening";
+import type { Paper } from "@/lib/research-papers";
 import {
   useMediaQuery,
   useResearchWorkspace,
@@ -121,6 +123,14 @@ function ResearchWorkspace({
     }
   };
 
+  // PDF preview (yêu cầu PDF 29/11): lazy — iframe chỉ mount khi modal mở.
+  const [previewPaper, setPreviewPaper] = useState<Paper | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const handlePreviewPdf = (paper: Paper) => {
+    setPreviewPaper(paper);
+    setPreviewOpen(true);
+  };
+
   return (
     <div className="flex h-full min-h-0 w-full">
       <CollapsiblePanel
@@ -186,11 +196,9 @@ function ResearchWorkspace({
         </header>
 
         <div className="shrink-0 overflow-x-auto border-b border-border px-5 py-2">
+          {/* Thứ tự tab theo quy trình PRD: Search → Screening → Summary →
+              Evidence RAG → Matrix → Assistant (hỏi đáp SAU khi có corpus). */}
           <TabsList className="h-9 bg-muted">
-            <TabsTrigger value="chat" className="gap-2">
-              <MessageSquareText className="size-4" />
-              {t("researchChat.assistantTab")}
-            </TabsTrigger>
             <TabsTrigger value="search" className="gap-2">
               <Search className="size-4" />
               {t("researchChat.searchTab")}
@@ -216,6 +224,10 @@ function ResearchWorkspace({
               <Table2 className="size-4" />
               {t("researchChat.matrixTab")}
             </TabsTrigger>
+            <TabsTrigger value="chat" className="gap-2">
+              <MessageSquareText className="size-4" />
+              {t("researchChat.assistantTab")}
+            </TabsTrigger>
           </TabsList>
         </div>
 
@@ -226,6 +238,7 @@ function ResearchWorkspace({
           <AcademicSearch
             workspace={workspace}
             onSelectPaper={handleSelectPaper}
+            onPreviewPdf={handlePreviewPdf}
           />
         </TabsContent>
         <TabsContent value="screening" className={TAB_CONTENT_CLASS}>
@@ -238,7 +251,11 @@ function ResearchWorkspace({
         <TabsContent value="summary" className={TAB_CONTENT_CLASS}>
           <PaperSummaries
             review={review}
-            papers={workspace.collectedPapers}
+            // PRD flow: Confirmed Corpus → Summary — chỉ paper đã Include
+            // (gap #20 audit 28/11: BE giờ chặn 404 paper ngoài corpus)
+            papers={workspace.collectedPapers.filter(
+              (paper) => workspace.decisions[paper.id] === "include",
+            )}
             onGoToSearch={() => workspace.setView("search")}
           />
         </TabsContent>
@@ -267,6 +284,11 @@ function ResearchWorkspace({
       >
         <PaperDetailsPanel workspace={workspace} />
       </CollapsiblePanel>
+      <PdfViewerModal
+        paper={previewPaper}
+        open={previewOpen}
+        onOpenChange={setPreviewOpen}
+      />
 
       <Sheet open={isToolsSheetOpen} onOpenChange={setIsToolsSheetOpen}>
         <SheetContent

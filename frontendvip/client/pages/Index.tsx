@@ -3,7 +3,7 @@
  */
 import { CircleCheck, Clock, FileText, Layers, Plus, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useOutletContext } from "react-router-dom";
+import { useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import { toast } from "sonner";
 
 import { RecentProjects } from "@/components/dashboard/RecentProjects";
@@ -30,6 +30,15 @@ export default function Index() {
   const { sessions, loading, error, refresh, createNew } = useSessions();
   const { searchQuery } = useOutletContext<{ searchQuery: string }>();
   const [dialogOpen, setDialogOpen] = useState(false);
+
+  // Stale-dashboard fix (audit 28/11): SPA không unmount khi navigate — quay về
+  // Dashboard từ ResearchChat sau khi add/screen/generate phải refetch, không
+  // thì stat "Papers collected"/"Pending Review" sai đến khi F5.
+  const location = useLocation();
+  useEffect(() => {
+    void refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
 
   const now = new Date();
   const today = formatDate(now, { weekday: "long", month: "long", day: "numeric" });

@@ -20,7 +20,7 @@ với người dùng thật.
 | # | Deliverable | Trạng thái | Bằng chứng chính |
 |---|---|---|---|
 | 1 | Deployed production URL | ⏳ **Chưa — mọi thứ sẵn sàng** | Dockerfile + netlify.toml trong repo; chưa có URL công khai |
-| 2 | Evaluation Metrics | ✅ **Hoàn thành** | 5 metric đo trên LLM thật + E2E 14/14 + pytest 212/212 |
+| 2 | Evaluation Metrics | ✅ **Hoàn thành** | 5 metric đo trên LLM thật + E2E 14/14 + pytest 222/222 |
 | 3 | Guardrails & Safety | ✅ **Hoàn thành** | 4 tầng guardrails + MT-04 0 leak + auth scrypt + ownership |
 | 4 | Reliability | ✅ **Hoàn thành** | Timeout/retry/fallback cấu hình được + 295 dòng test HTTP riêng |
 | 5 | Cost & Performance report | ✅ **Hoàn thành** | Bảng 8 tradeoff + 7 metric vận hành + chi phí ≈ 0 USD |
@@ -40,7 +40,7 @@ output. Kết quả raw lưu `eval/results/`, chạy lại được (hướng d�
 | Citation Traceability | 1.0 | **1.0** (6/6 claims resolve về paper trong corpus) | ✅ |
 | RAG Abstention | out-of-scope phải từ chối | **2/2 pass** — in-scope `sufficient_evidence` + citation; out-of-scope `no_matching_evidence`, 0 citations, 0 số bịa | ✅ |
 | E2E Task Completion | 8 kịch bản PRD 15.3 | **14/14 PASS** (happy path + 7 nhánh chặn tiêu cực đúng FR) | ✅ |
-| Test suite | mọi AC có test | **212/212 pytest** (mock LLM — không tốn quota; gồm 40 test Guardrails & Safety của PR #35) + vitest 10/10 + tsc 0 lỗi | ✅ |
+| Test suite | mọi AC có test | **222/222 pytest** (mock LLM — không tốn quota; gồm 40 test Guardrails & Safety của PR #35 + 6 test rate limit + 4 test over-block/prevention) + vitest 10/10 + tsc 0 lỗi | ✅ |
 
 Bằng chứng chi tiết: [screening_f1_report.json](../eval/results/screening_f1_report.json) ·
 [output_metrics_report.json](../eval/results/output_metrics_report.json) ·
@@ -63,6 +63,8 @@ output → uncertainty/handover. Mỗi tầng có cả lớp prompt lẫn lớp 
 | Auth | scrypt (OWASP N=2¹⁴) + token **hash-at-rest** (DB lộ không hijack được) + timing-attack safe |
 | Session ownership | User khác truy cập session → **404** (không tiết lộ tồn tại); 22 endpoint kiểm tra; test 2-user isolation PASS |
 | Prompt quản lý | `prompts/*.md` external + loader; service prompt có chủ đích ghi rõ |
+| Rate limiting (Security & Anti-spam 29/11) | Sliding window 7 bucket theo user/IP — auth 10/phút, screen 6, RAG/chat 12; `429` + `Retry-After`; live-tested (login spam 11 → 429) · [src/api/rate_limit.py](../src/api/rate_limit.py) |
+| Request limits | Body > 2MB → `413`; batch `paper_ids` ≤ 50; draft content ≤ 200k ký tự; LLM concurrency `Semaphore(3)` |
 
 ## 4. Reliability ✅
 

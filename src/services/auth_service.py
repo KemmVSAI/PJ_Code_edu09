@@ -206,11 +206,18 @@ def create_user(email: str, display_name: str, password: str) -> dict:
         raise ValueError("Email đã được đăng ký")
 
     user_id = f"u_{secrets.token_hex(8)}"
-    conn.execute(
-        "INSERT INTO auth_user (user_id, email, display_name, password_hash, created_at) "
-        "VALUES (?, ?, ?, ?, ?)",
-        (user_id, email, display_name.strip(), hash_password(password), _now()),
-    )
+    try:
+        conn.execute(
+            "INSERT INTO auth_user (user_id, email, display_name, password_hash, created_at) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (user_id, email, display_name.strip(), hash_password(password), _now()),
+        )
+    except sqlite3.IntegrityError as exc:
+        # Race: 2 request register cùng email giữa 2 request — SELECT kép đều
+        # pass, UNIQUE constraint chặn 1 → chuyển thành 409 thay vì 500
+        # (gap #3 audit vi mô 29/11).
+        conn.rollback()
+        raise ValueError("Email đã được đăng ký") from exc
     conn.commit()
     logger.info("auth.create_user — user_id=%s", user_id)
     row = conn.execute("SELECT * FROM auth_user WHERE user_id = ?", (user_id,)).fetchone()

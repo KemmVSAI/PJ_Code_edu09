@@ -114,6 +114,19 @@ CREATE TABLE IF NOT EXISTS rag_exchange (
     created_at TEXT NOT NULL
 );
 
+-- Chat log (fix audit 29/11): FE messages là state local — navigate đi rồi
+-- quay lại = mất trắng. Lưu theo lượt để GET /chat/history khôi phục.
+CREATE TABLE IF NOT EXISTS chat_message (
+    message_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+    content TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'complete',
+    refusal_reason TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_chat_message_session ON chat_message (session_id, message_id);
+
 CREATE TABLE IF NOT EXISTS screening_result (
     screening_id INTEGER PRIMARY KEY AUTOINCREMENT,
     session_id TEXT NOT NULL,
@@ -195,11 +208,23 @@ def _migrate_paper_columns(conn: sqlite3.Connection) -> None:
             "ALTER TABLE paper ADD COLUMN venue_quality TEXT NOT NULL DEFAULT 'unknown' "
             "CHECK (venue_quality IN ('A*', 'A', 'B', 'C', 'Q1', 'Q2', 'Q3', 'unranked', 'unknown'))"
         )
+    # Nguồn toàn văn (yêu cầu PDF 29/11): pass-through từ OpenAlex
+    if "best_pdf_url" not in existing:
+        conn.execute("ALTER TABLE paper ADD COLUMN best_pdf_url TEXT NOT NULL DEFAULT ''")
+    if "landing_page_url" not in existing:
+        conn.execute("ALTER TABLE paper ADD COLUMN landing_page_url TEXT NOT NULL DEFAULT ''")
     # Session legacy không tự động được gán cho user đăng nhập; quyền truy cập
     # được kiểm soát tại route/store bằng user_id hoặc sentinel tường minh.
     rs_existing = {r["name"] for r in conn.execute("PRAGMA table_info(research_session)").fetchall()}
     if "user_id" not in rs_existing:
         conn.execute("ALTER TABLE research_session ADD COLUMN user_id TEXT NOT NULL DEFAULT ''")
+    # Field approvals (fix #4 audit 28/11): user tick "Approve" từng trường
+    # summary phải persist — reload mất tick khiến người dùng tưởng đã duyệt.
+    # Kiểm tra cột trên đúng bảng paper_summary (existing là cột paper — nhầm
+    # bảng sẽ duplicate column ở lần _conn thứ 2).
+    ps_existing = {r["name"] for r in conn.execute("PRAGMA table_info(paper_summary)").fetchall()}
+    if "approvals_json" not in ps_existing:
+        conn.execute("ALTER TABLE paper_summary ADD COLUMN approvals_json TEXT NOT NULL DEFAULT '{}'")
 
 
 def _now() -> str:
@@ -396,6 +421,8 @@ def _row_to_paper(row: sqlite3.Row) -> PaperOut:
         relevance_score=row["relevance_score"] if "relevance_score" in keys else 0.0,
         open_access=row["open_access"] if "open_access" in keys else "unknown",
         venue_quality=row["venue_quality"] if "venue_quality" in keys else "unknown",
+        best_pdf_url=row["best_pdf_url"] if "best_pdf_url" in keys else "",
+        landing_page_url=row["landing_page_url"] if "landing_page_url" in keys else "",
     )
 
 
@@ -422,8 +449,8 @@ def upsert_papers(session_id: str, papers: list[PaperOut]) -> tuple[list[PaperOu
             skipped.append(paper.paper_id)
             continue
         conn.execute(
-            "INSERT INTO paper (paper_id, session_id, title, authors_json, year, venue, doi, abstract, source_type, cited_by_count, relevance_score, open_access, venue_quality, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO paper (paper_id, session_id, title, authors_json, year, venue, doi, abstract, source_type, cited_by_count, relevance_score, open_access, venue_quality, best_pdf_url, landing_page_url, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 paper.paper_id,
                 session_id,
@@ -438,6 +465,8 @@ def upsert_papers(session_id: str, papers: list[PaperOut]) -> tuple[list[PaperOu
                 paper.relevance_score,
                 paper.open_access,
                 paper.venue_quality,
+                paper.best_pdf_url,
+                paper.landing_page_url,
                 now,
             ),
         )
@@ -689,6 +718,7 @@ def list_summaries(session_id: str) -> list[dict]:
 
 
 def _summary_row(row) -> dict:
+    keys = row.keys()
     return {
         "paper_id": row["paper_id"],
         "summary_status": row["summary_status"],
@@ -696,7 +726,35 @@ def _summary_row(row) -> dict:
         "source_type": row["source_type"],
         "user_edited": bool(row["user_edited"]),
         "truncated": bool(row["truncated"]),
+        # Field approvals (fix #4 audit 28/11) — cột do migration thêm; row cũ
+        # không có cột thì trả {} (giữ tương thích DB dựng trước migration).
+        "approvals": (
+            json.loads(row["approvals_json"] or "{}") if "approvals_json" in keys else {}
+        ),
     }
+
+
+def update_summary_approval(session_id: str, paper_id: str, field_name: str, approved: bool) -> dict | None:
+    """Persist tick Approve của user cho 1 trường summary (fix #4 audit 28/11).
+
+    Reload không được làm mất tick — người dùng cần thấy trường nào đã duyệt.
+    """
+    summary = get_summary(session_id, paper_id)
+    if summary is None or field_name not in summary["fields"]:
+        return None
+    conn = _conn()
+    approvals = summary.get("approvals", {})
+    if approved:
+        approvals[field_name] = True
+    else:
+        approvals.pop(field_name, None)
+    conn.execute(
+        "UPDATE paper_summary SET approvals_json = ? WHERE session_id = ? AND paper_id = ?",
+        (json.dumps(approvals, ensure_ascii=False), session_id, paper_id),
+    )
+    conn.commit()
+    summary["approvals"] = approvals
+    return summary
 
 
 def update_summary_field(session_id: str, paper_id: str, field_name: str, value: str) -> dict | None:
@@ -770,6 +828,61 @@ def list_rag_exchanges(session_id: str) -> list[dict]:
             "created_at": r["created_at"],
         }
         for r in rows
+    ]
+
+
+# ---------------------------------------------------------------------------
+# Chat log (Agent chat) — persistence cho restore sau navigate/F5.
+# ---------------------------------------------------------------------------
+
+
+def save_chat_message(
+    session_id: str, role: str, content: str, status: str = "complete", refusal_reason: str = ""
+) -> dict:
+    """Lưu 1 lượt chat (user hoặc assistant) — FAIL LOUDLY nếu role sai."""
+    if role not in ("user", "assistant"):
+        raise ValueError(f"chat_message role không hợp lệ: {role!r}")
+    conn = _conn()
+    now = _now()
+    cur = conn.execute(
+        "INSERT INTO chat_message (session_id, role, content, status, refusal_reason, created_at) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        (session_id, role, content, status, refusal_reason, now),
+    )
+    conn.commit()
+    return {
+        "message_id": cur.lastrowid,
+        "session_id": session_id,
+        "role": role,
+        "content": content,
+        "status": status,
+        "refusal_reason": refusal_reason,
+        "created_at": now,
+    }
+
+
+def list_chat_messages(session_id: str, limit: int = 100) -> list[dict]:
+    """Chat log theo thứ tự thời gian (message_id ASC) — FE khôi phục hội thoại."""
+    rows = (
+        _conn()
+        .execute(
+            "SELECT * FROM chat_message WHERE session_id = ? "
+            "ORDER BY message_id DESC LIMIT ?",
+            (session_id, limit),
+        )
+        .fetchall()
+    )
+    return [
+        {
+            "message_id": r["message_id"],
+            "session_id": r["session_id"],
+            "role": r["role"],
+            "content": r["content"],
+            "status": r["status"],
+            "refusal_reason": r["refusal_reason"],
+            "created_at": r["created_at"],
+        }
+        for r in reversed(rows)
     ]
 
 
@@ -981,7 +1094,17 @@ def save_export_record(approval_id: int, file_name: str, export_file_hash: str) 
     }
 
 
-def list_export_records(approval_id: int) -> list[dict]:
+def list_export_records(approval_id: int, session_id: str | None = None) -> list[dict]:
+    """Export records của 1 approval. session_id khác None → verify approval
+    thuộc đúng session (gap #1 audit vi mô 29/11: approval_id đoán được —
+    leak file_name + hash của user khác nếu chỉ check session ở route)."""
+    if session_id is not None:
+        owned = _conn().execute(
+            "SELECT 1 FROM approval_snapshot WHERE approval_id = ? AND session_id = ?",
+            (approval_id, session_id),
+        ).fetchone()
+        if owned is None:
+            return []
     rows = _conn().execute(
         "SELECT * FROM export_record WHERE approval_id = ? ORDER BY export_id DESC",
         (approval_id,),

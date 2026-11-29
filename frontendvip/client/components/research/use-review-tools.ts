@@ -14,7 +14,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   askRAG,
+  authHeaders,
   editSummaryField,
+  updateSummaryApproval,
   getSummaries,
   summarizePaper,
   type RAGCitation,
@@ -122,7 +124,37 @@ export function useReviewTools(
   const [summariesLoading, setSummariesLoading] = useState(false);
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [approvals, setApprovals] = useState<Record<string, boolean>>({});
-  const [columns, setColumns] = useState<MatrixColumn[]>(DEFAULT_COLUMNS);
+  // Custom columns persist (audit 28/11 — fix #5): localStorage theo session —
+  // reload mất cột tự tạo khiến người dùng phải tạo lại tay.
+  const columnsKey = `litreview.matrix.columns.${sessionId}`;
+  const [columns, setColumns] = useState<MatrixColumn[]>(() => {
+    try {
+      const saved = localStorage.getItem(
+        `litreview.matrix.columns.${sessionId}`,
+      ) as string | null;
+      if (saved) return JSON.parse(saved) as MatrixColumn[];
+    } catch {
+      /* localStorage bị chặn — dùng default */
+    }
+    return DEFAULT_COLUMNS;
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(columnsKey, JSON.stringify(columns));
+    } catch {
+      /* localStorage bị chặn — bỏ qua */
+    }
+  }, [columns, columnsKey]);
+
+  // Đổi session → đọc lại columns của session đó (columnsKey đổi)
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(columnsKey) as string | null;
+      setColumns(saved ? (JSON.parse(saved) as MatrixColumn[]) : DEFAULT_COLUMNS);
+    } catch {
+      setColumns(DEFAULT_COLUMNS);
+    }
+  }, [columnsKey]);
   const [sort, setSort] = useState<MatrixSort>(null);
   const [evidenceTarget, setEvidenceTarget] = useState<EvidenceTarget | null>(
     null,
@@ -136,6 +168,20 @@ export function useReviewTools(
   // ── Load summaries + RAG history từ backend khi đổi session/papers ──
   const summaryIdsKey = collectedPapers.map((p) => p.id).join("|");
 
+  // Session leak fix phần 2 (audit 29/11): đổi session → reset state thuộc
+  // phiên cũ (rag loading/result, evidence đang mở, paper summary đang xem,
+  // edits/approvals local). requestId guard chỉ chống kết quả về MUỘN —
+  // không chống kết quả đã set TRƯỚC khi đổi session.
+  useEffect(() => {
+    setRag({ status: "idle" });
+    setEvidenceTarget(null);
+    setSummaryPaperId(null);
+    setEdits({});
+    setApprovals({});
+    setRagHistory([]);
+    setHistoryLoaded([]);
+  }, [sessionId]);
+
   useEffect(() => {
     if (!sessionId) return;
     let cancelled = false;
@@ -146,6 +192,19 @@ export function useReviewTools(
         const map: Record<string, SummaryInfo> = {};
         for (const item of items) map[item.paper_id] = item;
         setSummaries(map);
+        // Khôi phục approvals đã persist (fix #4) — MERGE vào state hiện tại thay
+        // vì replace: user tick trong phiên (chưa kịp persist xong) không bị đè
+        // khi add paper làm summaryIdsKey đổi (audit vòng 3).
+        setApprovals((previous) => {
+          const merged = { ...previous };
+          for (const item of items) {
+            for (const [backendField] of Object.entries(item.approvals ?? {})) {
+              const uiField = BACKEND_FIELD_TO_UI[backendField];
+              if (uiField) merged[cellKey(item.paper_id, uiField)] = true;
+            }
+          }
+          return merged;
+        });
       })
       .catch(() => {
         /* silent — các field sẽ hiển thị Not reported */
@@ -159,45 +218,28 @@ export function useReviewTools(
   }, [sessionId, summaryIdsKey]);
 
   // ── RAG history (GET /sessions/{id}/rag) — phục hồi câu hỏi cũ (FR-SES-04) ──
+  // Race fix (#2 audit 28/11): history load có thể về TRƯỚC collectedPapers
+  // (ref rỗng) → citations map null và bị filter mất nguồn. Tách 2 pha: fetch
+  // raw history trước, map sang sources CHỈ KHI papers đã load (summaryIdsKey
+  // ổn định + summariesLoading false) — khi đó collectedPapersRef đã đầy.
+  const [historyLoaded, setHistoryLoaded] = useState<
+    {
+      question: string;
+      answer: string;
+      answer_status: string;
+      citations: RAGCitation[];
+    }[]
+  >([]);
   useEffect(() => {
     if (!sessionId) return;
     let cancelled = false;
-    fetch(`${import.meta.env.VITE_API_URL ?? "http://localhost:8000"}/api/v1/sessions/${sessionId}/rag`)
+    setHistoryLoaded([]);
+    fetch(`${import.meta.env.VITE_API_URL ?? "http://localhost:8000"}/api/v1/sessions/${sessionId}/rag`, {
+      headers: authHeaders(),
+    })
       .then((resp) => (resp.ok ? resp.json() : []))
       .then((items) => {
-        if (cancelled) return;
-        const history: EvidenceAnswer[] = (
-          items as {
-            question: string;
-            answer: string;
-            answer_status: string;
-            citations: RAGCitation[];
-          }[]
-        ).map((item) => ({
-          content: item.answer,
-          citations: item.citations.map((c) => c.paper_id),
-          sources: item.citations
-            .map((c) => {
-              const paper = collectedPapersRef.current.find(
-                (p) => p.id === c.paper_id,
-              );
-              if (!paper) return null;
-              return {
-                paper,
-                passage: {
-                  id: c.chunk_id,
-                  section:
-                    c.source_type === "abstract" ? "Abstract" : "Metadata",
-                  page: 0,
-                  text: c.snippet,
-                },
-              };
-            })
-            .filter((s): s is EvidenceSource => s !== null),
-          sufficient: item.answer_status === "sufficient_evidence",
-          answerStatus: item.answer_status,
-        }));
-        setRagHistory(history);
+        if (!cancelled) setHistoryLoaded(items);
       })
       .catch(() => {
         /* silent */
@@ -206,6 +248,36 @@ export function useReviewTools(
       cancelled = true;
     };
   }, [sessionId]);
+
+  useEffect(() => {
+    if (!sessionId || historyLoaded.length === 0) return;
+    if (summariesLoading) return; // papers chưa load xong — đợi
+    const history: EvidenceAnswer[] = historyLoaded.map((item) => ({
+      content: item.answer,
+      citations: item.citations.map((c) => c.paper_id),
+      sources: item.citations
+        .map((c) => {
+          const paper = collectedPapersRef.current.find(
+            (p) => p.id === c.paper_id,
+          );
+          if (!paper) return null;
+          return {
+            paper,
+            passage: {
+              id: c.chunk_id,
+              section:
+                c.source_type === "abstract" ? "Abstract" : "Metadata",
+              page: 0,
+              text: c.snippet,
+            },
+          };
+        })
+        .filter((s): s is EvidenceSource => s !== null),
+      sufficient: item.answer_status === "sufficient_evidence",
+      answerStatus: item.answer_status,
+    }));
+    setRagHistory(history);
+  }, [sessionId, historyLoaded, summaryIdsKey, summariesLoading]);
 
   const collectedPapersRef = useRef<Paper[]>(collectedPapers);
   collectedPapersRef.current = collectedPapers;
@@ -290,10 +362,25 @@ export function useReviewTools(
     setApprovals((previous) => ({ ...previous, [key]: false }));
   }, []);
 
-  const toggleApproval = useCallback((paperId: string, columnId: string) => {
-    const key = cellKey(paperId, columnId);
-    setApprovals((previous) => ({ ...previous, [key]: !previous[key] }));
-  }, []);
+  // Approval persist (fix #4 audit 28/11): tick Approve từng trường sync BE —
+  // reload không mất tick. Chỉ persist cho trường map được sang backend field
+  // (custom column local thì chỉ lưu state phiên).
+  const toggleApproval = useCallback(
+    (paperId: string, columnId: string) => {
+      const key = cellKey(paperId, columnId);
+      const next = !approvals[key];
+      setApprovals((previous) => ({ ...previous, [key]: next }));
+      const backendName = isExtractionField(columnId)
+        ? UI_TO_BACKEND_FIELD[columnId]
+        : undefined;
+      if (!sessionId || !backendName) return;
+      void updateSummaryApproval(sessionId, paperId, backendName, next).catch(() => {
+        // BE fail → rollback tick (không để UI ảo)
+        setApprovals((previous) => ({ ...previous, [key]: !next }));
+      });
+    },
+    [approvals, sessionId],
+  );
 
   const addColumn = useCallback((label: string) => {
     const trimmed = label.trim();
