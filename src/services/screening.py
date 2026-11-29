@@ -20,7 +20,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, ValidationError
 
 from src.config import get_settings
-from src.services.llm import get_llm
+from src.services.llm import get_llm, limited_ainvoke
 from src.services.session_store import PaperOut
 
 logger = logging.getLogger("ai20k.screening")
@@ -115,7 +115,7 @@ async def classify_paper(paper: PaperOut, research_question: str) -> dict:
             # giữ request chờ lâu; fallback OpenRouter đã ở tầng client LLM.
             await asyncio.sleep(get_settings().screening_retry_backoff_seconds)
         try:
-            resp = await llm.ainvoke(prompt)
+            resp = await limited_ainvoke(llm, prompt)
             content = resp.content if hasattr(resp, "content") else str(resp)
             # Tách JSON khỏi trường hợp LLM bọc markdown fence
             text = content.strip()

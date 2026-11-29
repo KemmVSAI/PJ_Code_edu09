@@ -5,10 +5,12 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { authHeaders } from "@/lib/api";
 import {
   addPapers,
   askRAG,
   chatAgent,
+  getChatHistory,
   getScreeningResults,
   rankPapers,
   searchPapers,
@@ -61,7 +63,11 @@ const EMPTY_WORKSPACE: SearchState = {
  * - chat gọi POST /chat (agent) + resume HITL
  */
 export function useResearchWorkspace(sessionId: string) {
-  const [view, setView] = useState<WorkspaceView>("chat");
+  // Quy trình PRD (flow diagram: RQ → Search → Screening → …): mở Research Chat
+  // ở tab Academic Search trước — Assistant là bước hỏi đáp SAU khi có corpus.
+  // (audit 29/11: trước đây mặc định "chat" — người dùng vào thẳng assistant
+  // trong khi chưa có paper nào, ngược quy trình.)
+  const [view, setView] = useState<WorkspaceView>("search");
   const [collectedPapers, setCollectedPapers] = useState<Paper[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [decisions, setDecisions] = useState<Record<string, PaperDecision>>({});
@@ -142,12 +148,15 @@ export function useResearchWorkspace(sessionId: string) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId, collectedPapers.length]);
 
-  // Load Working Set + screening khi đổi session
-  const reloadSessionData = useCallback(
+  // Refresh data KHÔNG đụng chat/view/decisions — dùng sau screening/addPapers
+  // (bug vòng 3 audit 29/11: runAIScreening gọi reloadSessionData làm MẤT CHAT
+  // vì reload reset messages + getChatHistory đè).
+  const refreshSessionData = useCallback(
     async (sid: string) => {
       try {
         const resp = await fetch(
           `${import.meta.env.VITE_API_URL ?? "http://localhost:8000"}/api/v1/sessions/${sid}/papers`,
+          { headers: authHeaders() },
         );
         if (!resp.ok) return;
         const papers = (await resp.json()) as ApiPaper[];
@@ -170,8 +179,10 @@ export function useResearchWorkspace(sessionId: string) {
           return ui;
         });
         setCollectedPapers(uiPapers);
-        setDecisions((prev) => {
-          const next = { ...prev };
+        // decisions rebuild từ BE (review_status) — KHÔNG merge với state cũ,
+        // nhưng đây là refresh trong cùng session nên BE là nguồn chuẩn.
+        setDecisions(() => {
+          const next: Record<string, PaperDecision> = {};
           for (const item of screening) {
             if (item.review_status === "Accepted" || item.review_status === "Overridden")
               next[item.paper_id] = "include";
@@ -179,14 +190,54 @@ export function useResearchWorkspace(sessionId: string) {
           }
           return next;
         });
-        // Ranking luôn đồng bộ với working set mới — không phụ thuộc effect
-        // [collectedPapers.length] (có thể miss khi length trùng nhau giữa các luồng).
         void refreshRankingRef.current?.();
       } catch {
-        /* silent — empty state hiển thị */
+        /* silent — giữ state hiện tại */
       }
     },
     [],
+  );
+
+  // Load Working Set + screening khi ĐỔI SESSION — reset toàn bộ state phiên cũ
+  // + restore chat log. KHÔNG gọi hàm này sau screening/addPapers (dùng
+  // refreshSessionData) — nếu gọi thì chat vừa chat bị xóa.
+  const reloadSessionData = useCallback(
+    async (sid: string) => {
+      // Session leak fix (audit 28/11): đổi session → reset state thuộc session cũ
+      // (chat messages, view, paper đang xem, selections). Không reset thì chat của
+      // session A hiện ở session B, PaperDetailsPanel lệch working set.
+      setMessages([]);
+      setIsAnswering(false);
+      setDraft("");
+      setView("search"); // session mới/quay lại — bắt đầu đúng quy trình từ Search
+      setActivePaperId(null);
+      setSelectedIds([]);
+      setSearch(EMPTY_WORKSPACE);
+      setSearchHistory([]);
+      // Chat persistence (audit 29/11): khôi phục hội thoại từ GET /chat/history —
+      // navigate đi rồi quay lại / F5 không còn trắng tinh. Fail-silent (session
+      // mới chưa có log → hội thoại trống là đúng).
+      void getChatHistory(sid)
+        .then((history) => {
+          setMessages(
+            history.map((m) => ({
+              id: `saved-${m.message_id}`,
+              role: m.role === "user" ? "user" : "assistant",
+              content: m.content,
+              citations: [],
+              status:
+                m.status === "hitl_interrupt"
+                  ? "pending_approval"
+                  : "complete",
+            })),
+          );
+        })
+        .catch(() => {
+          /* session mới chưa có log — hội thoại trống là đúng */
+        });
+      await refreshSessionData(sid);
+    },
+    [refreshSessionData],
   );
 
   useEffect(() => {
@@ -209,20 +260,25 @@ export function useResearchWorkspace(sessionId: string) {
       const ids = collectedPapers.map((p) => p.id);
       const { screenPapers } = await import("@/lib/api");
       await screenPapers(sessionId, ids);
-      await reloadSessionData(sessionId);
+      await refreshSessionData(sessionId);
       setScreeningStatus("success");
     } catch (err) {
       setScreeningError(err instanceof Error ? err.message : "AI screening thất bại");
       setScreeningStatus("error");
     }
-  }, [sessionId, collectedPapers, reloadSessionData]);
+  }, [sessionId, collectedPapers, refreshSessionData]);
 
   const selectedPapers = useMemo(
     () => collectedPapers.filter((paper) => selectedIds.includes(paper.id)),
     [collectedPapers, selectedIds],
   );
-  const activePaper =
-    activePaperId ? (collectedPapers.find((p) => p.id === activePaperId) ?? null) : null;
+  // activePaper: ưu tiên working set; fallback registry (search results đã
+  // populate — fix View Details, audit 29/11). Panel tự xử lý inSession.
+  const activePaper = activePaperId
+    ? (collectedPapers.find((p) => p.id === activePaperId) ??
+       collectedPapersRegistry.get(activePaperId) ??
+       null)
+    : null;
 
   const selectPaper = useCallback((id: string) => setActivePaperId(id), []);
 
@@ -259,6 +315,7 @@ export function useResearchWorkspace(sessionId: string) {
         .then(() =>
           fetch(
             `${import.meta.env.VITE_API_URL ?? "http://localhost:8000"}/api/v1/sessions/${sessionId}/papers`,
+            { headers: authHeaders() },
           ).then((resp) => (resp.ok ? (resp.json() as Promise<ApiPaper[]>) : [])),
         )
         .then((papers: ApiPaper[]) => {
@@ -344,6 +401,12 @@ export function useResearchWorkspace(sessionId: string) {
             ranForm: form,
             error: null,
           });
+          // Populate registry với search results (fix View Details, audit
+          // 29/11): trước đây registry chỉ có working set → View Details trên
+          // paper chưa Add to session → activePaper null → panel trống.
+          for (const p of resp.results) {
+            collectedPapersRegistry.set(p.paper_id, mapApiPaper(p));
+          }
           setSearchHistory((previous) =>
             [
               {

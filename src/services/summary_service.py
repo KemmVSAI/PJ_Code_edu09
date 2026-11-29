@@ -18,7 +18,7 @@ import logging
 
 from pydantic import BaseModel, Field, ValidationError
 
-from src.services.llm import get_llm
+from src.services.llm import get_llm, limited_ainvoke
 from src.services.session_store import PaperOut
 
 logger = logging.getLogger("ai20k.summary")
@@ -128,7 +128,7 @@ async def summarize_paper(paper: PaperOut) -> dict:
     last_error = ""
     for attempt in range(2):
         try:
-            resp = await llm.ainvoke(prompt)
+            resp = await limited_ainvoke(llm, prompt)
             content = resp.content if hasattr(resp, "content") else str(resp)
             text = content.strip()
             if text.startswith("```"):

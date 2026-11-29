@@ -58,3 +58,10 @@
 | Việt (với Claude Code) | 6 docs đánh giá: value_quantification, feedback_to_changes, pitch_and_qa (outline 10 slide + 14 Q&A), tradeoffs_and_operations (8 tradeoff + 7 metric), test_report (12 tính năng + negative test), ui_ux_report, handover | docs/*.md |
 | — | Checklist điền 84 mục: Đã có 68 / Đang làm 7 / Chưa 9 | checklist.xlsx |
 | — | JOURNAL.md + WORKLOG.md điền thật (deliverable #8/#9) | file này |
+
+## 2026-11-28 → 2026-11-29 (Audit chi tiết 3 vòng + fixes)
+
+| Member | Task | Output |
+|--------|------|--------|
+| Việt (với Claude Code) | Audit 3 vòng FE/BE: session leak (chat/view/decisions/rag), chat persistence (chat_message + GET /chat/history), approval per-field persist (approvals_json + PATCH), summary corpus check (PRD flow), export ownership, register race 409, guardrails gaps (fake data EN, suicide over-block), i18n 2 key VI, Dashboard stale, RecentProjects session param, RAG race | 19 files, pytest 216→222/222 (sau security) |
+| — | Smoke test BE 12 endpoint CI-style (key giả — không đốt quota) | FAILS: 0 | |

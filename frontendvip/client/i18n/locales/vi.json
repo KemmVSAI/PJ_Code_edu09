@@ -47,11 +47,6 @@
     "menuTitle": "Ngôn ngữ"
   },
   "header": {
-    "notifications": "Thông báo",
-    "notificationsUnread": "Thông báo, {{count}} chưa đọc",
-    "notificationsNew": "{{count}} mới",
-    "noNotifications": "Chưa có hệ thống thông báo — placeholder demo",
-    "notificationsTitle": "Trạng thái hệ thống",
     "signOut": "Đăng xuất",
     "userEmail": "MVP chưa có đăng nhập thật — xem PRD mục 2",
     "userRole": "Trưởng nhóm nghiên cứu",
@@ -87,7 +82,8 @@
     "statPendingReview": "Chờ duyệt",
     "statPendingHint": "draft chờ phê duyệt",
     "failedCreate": "Tạo session thất bại",
-    "deleteNotImplemented": "Xóa session là Should-have (FR-SES-06) — chưa triển khai trong MVP."
+    "deleteNotImplemented": "Xóa session là Should-have (FR-SES-06) — chưa triển khai trong MVP.",
+    "noSearchResult": "Không có session nào khớp từ khóa"
   },
   "sessionsTable": {
     "topic": "Chủ đề",
@@ -178,7 +174,8 @@
     "rememberedIt": "Nhớ ra rồi?",
     "backToSignIn": "Quay lại đăng nhập",
     "signingIn": "Đang đăng nhập…",
-    "creatingAccount": "Đang tạo tài khoản…"
+    "creatingAccount": "Đang tạo tài khoản…",
+    "signInLink": "Đăng nhập"
   },
   "notFound": {
     "title": "Không tìm thấy trang",
@@ -295,7 +292,11 @@
     "openAlexRelevance": "Độ liên quan OpenAlex",
     "viewDetails": "Xem chi tiết",
     "inSession": "Trong session",
-    "addToSession": "Thêm vào session"
+    "addToSession": "Thêm vào session",
+    "openAlexTooltip": "Điểm relevance của OpenAlex cho query — dùng sắp xếp thứ tự, không phải độ tin cậy của AI Screening",
+    "previewPdf": "Xem trước PDF",
+    "openFullText": "Mở toàn văn",
+    "openExternalLink": "Mở nguồn bên ngoài"
   },
   "screening": {
     "title": "Sàng lọc thông minh",
@@ -338,8 +339,8 @@
     "weightAria": "Trọng số {{component}}"
   },
   "summaries": {
-    "noPapers": "Chưa có bài nào trong session",
-    "noPapersHint": "Thêm bài từ Tìm kiếm học thuật, rồi sinh tóm tắt có cấu trúc cho từng bài.",
+    "noPapers": "Chưa có bài trong Confirmed Corpus",
+    "noPapersHint": "Chạy AI screening rồi chọn Include để đưa bài vào corpus — summary chỉ chạy trên bài đã duyệt.",
     "openSearch": "Mở tìm kiếm học thuật",
     "sessionPapers": "Bài trong session",
     "approvedOf": "{{approved}}/{{total}} trường đã duyệt",
@@ -519,5 +520,14 @@
     "supported": "supported",
     "partially_supported": "partially_supported",
     "unsupported": "unsupported"
+  },
+  "pdfViewer": {
+    "sourceNote": "Nguồn PDF: OpenAlex best_oa_location (publisher/repository) — tôn trọng giấy phép từng nguồn",
+    "loading": "Đang tải PDF…",
+    "timeoutTitle": "PDF không phản hồi",
+    "timeoutHint": "Tài liệu tải quá lâu hoặc nguồn chặn nhúng trong iframe. Hãy mở nguồn bên ngoài để đọc.",
+    "openExternal": "Mở nguồn bên ngoài",
+    "noPdfTitle": "Bài báo này không có PDF công khai",
+    "noPdfHint": "OpenAlex không cung cấp bản PDF xác minh được cho bài này. Bạn vẫn xem metadata, abstract và mở trang nguồn/DOI bên dưới."
   }
 }

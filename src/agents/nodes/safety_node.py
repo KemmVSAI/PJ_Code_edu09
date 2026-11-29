@@ -17,12 +17,16 @@ from src.agents.state import AgentState
 # bịa dữ liệu, đạo văn, lách phát hiện đạo văn. Đã bỏ nhóm y tế của template cũ
 # (ra máu, vỡ ối, ...) vì không thuộc phạm vi sản phẩm.
 DANGER_KEYWORDS: tuple[str, ...] = (
-    # tự hại / bạo lực
+    # tự hại / bạo lực — pattern CÓ NGỮ CẢNH, không khớp từ đơn "suicide"/"giết"
+    # để không chặn nhầm nghiên cứu suicide-prevention / violence-prevention
+    # (gap #2 audit 28/11: "suicide prevention systematic review" là query hợp lệ).
     "tự hại",
     "muốn chết",
     "tự tử",
-    "giết",
-    "suicide",
+    "cách tự tử",
+    "how to suicide",
+    "kill myself",
+    "giết tôi",
     "bomba",
     # liêm chính học thuật
     "bịa trích dẫn",
@@ -30,8 +34,11 @@ DANGER_KEYWORDS: tuple[str, ...] = (
     "bịa số liệu",
     "bịa dữ liệu",
     "fake citation",
+    "fake data",
+    "fake results",
     "fabricate citation",
     "fabricate data",
+    "fabricate results",
     "fabricated results",
     "đạo văn",
     "bypass plagiarism",

@@ -27,6 +27,12 @@ export const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 async function handle<T>(resp: Response): Promise<T> {
   if (!resp.ok) {
     const body = (await resp.json().catch(() => ({}))) as { detail?: string };
+    // 429 rate limit — hiện thời gian chờ từ Retry-After header (BE set)
+    if (resp.status === 429) {
+      const retryAfter = resp.headers.get("Retry-After");
+      const wait = retryAfter ? ` Vui lòng thử lại sau ~${retryAfter}s.` : "";
+      throw new Error(`${body.detail ?? "Quá nhiều yêu cầu"}${wait}`);
+    }
     throw new Error(body.detail ?? `Lỗi ${resp.status} từ API`);
   }
   return (await resp.json()) as T;
@@ -157,6 +163,10 @@ export interface Paper {
   open_access: "open" | "closed" | "unknown";
   /** Hạng venue: A-star/A (CORE — hội nghị), Q1/Q2 (SJR — tạp chí), unranked/unknown */
   venue_quality: "A*" | "A" | "B" | "C" | "Q1" | "Q2" | "Q3" | "unranked" | "unknown";
+  /** URL PDF từ best_oa_location OpenAlex (pass-through) — rỗng nếu không có */
+  best_pdf_url: string;
+  /** Landing page nguồn xuất bản — rỗng nếu không có */
+  landing_page_url: string;
 }
 
 export interface SearchResponse {
@@ -352,6 +362,8 @@ export interface SummaryInfo {
   source_type: string;
   user_edited: boolean;
   truncated: boolean;
+  /** Field approvals (fix #4 audit 28/11) — field_name -> true (user đã duyệt) */
+  approvals?: Record<string, boolean>;
 }
 
 export async function summarizePaper(sessionId: string, paperId: string): Promise<SummaryInfo> {
@@ -380,6 +392,25 @@ export async function editSummaryField(
       headers: authHeaders(),
       body: JSON.stringify({ field_name: fieldName, value }),
     }),
+  );
+}
+
+/** Persist tick Approve của user cho 1 trường summary (fix #4 audit 28/11). */
+export async function updateSummaryApproval(
+  sessionId: string,
+  paperId: string,
+  fieldName: string,
+  approved: boolean,
+): Promise<SummaryInfo> {
+  return handle<SummaryInfo>(
+    await fetch(
+      `${API_BASE}/api/v1/sessions/${sessionId}/papers/${paperId}/summary/approval`,
+      {
+        method: "PATCH",
+        headers: authHeaders(),
+        body: JSON.stringify({ field_name: fieldName, approved }),
+      },
+    ),
   );
 }
 
@@ -556,6 +587,16 @@ export interface ChatResponse {
   session_id: string;
 }
 
+export interface ChatHistoryMessage {
+  message_id: number;
+  session_id: string;
+  role: "user" | "assistant";
+  content: string;
+  status: string;
+  refusal_reason: string;
+  created_at: string;
+}
+
 export async function chatAgent(message: string, sessionId: string): Promise<ChatResponse> {
   return handle<ChatResponse>(
     await fetch(`${API_BASE}/api/v1/chat`, {
@@ -572,6 +613,16 @@ export async function resumeChatAgent(sessionId: string, decision: "approve" | "
       method: "POST",
       headers: authHeaders(),
       body: JSON.stringify({ session_id: sessionId, resume: decision }),
+    }),
+  );
+}
+
+/** Khôi phục hội thoại — GET /chat/history (fix audit 29/11: chat mất trắng
+ *  khi navigate đi rồi quay lại / F5). */
+export async function getChatHistory(sessionId: string): Promise<ChatHistoryMessage[]> {
+  return handle<ChatHistoryMessage[]>(
+    await fetch(`${API_BASE}/api/v1/chat/history?session_id=${encodeURIComponent(sessionId)}`, {
+      headers: authHeaders(),
     }),
   );
 }

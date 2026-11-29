@@ -27,6 +27,10 @@ export interface Paper {
   openAccess: "open" | "closed" | "unknown";
   /** Hạng venue: A-star/A (CORE), Q1/Q2 (SJR), unranked/unknown */
   venueQuality: "A*" | "A" | "B" | "C" | "Q1" | "Q2" | "Q3" | "unranked" | "unknown";
+  /** URL PDF từ OpenAlex best_oa_location (pass-through) — rỗng nếu không có */
+  bestPdfUrl: string;
+  /** Landing page nguồn xuất bản — rỗng nếu không có */
+  landingPageUrl: string;
   aiRecommendation: PaperDecision;
   /** Nhãn screening thật từ backend (Relevant/Partially/Not/Insufficient) — null khi chưa screen. */
   aiClassification: string | null;
@@ -100,6 +104,8 @@ export const PAPER_CATALOG: Paper[] = [
     relevance: 0,
     openAccess: "open",
     venueQuality: "unranked",
+    bestPdfUrl: "",
+    landingPageUrl: "",
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:
@@ -141,6 +147,8 @@ export const PAPER_CATALOG: Paper[] = [
     relevance: 0,
     openAccess: "open",
     venueQuality: "unranked",
+    bestPdfUrl: "",
+    landingPageUrl: "",
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:
@@ -178,6 +186,8 @@ export const PAPER_CATALOG: Paper[] = [
     relevance: 0,
     openAccess: "open",
     venueQuality: "unranked",
+    bestPdfUrl: "",
+    landingPageUrl: "",
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:
@@ -209,6 +219,8 @@ export const PAPER_CATALOG: Paper[] = [
     relevance: 0,
     openAccess: "open",
     venueQuality: "unranked",
+    bestPdfUrl: "",
+    landingPageUrl: "",
     aiRecommendation: "maybe",
     aiClassification: null,
     aiRationale:
@@ -241,6 +253,8 @@ export const PAPER_CATALOG: Paper[] = [
     relevance: 0,
     openAccess: "open",
     venueQuality: "unranked",
+    bestPdfUrl: "",
+    landingPageUrl: "",
     aiRecommendation: "maybe",
     aiClassification: null,
     aiRationale:
@@ -278,6 +292,8 @@ export const PAPER_CATALOG: Paper[] = [
     relevance: 0,
     openAccess: "open",
     venueQuality: "unranked",
+    bestPdfUrl: "",
+    landingPageUrl: "",
     aiRecommendation: "exclude",
     aiClassification: null,
     aiRationale:
@@ -315,6 +331,8 @@ export const PAPER_CATALOG: Paper[] = [
     relevance: 0,
     openAccess: "open",
     venueQuality: "unranked",
+    bestPdfUrl: "",
+    landingPageUrl: "",
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:
@@ -352,6 +370,8 @@ export const PAPER_CATALOG: Paper[] = [
     relevance: 0,
     openAccess: "open",
     venueQuality: "unranked",
+    bestPdfUrl: "",
+    landingPageUrl: "",
     aiRecommendation: "exclude",
     aiClassification: null,
     aiRationale:
@@ -387,6 +407,8 @@ export const PAPER_CATALOG: Paper[] = [
     relevance: 0,
     openAccess: "open",
     venueQuality: "unranked",
+    bestPdfUrl: "",
+    landingPageUrl: "",
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:
@@ -423,6 +445,8 @@ export const PAPER_CATALOG: Paper[] = [
     relevance: 0,
     openAccess: "open",
     venueQuality: "unranked",
+    bestPdfUrl: "",
+    landingPageUrl: "",
     aiRecommendation: "maybe",
     aiClassification: null,
     aiRationale:
@@ -459,6 +483,8 @@ export const PAPER_CATALOG: Paper[] = [
     relevance: 0,
     openAccess: "open",
     venueQuality: "unranked",
+    bestPdfUrl: "",
+    landingPageUrl: "",
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:

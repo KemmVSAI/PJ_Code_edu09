@@ -79,6 +79,17 @@
 
 ---
 
+### 2026-11-28 → 2026-11-29 (bổ sung — audit chi tiết + fix)
+
+- PR #35 (Cường) Guardrails & Safety + PR #37 (Dương) evaluation report — review, merge
+- Audit 3 vòng: session leak (chat/view/decisions/rag/edits), chat persistence
+  (bảng chat_message + GET /chat/history), approval per-field persist (BE + FE),
+  summary corpus check (PRD flow), export records ownership, register race 409,
+  guardrails 2 gap (fake data EN, suicide over-block), i18n 2 key VI thiếu
+- Verify cuối: pytest 216→222/222 · ruff · tsc · vitest · vite build
+
+---
+
 ## Week 3: 2026-12-01 → — Demo Day (kế hoạch)
 
 ### Mục tiêu tuần này
