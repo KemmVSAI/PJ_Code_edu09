@@ -26,6 +26,18 @@ class ChatResponse(BaseModel):
     session_id: str = Field(default="", description="Thread ID để gửi lại khi resume / chat tiếp")
 
 
+class ChatMessageOut(BaseModel):
+    """1 lượt chat đã lưu — GET /chat/history khôi phục hội thoại (audit 29/11)."""
+
+    message_id: int
+    session_id: str
+    role: Literal["user", "assistant"]
+    content: str
+    status: str = "complete"
+    refusal_reason: str = ""
+    created_at: str
+
+
 class AgentDecision(BaseModel):
     """Output của node `reason` — LLM PHẢI trả đúng schema này.
 
@@ -145,6 +157,14 @@ class PaperOut(BaseModel):
     venue_quality: Literal["A*", "A", "B", "C", "Q1", "Q2", "Q3", "unranked", "unknown"] = Field(
         default="unknown",
         description="Hạng venue: A*/A/B/C theo CORE (hội nghị), Q1/Q2/Q3 theo SJR (tạp chí) — tra từ bảng tĩnh venue",
+    )
+    best_pdf_url: str = Field(
+        default="",
+        description="URL PDF từ best_oa_location của OpenAlex (pass-through, không tự tạo) — rỗng nếu không có PDF",
+    )
+    landing_page_url: str = Field(
+        default="",
+        description="Landing page của nguồn xuất bản (best_oa_location hoặc primary_location) — rỗng nếu không có",
     )
 
 
@@ -284,6 +304,7 @@ class ScreenRequest(BaseModel):
     paper_ids: list[str] = Field(
         default_factory=list,
         description="Bỏ trống → screen toàn bộ Working Set chưa có kết quả; batch tối đa 10/lần",
+        max_length=50,  # Security: chặn payload batch khổng lồ (route vẫn slice 10/lượt)
     )
 
 
@@ -352,6 +373,11 @@ class SummaryUpdateRequest(BaseModel):
     value: str = Field(..., min_length=1, max_length=5000)
 
 
+class SummaryApprovalRequest(BaseModel):
+    field_name: str = Field(..., description="Một trong 5 trường theo FR-SUMM-01")
+    approved: bool = Field(..., description="True = user duyệt trường; False = bỏ tick")
+
+
 # ---------------------------------------------------------------------------
 # Evidence-based RAG (W4) — schemas
 # ---------------------------------------------------------------------------
@@ -412,9 +438,10 @@ class DraftStatusRequest(BaseModel):
 
 
 class DraftContentRequest(BaseModel):
-    """Sửa nội dung draft (FR-APR-03/07) — hash tính lại, status về Pending Review."""
+    """Sửa nội dung draft (FR-APR-03/07) — hash tính lại, status về Pending Review.
+    Body limit: 200_000 ký tự (~trang × hàng trăm) — chống payload vô hạn."""
     draft_id: int
-    content: str = Field(..., min_length=1)
+    content: str = Field(..., min_length=1, max_length=200_000)
 
 # ---------------------------------------------------------------------------
 # Approval & Export (W5) — schemas

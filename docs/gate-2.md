@@ -22,8 +22,8 @@ abstract hay tự viết citation.
 |---|---|---|
 | MVP Demo video (3 phút, user flow end-to-end) | [Google Drive — P-107 G2MVP demo](https://drive.google.com/file/d/1N_WBlErEW4P9sCbdTrIZkeILd4tMFh2t/view?usp=sharing) | ✅ |
 | Architecture diagram | [docs/architecture_diagram.md](architecture_diagram.md) | ✅ cập nhật đúng hệ thống thật |
-| Repo có ≥ 10 PR merged | [GitHub PRs](https://github.com/AI20K-Build-Phase-Cohort-5/P-107/pulls?q=is%3Apr+is%3Aclosed) | ✅ 11 PR merged |
-| README setup instructions + env vars + sample queries | [README.md](../README.md) | ✅ cập nhật cho MVP 2 frontend |
+| Repo có ≥ 10 PR merged | [GitHub PRs](https://github.com/AI20K-Build-Phase-Cohort-5/P-107/pulls?q=is%3Apr+is%3Aclosed) | ✅ 36 PR merged (cập nhật 29/11) |
+| README setup instructions + env vars + sample queries | [README.md](../README.md) | ✅ cập nhật cho frontendvip (React 18 + Vite) |
 | Eval evidences (≥ 5 test case manual với output thật) | [eval/README.md](../eval/README.md) + [eval/results/](../eval/results/) | ✅ chi tiết bên dưới |
 
 ## Kiến trúc MVP (tóm tắt — chi tiết ở architecture_diagram.md)

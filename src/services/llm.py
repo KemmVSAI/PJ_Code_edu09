@@ -13,6 +13,7 @@ router 2 tầng). `get_llm(task_type)` là điểm duy nhất quyết định mo
 Đổi model = đổi 1 dòng .env, không sửa code.
 """
 
+import asyncio
 from typing import Literal
 
 from langchain_openai import ChatOpenAI
@@ -102,3 +103,16 @@ def structured_llm(task_type: str, schema: type):
     trên cùng model. Đây là đường duy nhất để reason/finalize chạy thật.
     """
     return get_llm(task_type).with_structured_output(schema, method="function_calling")
+
+
+# Concurrency limit (Security & Anti-spam): tối đa N LLM calls chạy đồng thời
+# toàn app — batch screening tuần tự sẵn, limit này chặn nhiều user cùng lúc
+# làm sập upstream/quota. N=3: đủ pilot 5 user (mỗi người 1 call tại 1 thời điểm).
+_LLM_SEMAPHORE = asyncio.Semaphore(3)
+
+
+async def limited_ainvoke(llm, prompt: str):
+    """ainvoke có giới hạn concurrency — services NÊN dùng hàm này thay
+    llm.ainvoke trực tiếp. Timeout đã set trên client (request_timeout)."""
+    async with _LLM_SEMAPHORE:
+        return await llm.ainvoke(prompt)

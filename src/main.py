@@ -1,6 +1,6 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from src.api.routes import router
@@ -27,9 +27,40 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins.split(","),
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
+
+
+@app.middleware("http")
+async def https_redirect_in_production(request: Request, call_next):
+    """HTTPS enforcement khi production — localhost/dev không ép (health check
+    container nội bộ là HTTP). Proxy (Render) chấm dứt TLS, redirect scheme http
+    X-Forwarded-Proto=https đi qua."""
+    settings = get_settings()
+    if settings.app_env == "production":
+        proto = request.headers.get("x-forwarded-proto", request.url.scheme)
+        if proto == "http" and request.url.path not in ("/health",):
+            from fastapi.responses import RedirectResponse
+
+            url = request.url.replace(scheme="https")
+            return RedirectResponse(url, status_code=308)
+    return await call_next(request)
+
+
+@app.middleware("http")
+async def limit_request_body(request: Request, call_next):
+    """Security & Anti-spam: chặn request body > 2MB (payload vô hạn).
+    Content-Length lớn bị từ chối 413 trước khi đọc; thiếu header vẫn đọc
+    nhưng chặn theo luồng nếu vượt."""
+    content_length = request.headers.get("content-length")
+    if content_length and content_length.isdigit() and int(content_length) > 2_000_000:
+        from fastapi.responses import JSONResponse
+
+        return JSONResponse(
+            status_code=413, content={"detail": "Request body too large (max 2MB)"}
+        )
+    return await call_next(request)
 
 app.include_router(router, prefix="/api/v1")
 

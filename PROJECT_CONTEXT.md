@@ -2,36 +2,43 @@
 
 > Inspire team 001 (Memio) — Quick Rehydrate + Current Invariants.
 > Đây là file agent đọc ĐẦU TIÊN khi resume session. Giữ < 60 giây để đọc.
+> **Cập nhật 29/11** — khớp trạng thái hiện tại (chi tiết đầy đủ: `CLAUDE.md` + `docs/handover.md`).
 
 ## 0. Quick Rehydrate (≤ 60s)
 
-- **Project**: LitReview Agent — hỗ trợ literature review có citation/evidence.
-- **Stack**: Python 3.11 / FastAPI / LangGraph / LangChain / frontend TBD.
-- **Dev**: `uvicorn src.main:app --reload` (backend), `[lệnh frontend]`.
-- **Test**: `make test`. **Eval**: `python eval/run_eval.py`.
-- **Env**: copy `.env.example` → `.env`, thêm `OPENAI_API_KEY` (optional — mock-first).
+- **Project**: LitReview Agent — hỗ trợ literature review có citation/evidence
+  (search OpenAlex → AI screening + human review → summary → RAG → draft →
+  approval → export DOCX).
+- **Stack**: Python 3.11 target (venv 3.13) / FastAPI ≥0.141 / LangGraph 1.x /
+  LangChain ≥1.4 / SQLite WAL / **frontendvip/** (React 18 + Vite + TS, pnpm).
+- **Dev**: `uvicorn src.main:app --port 8000` (backend), `cd frontendvip && pnpm dev`
+  → :8080 (frontend).
+- **Test**: `pytest tests/ -q` (222 test, mock LLM — không cần API key).
+  **Eval**: `make eval` (offline stub).
+- **Env**: copy `.env.example` → `.env`, điền `OPENROUTER_API_KEY` (screening/
+  summary/RAG/generate) + `AI_LOG_API_KEY` riêng từng người. Free-tier 50 req/ngày.
 
-## 0.1 Current Invariants (để không drift)
+## 0.1 Current Invariants (để không drift — đầy đủ trong CLAUDE.md)
 
 - **Source of truth kỹ thuật**: code trong `src/`. File `.md` chỉ tóm tắt — khi mâu thuẫn,
-  **CODE WINS**. Inspire team 011 source-of-truth rule.
-- **Agent flow**: `src/agents/graph.py` (safety → retrieve → synthesize → validate).
-- **Prompts**: `prompts/*.md` (external, `{{placeholder}}`).
-- **Safety**: DANGER_KEYWORDS ở `nodes/safety_node.py` (cập nhật theo domain app).
+  **CODE WINS**.
+- **Agent flow**: `src/agents/graph.py` — ReAct: entry → guardrail → reason → act
+  (HITL cho tool rủi ro) → assess → finalize. Node safety/retrieve/synthesize/validate
+  trong `nodes/` là pattern tham khảo, KHÔNG wire vào graph.
+- **Research pipeline** (W1–W5) KHÔNG đi qua graph — services gọi `get_llm()` trực tiếp.
+- **Prompts**: `prompts/*.md` (external, `{{placeholder}}`); service prompt là Python
+  string trong service đó (pattern hiện tại).
+- **Safety**: `guardrails.py` (input/output regex + Pydantic) + `safety_node.DANGER_KEYWORDS`
+  domain LitReview (liêm chính học thuật).
 
 ## 0.2 Known Ambiguities / Mismatches (inspire team 011)
 
-Liệt kê chỗ doc-vs-code lệch để agent không tin doc stale:
 - PRD dự kiến Python 3.11 nhưng môi trường hiện tại là Python 3.13; CI vẫn là source of truth.
-- Frontend và nền tảng deploy chưa chốt; xem `docs/prd.md` mục 9.
-- `src/main.py` còn title template `AI20K Agent`; cần đổi cùng PR backend trước demo.
+- `src/main.py` title còn "AI20K Agent" (tên app đăng ký) — tên sản phẩm thương mại là
+  LitReview Agent; đổi title cùng PR backend nếu muốn.
+- Frontend `frontend/` (Next.js cũ) ĐÃ XÓA — chỉ còn `frontendvip/`.
 
 ## 1. Quyết định kỹ thuật (link ADR)
 
-Xem `WORKLOG.md` mục ADR. Mỗi quyết định lớn ghi theo format:
-`[ADR-XXX] Context / Options / Decision / Consequences` (inspire team 010).
-
-## 2. Cập nhật file này
-
-Khi đổi stack/invariant → UPDATE FILE NÀY TRƯỚC, rồi mới sửa code. File này là contract
-giữa các session agent.
+Xem [docs/tradeoffs_and_operations.md](docs/tradeoffs_and_operations.md) — 8 tradeoff
+có căn cứ số đo (model routing, SQLite, scrypt, ranking deterministic…).

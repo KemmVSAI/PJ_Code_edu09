@@ -26,7 +26,7 @@ export function RecentProjects({ projects }: { projects: ResearchProject[] }) {
         {projects.map((project) => (
           <Link
             key={project.id}
-            to="/research-chat"
+            to={`/research-chat?session=${project.id}`}
             className="group flex flex-col rounded-xl border border-border bg-card p-5 shadow-card transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <div className="flex items-start justify-between gap-3">

@@ -1,5 +1,4 @@
 import {
-  Bell,
   ChevronDown,
   LogOut,
   Menu,
@@ -7,9 +6,11 @@ import {
   PanelLeftClose,
   Search,
 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { useAuth } from "@/lib/auth";
+import { listSessions } from "@/lib/api";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -28,16 +29,6 @@ import { cn } from "@/lib/utils";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { NAV_ITEMS } from "./navigation";
 import { ThemeToggle } from "./ThemeToggle";
-
-/** Mock duy nhất còn lại ở header — MVP PRD không có backend auth/notifications
- *  (docs/prd.md mục 2: chỉ Researcher/Reviewer roles, không user account). UI
- *  giữ placeholder NHƯNG có nhãn rõ: không tuyên bố đây là dữ liệu thật. */
-const NOTIFICATIONS = [
-  {
-    id: 1,
-    unread: true,
-  },
-];
 
 function initialsOf(name: string): string {
   const parts = name.trim().split(/\s+/);
@@ -69,7 +60,67 @@ export function AppHeader({
           NAV_ITEMS.find((item) => item.to === pathname)!.labelKey,
         )
       : t("nav.dashboardDefault");
-  const unreadCount = NOTIFICATIONS.filter((item) => item.unread).length;
+
+  // ── Search Session dropdown (yêu cầu cải thiện #2) ──
+  // Click ô search → dropdown danh sách session (fetch khi mở). Enter → về
+  // Dashboard lọc theo từ khóa (KHÔNG tự mở session đầu tiên). Trên mobile
+  // (ô search ẩn md:) vẫn lọc qua outlet context như cũ.
+  const [sessionQuery, setSessionQuery] = useState("");
+  const [sessionOptions, setSessionOptions] = useState<
+    { id: string; topic: string; status: string }[]
+  >([]);
+  const [sessionLoading, setSessionLoading] = useState(false);
+  const [sessionError, setSessionError] = useState("");
+  const [sessionOpen, setSessionOpen] = useState(false);
+  const searchWrapRef = useRef<HTMLDivElement>(null);
+
+  // Click ngoài → đóng dropdown (không dùng onBlur vì blur xảy ra trước click option)
+  useEffect(() => {
+    if (!sessionOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!searchWrapRef.current?.contains(event.target as Node)) {
+        setSessionOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [sessionOpen]);
+
+  const loadSessions = useCallback(async () => {
+    setSessionLoading(true);
+    setSessionError("");
+    try {
+      const data = await listSessions(50);
+      setSessionOptions(
+        data.map((s) => ({
+          id: s.session_id,
+          topic: s.research_question,
+          status: s.draft_status ?? "",
+        })),
+      );
+    } catch (err) {
+      setSessionError(err instanceof Error ? err.message : "Lỗi tải session");
+    } finally {
+      setSessionLoading(false);
+    }
+  }, []);
+
+  const filteredSessions = useMemo(() => {
+    const q = sessionQuery.trim().toLowerCase();
+    if (!q) return sessionOptions;
+    return sessionOptions.filter(
+      (s) => s.topic.toLowerCase().includes(q) || s.id.toLowerCase().includes(q),
+    );
+  }, [sessionOptions, sessionQuery]);
+
+  const handleSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    // Enter = điều hướng Dashboard + lọc theo từ khóa — KHÔNG tự mở session đầu
+    setSessionOpen(false);
+    onSearchChange(sessionQuery);
+    if (pathname !== "/") navigate("/");
+  };
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/90 px-4 backdrop-blur sm:px-6 lg:px-8">
@@ -105,68 +156,73 @@ export function AppHeader({
       </h1>
 
       <div className="ml-auto flex items-center gap-2 sm:gap-3">
-        <div className="relative hidden w-72 md:block">
+        <div ref={searchWrapRef} className="relative hidden w-72 md:block">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             type="search"
-            value={searchQuery}
-            onChange={(event) => onSearchChange(event.target.value)}
+            value={sessionQuery}
+            onChange={(event) => {
+              setSessionQuery(event.target.value);
+              onSearchChange(event.target.value);
+            }}
+            onFocus={() => {
+              setSessionOpen(true);
+              void loadSessions();
+            }}
+            onKeyDown={handleSearchKeyDown}
             placeholder={t("nav.searchSessions")}
             aria-label={t("nav.searchSessions")}
             className="pl-9"
           />
+          {/* Dropdown session — mở khi focus, lọc theo từ khóa */}
+          {sessionOpen && (
+            <div
+              role="listbox"
+              aria-label={t("nav.searchSessions")}
+              className="absolute left-0 right-0 top-full z-50 mt-2 max-h-80 overflow-y-auto rounded-xl border border-border bg-card shadow-elevated"
+            >
+              {sessionLoading && (
+                <p className="px-4 py-3 text-sm text-muted-foreground">
+                  {t("dashboard.loadingSessions")}
+                </p>
+              )}
+              {!sessionLoading && sessionError && (
+                <p className="px-4 py-3 text-sm text-destructive">{sessionError}</p>
+              )}
+              {!sessionLoading && !sessionError && filteredSessions.length === 0 && (
+                <p className="px-4 py-3 text-sm text-muted-foreground">
+                  {sessionQuery.trim()
+                    ? t("dashboard.noSearchResult")
+                    : t("dashboard.noSessions")}
+                </p>
+              )}
+              {!sessionLoading &&
+                filteredSessions.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    role="option"
+                    aria-selected="false"
+                    onClick={() => {
+                      setSessionOpen(false);
+                      navigate(`/research-chat?session=${s.id}`);
+                    }}
+                    className="flex w-full flex-col gap-0.5 border-b border-border px-4 py-2.5 text-left last:border-b-0 hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
+                  >
+                    <span className="line-clamp-1 text-sm font-medium text-foreground">
+                      {s.topic || s.id}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {s.status} · {s.id.slice(0, 8)}…
+                    </span>
+                  </button>
+                ))}
+            </div>
+          )}
         </div>
 
         <ThemeToggle />
         <LanguageSwitcher />
-
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="outline"
-              size="icon"
-              className="relative"
-              aria-label={t("header.notificationsUnread", { count: unreadCount })}
-            >
-              <Bell className="size-[18px]" />
-              {unreadCount > 0 && (
-                <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-primary ring-2 ring-background" />
-              )}
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-80 overflow-hidden p-0">
-            <div className="flex items-center justify-between px-4 py-3">
-              <span className="text-sm font-semibold">
-                {t("header.notificationsTitle")}
-              </span>
-              <span className="text-xs font-medium text-primary">
-                {t("header.notificationsNew", { count: unreadCount })}
-              </span>
-            </div>
-            <DropdownMenuSeparator className="m-0" />
-            <ul>
-              {NOTIFICATIONS.map((item) => (
-                <li
-                  key={item.id}
-                  className="flex gap-3 border-b border-border px-4 py-3 last:border-b-0"
-                >
-                  <span
-                    className={cn(
-                      "mt-1.5 size-2 shrink-0 rounded-full",
-                      item.unread ? "bg-primary" : "bg-border",
-                    )}
-                  />
-                  <div className="min-w-0">
-                    <p className="text-sm text-foreground">
-                      {t("header.noNotifications")}
-                    </p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">—</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </DropdownMenuContent>
-        </DropdownMenu>
 
         <DropdownMenu>
           <DropdownMenuTrigger className="flex items-center gap-2 rounded-lg p-1 pr-1 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring lg:pr-2">
