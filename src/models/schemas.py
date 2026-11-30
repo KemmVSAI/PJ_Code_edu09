@@ -16,6 +16,7 @@ class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=5000, description="Tin nhắn từ user")
     session_id: str = Field(
         default_factory=lambda: uuid4().hex,
+        min_length=1,
         description="Thread ID cho checkpointer (HITL multi-turn). Bỏ trống → mỗi request một thread mới",
     )
 

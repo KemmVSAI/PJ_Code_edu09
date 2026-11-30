@@ -16,16 +16,21 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import { STATUS_CHIP_STYLES } from "@/components/research/research-ui";
 import { formatDate, useTranslation } from "@/i18n";
+import { Loader2 } from "lucide-react";
 import {
   approveDraft,
+  getCorpus,
   downloadDocx,
   exportDocx,
   generateDraft,
   getApproval,
   getDraft,
   getExportHistory,
+  updateDraftContent,
   type ApprovalInfo,
   type DraftInfo,
   type ExportRecord,
@@ -64,6 +69,15 @@ export default function ReviewExport() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  // Draft Editor tích hợp (yêu cầu gộp 30/11): sửa nội dung ngay trong trang —
+  // không cần trang Draft Editor riêng. Chỉ cho sửa khi chưa Approved (hash
+  // khớp approval — sửa sau Approve sẽ invalidate snapshot, FR-APR-04b).
+  const [editing, setEditing] = useState(false);
+  const [content, setContent] = useState("");
+  const [dirty, setDirty] = useState(false);
+  // Precondition (yêu cầu 30/11): user cần biết paper đã chọn/duyệt chưa —
+  // corpus rỗng thì Generate chắc chắn 422, disable nút + hiển thị hướng dẫn.
+  const [corpusCount, setCorpusCount] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     if (!sessionId) return;
@@ -76,6 +90,10 @@ export default function ReviewExport() {
         return;
       }
       setDraft(d);
+      // Draft Editor tích hợp: đồng bộ content state khi load draft mới
+      setContent(d.content);
+      setDirty(false);
+      setEditing(false);
       const ap = await getApproval(sessionId, d.draft_id).catch(() => null);
       // approval chỉ hợp lệ khi hash khớp draft hiện hành (FR-APR-04b)
       setApproval(ap && ap.status === "Active" ? ap : null);
@@ -86,6 +104,11 @@ export default function ReviewExport() {
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : t("draftEditor.failedLoad"));
+    } finally {
+      // Precondition: luôn fetch corpus count (kể cả khi chưa có draft)
+      await getCorpus(sessionId)
+        .then((papers) => setCorpusCount(papers.length))
+        .catch(() => setCorpusCount(null));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId]);
@@ -93,6 +116,29 @@ export default function ReviewExport() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Draft Editor tích hợp (yêu cầu gộp 30/11): save content qua PATCH —
+  // BE hash tính lại + status về Pending Review → approval stale chặn export.
+  async function handleSaveDraft() {
+    if (!draft?.draft_id || !sessionId || !dirty) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const updated = await updateDraftContent(sessionId, draft.draft_id, content);
+      setDraft(updated);
+      setDirty(false);
+      setEditing(false);
+      // Sửa draft → approval cũ stale (hash không khớp) — reload để panel
+      // cập nhật đúng trạng thái (cái này thay đổi, cái kia phải theo).
+      await load();
+      setMessage(t("draftEditor.savedMessage"));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("draftEditor.saveFailed"));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function handleApprove() {
     if (!draft?.draft_id || !sessionId) return;
@@ -215,13 +261,77 @@ export default function ReviewExport() {
             total: claims.length,
           })}
         </span>
+        {/* Step checklist (yêu cầu 30/11): user thấy mình đang ở bước nào trong
+            4 bước bắt buộc — ✓ xanh / • xám. Không hiện ✗ đỏ (chưa làm ≠ sai). */}
+        <span
+          className="hidden items-center gap-1.5 text-[11px] md:flex"
+          aria-label={t("reviewExport.stepChecklist")}
+        >
+          {[
+            {
+              label: t("reviewExport.stepCorpus"),
+              done: corpusCount !== null && corpusCount > 0,
+            },
+            { label: t("reviewExport.stepDraft"), done: Boolean(draft?.draft_id) },
+            {
+              label: t("reviewExport.stepApprove"),
+              done: Boolean(approval),
+            },
+            {
+              label: t("reviewExport.stepExport"),
+              done: exports.length > 0,
+            },
+          ].map(({ label, done }) => (
+            <span
+              key={label}
+              className={cn(
+                "rounded-full border px-2 py-0.5 font-medium",
+                done
+                  ? "border-success/40 bg-success-soft text-success-soft-foreground"
+                  : "border-border bg-muted text-muted-foreground",
+              )}
+            >
+              {done ? "✓" : "•"} {label}
+            </span>
+          ))}
+        </span>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            setEditing((prev) => !prev);
+            if (editing && draft) setContent(draft.content); // Hủy bỏ — khôi phục nội dung
+            setDirty(false);
+          }}
+          disabled={busy || !draft?.draft_id || Boolean(approval)}
+          title={
+            approval
+              ? t("draftEditor.lockedAfterApproval")
+              : t("draftEditor.editTooltip")
+          }
+        >
+          <FileText className="size-4" />
+          {editing ? t("draftEditor.cancelEdit") : t("draftEditor.editContent")}
+        </Button>
+        {editing && (
+          <Button size="sm" onClick={handleSaveDraft} disabled={busy || !dirty}>
+            <Check className="size-4" /> {t("draftEditor.saveContent")}
+          </Button>
+        )}
         <Button
           variant="outline"
           size="sm"
           onClick={handleGenerate}
-          disabled={busy}
+          disabled={busy || editing || corpusCount === 0}
         >
-          <ShieldCheck className="size-4" /> {t("reviewExport.generateRebuild")}
+          {busy ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <ShieldCheck className="size-4" />
+          )}{" "}
+          {busy
+            ? t("reviewExport.generating")
+            : t("reviewExport.generateRebuild")}
         </Button>
       </div>
 
@@ -235,7 +345,20 @@ export default function ReviewExport() {
           {error}
         </div>
       )}
-      {unsupported.length > 0 && (
+      {/* Precondition banner (yêu cầu 30/11) + nút hành động: user biết mình
+          đang ở đâu trong flow VÀ biết bấm đi đâu để khắc phục */}
+      {corpusCount === 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-warning-soft px-5 py-2 text-xs text-warning-soft-foreground">
+          <span>{t("reviewExport.preconditionCorpus")}</span>
+          <Link
+            to={`/research-chat?session=${sessionId}`}
+            className="rounded-md border border-warning-soft-foreground/30 px-2 py-1 font-semibold hover:bg-warning-soft-foreground/10"
+          >
+            {t("reviewExport.goToScreening")} →
+          </Link>
+        </div>
+      )}
+      {corpusCount !== null && corpusCount > 0 && unsupported.length > 0 && (
         <div className="border-b bg-destructive-soft px-5 py-2 text-xs text-destructive-soft-foreground">
           {t("reviewExport.unsupportedBanner", { count: unsupported.length })}
         </div>
@@ -298,6 +421,11 @@ export default function ReviewExport() {
                 <div className="flex items-center justify-between border-b bg-muted/60 px-6 py-3">
                   <span className="text-xs font-medium text-muted-foreground">
                     {t("reviewExport.synthesisLabel")}
+                    {dirty && (
+                      <span className="ml-2 text-warning-soft-foreground">
+                        {t("draftEditor.unsavedChanges")}
+                      </span>
+                    )}
                   </span>
                   <span className="text-xs text-muted-foreground">
                     {approval
@@ -307,20 +435,34 @@ export default function ReviewExport() {
                       : t("reviewExport.notApprovedYet")}
                   </span>
                 </div>
-                <article className="space-y-4 p-7 sm:p-10">
-                  <div className="text-center">
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-                      {t("reviewExport.literatureReview")}
-                    </p>
-                  </div>
-                  {draft.content.split("\n").map((para, i) =>
-                    para.trim() ? (
-                      <p key={i} className="text-[15px] leading-7 text-foreground">
-                        {para}
+                {editing && !approval ? (
+                  // Draft Editor tích hợp: textarea sửa trực tiếp — PATCH
+                  // /draft/content khi Save (hash mới → approval stale).
+                  <Textarea
+                    value={content}
+                    onChange={(e) => {
+                      setContent(e.target.value);
+                      setDirty(true);
+                    }}
+                    className="min-h-[480px] resize-y rounded-none border-0 bg-transparent p-7 text-[15px] leading-7 shadow-none focus-visible:ring-0 sm:p-10"
+                    aria-label={t("draftEditor.contentAria")}
+                  />
+                ) : (
+                  <article className="space-y-4 p-7 sm:p-10">
+                    <div className="text-center">
+                      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+                        {t("reviewExport.literatureReview")}
                       </p>
-                    ) : null,
-                  )}
-                </article>
+                    </div>
+                    {content.split("\n").map((para, i) =>
+                      para.trim() ? (
+                        <p key={i} className="text-[15px] leading-7 text-foreground">
+                          {para}
+                        </p>
+                      ) : null,
+                    )}
+                  </article>
+                )}
                 <div className="flex items-center justify-between border-t bg-muted/60 px-6 py-3 text-xs text-muted-foreground">
                   <span>
                     {t("reviewExport.contentHash", {

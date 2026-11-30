@@ -62,3 +62,19 @@ async def test_resume_surfaces_second_interrupt(client, monkeypatch):
 
     assert resumed.status_code == 200
     assert resumed.json()["response"].startswith("[CẦN PHÊ DUYỆT]")
+
+
+
+@pytest.mark.asyncio
+async def test_resume_without_pending_interrupt_409(client, monkeypatch):
+    """Audit vòng 7: resume khi KHÔNG có interrupt pending → 409 (không chạy
+    agent từ đầu đốt quota). Server restart mất MemorySaver → state rỗng."""
+
+    # session đã tồn tại (client tạo qua POST /sessions với token) nhưng
+    # checkpointer trống → state.next rỗng → 409
+    created = (await client.post("/api/v1/sessions", json={"message": "no interrupt"})).json()
+    resp = await client.post(
+        "/api/v1/chat/resume",
+        json={"session_id": created["session_id"], "resume": "approve"},
+    )
+    assert resp.status_code == 409
