@@ -38,6 +38,9 @@
 
 # ---- Stage 1: Build ----
 
+
+
+# ---- Stage 1: Build ----
 FROM python:3.11-slim AS builder
 
 WORKDIR /app
@@ -50,23 +53,21 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
+# Copy installed dependencies
 COPY --from=builder /install /usr/local
 
+# Create non-root application user
 RUN useradd -m appuser
 
+# Copy application code
 COPY . .
 
-# Prepare data directory
-RUN mkdir -p /app/data && chown -R appuser:appuser /app
+# Create data directory
+RUN mkdir -p /app/data
 
-# Startup script runs as root to prepare the mounted volume
-COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
-RUN chmod +x /usr/local/bin/docker-entrypoint.sh
-
+# Railway mounts the persistent Volume at /app/data.
+# Prepare its permissions at container startup, then run as appuser.
 EXPOSE 8080
 
-ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
+CMD ["sh", "-c", "mkdir -p /app/data && chown -R appuser:appuser /app/data && exec su -s /bin/sh appuser -c \"exec python -m uvicorn src.main:app --host 0.0.0.0 --port ${PORT:-8080}\""]
 
-EXPOSE 8000
-
-CMD ["sh", "-c", "python -m uvicorn src.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
