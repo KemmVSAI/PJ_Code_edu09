@@ -33,7 +33,7 @@ frontendvip/client/
   lib/api.ts               ĐIỂM DUY NHẤT gọi backend — mọi fetch qua đây
   lib/paper-adapter.ts     Map Paper BE → UI shape
   lib/use-api.ts           React hooks gọi api.ts
-  pages/                   Index (dashboard) / ResearchChat / LitReviewDraft / ReviewExport
+  pages/                   Index (dashboard) / ResearchChat / ReviewExport (Draft Editor tích hợp — /draft-editor redirect)
   components/research/     Tab Search/Screening/Summary/RAG/Matrix + workspace hooks
   i18n/                    VI/EN — thêm key cả 2 locale
 ```

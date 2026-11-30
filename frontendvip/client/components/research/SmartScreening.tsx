@@ -1,4 +1,4 @@
-import { ListChecks, RotateCcw, Sparkles } from "lucide-react";
+import { ListChecks, Loader2, RotateCcw, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
@@ -151,6 +151,26 @@ export function SmartScreening({
               {t("screening.description")}
             </p>
           </div>
+          {/* Chưa Run AI Screening nhưng đã click decision (audit 30/11): BE
+              404 "not been screened" — banner giải thích thay vì im lặng */}
+          {total > 0 && aiScreenedCount === 0 && decidedCount > 0 && (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning-soft px-4 py-2.5 text-xs text-warning-soft-foreground">
+              <span>{t("screening.screenFirstWarning")}</span>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void runAIScreening()}
+                disabled={screeningStatus === "loading"}
+              >
+                {screeningStatus === "loading" ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Sparkles className="size-4" />
+                )}
+                {t("screening.runAIScreening")}
+              </Button>
+            </div>
+          )}
           <div className="flex items-center gap-3">
             <div className="w-full sm:w-64">
               <div className="flex items-baseline justify-between text-xs text-muted-foreground">
