@@ -37,6 +37,7 @@
 
 
 # ---- Stage 1: Build ----
+
 FROM python:3.11-slim AS builder
 
 WORKDIR /app
@@ -55,9 +56,16 @@ RUN useradd -m appuser
 
 COPY . .
 
+# Prepare data directory
 RUN mkdir -p /app/data && chown -R appuser:appuser /app
 
-USER appuser
+# Startup script runs as root to prepare the mounted volume
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+
+EXPOSE 8080
+
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 
 EXPOSE 8000
 
