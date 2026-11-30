@@ -49,9 +49,10 @@ async def chat(request: ChatRequest, http: Request) -> ChatResponse:
     if request.session_id:
         user = _current_user(http)
         if user is not None:
-            existing = session_store.get_session(request.session_id, user_id=user["user_id"])
-            exists_any = session_store.get_session(request.session_id) is not None
-            if exists_any and existing is None:
+            # 1 lần get_session (không scope) + so user_id — thay 2 query
+            # (review PR #41: double-check redundant)
+            existing_any = session_store.get_session(request.session_id)
+            if existing_any is not None and existing_any["user_id"] not in ("", user["user_id"]):
                 # session tồn tại nhưng của user khác → chặn (không tiết lộ nội dung)
                 raise HTTPException(status_code=404, detail="Session does not exist")
     # Tool search_knowledge truy vấn Confirmed Corpus của đúng session (session isolation)
@@ -75,8 +76,14 @@ async def chat(request: ChatRequest, http: Request) -> ChatResponse:
         )
         return response
     except Exception as exc:
+        # Fail-loudly: log FULL exception (debug), trả user thông điệp CHUNG —
+        # str(exc) có thể lộ internals (URL, key pattern) khi key/endpoint sai.
+        # 502 Bad Gateway: lỗi từ LLM upstream, không phải logic app.
         logger.error("FAILED /chat — %s", exc)
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=502,
+            detail="The AI service is temporarily unavailable. Please try again shortly.",
+        ) from exc
 
 
 @router.get("/chat/history", response_model=list[ChatMessageOut])
@@ -112,9 +119,21 @@ async def chat_resume(request: ResumeRequest, http: Request) -> ChatResponse:
     # Ownership khớp /chat: CHỈ chặn khi session TỒN TẠI trong DB và của user
     # khác (session auto-gen từ test/script không nằm trong DB → cho qua).
     user = _current_user(http)
-    if user is not None and session_store.get_session(request.session_id) is not None:
-        if session_store.get_session(request.session_id, user_id=user["user_id"]) is None:
+    if user is not None:
+        # 1 lần get_session (không scope) + so user_id — khớp /chat
+        # (review PR #43: double query redundant)
+        existing = session_store.get_session(request.session_id)
+        if existing is not None and existing["user_id"] not in ("", user["user_id"]):
             raise HTTPException(status_code=404, detail="Session does not exist")
+    # Chặn resume khi thread không có pending interrupt (audit vòng 7 — novel
+    # case: server restart mất MemorySaver checkpointer → resume vô nghĩa chạy
+    # agent từ đầu, đốt quota). get_state đọc pending interrupt từ checkpointer.
+    state = agent.get_state(_config(request.session_id))
+    if not state.next:  # next rỗng = graph không đang dừng ở interrupt nào
+        raise HTTPException(
+            status_code=409,
+            detail="Không có phê duyệt nào đang chờ trên session này — gửi tin nhắn mới thay vì resume",
+        )
     try:
         result = await agent.ainvoke(Command(resume=request.resume), config=_config(request.session_id))
         response = _to_chat_response(result, request.session_id)
@@ -123,8 +142,13 @@ async def chat_resume(request: ResumeRequest, http: Request) -> ChatResponse:
         )
         return response
     except Exception as exc:
+        # Fail-loudly: log FULL, trả user thông điệp chung (502 upstream) —
+        # str(exc) có thể lộ internals (khớp /chat fix).
         logger.error("FAILED /chat/resume — %s", exc)
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=502,
+            detail="The AI service is temporarily unavailable. Please try again shortly.",
+        ) from exc
 
 
 @router.get("/status")

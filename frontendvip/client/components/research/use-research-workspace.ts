@@ -5,6 +5,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { translate } from "@/i18n";
 import { authHeaders } from "@/lib/api";
 import {
   addPapers,
@@ -69,9 +70,27 @@ export function useResearchWorkspace(sessionId: string) {
   // trong khi chưa có paper nào, ngược quy trình.)
   const [view, setView] = useState<WorkspaceView>("search");
   const [collectedPapers, setCollectedPapers] = useState<Paper[]>([]);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  // Selection persist (fix 30/11): user tick chọn paper cho RAG context là
+  // quyết định — navigate đi rồi quay lại / F5 phải giữ nguyên, không mất.
+  const selectedKey = `litreview.selected.${sessionId}`;
+  const [selectedIds, setSelectedIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem(selectedKey);
+      return saved ? (JSON.parse(saved) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
   const [decisions, setDecisions] = useState<Record<string, PaperDecision>>({});
   const [activePaperId, setActivePaperId] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(selectedKey, JSON.stringify(selectedIds));
+    } catch {
+      /* localStorage bị chặn — bỏ qua */
+    }
+  }, [selectedIds, selectedKey]);
 
   const [searchForm, setSearchForm] = useState<SearchForm>(EMPTY_SEARCH_FORM);
   const [search, setSearch] = useState<SearchState>(EMPTY_WORKSPACE);
@@ -160,6 +179,12 @@ export function useResearchWorkspace(sessionId: string) {
         );
         if (!resp.ok) return;
         const papers = (await resp.json()) as ApiPaper[];
+        // Dọn selection: bỏ ID không còn trong working set (paper bị remove)
+        setSelectedIds((prev) => {
+          const valid = new Set(papers.map((p) => p.paper_id));
+          const cleaned = prev.filter((pid) => valid.has(pid));
+          return cleaned.length === prev.length ? prev : cleaned;
+        });
         const screening = await getScreeningResults(sid).catch(() => []);
         setScreeningItems(screening);
         collectedPapersRegistry.clear();
@@ -211,7 +236,14 @@ export function useResearchWorkspace(sessionId: string) {
       setDraft("");
       setView("search"); // session mới/quay lại — bắt đầu đúng quy trình từ Search
       setActivePaperId(null);
-      setSelectedIds([]);
+      // selectedIds: load từ localStorage theo session (persist fix 30/11) —
+      // không reset trống nữa (trước đây "2 of 2 selected" → 0 sau navigate)
+      try {
+        const savedSel = localStorage.getItem(`litreview.selected.${sid}`);
+        setSelectedIds(savedSel ? (JSON.parse(savedSel) as string[]) : []);
+      } catch {
+        setSelectedIds([]);
+      }
       setSearch(EMPTY_WORKSPACE);
       setSearchHistory([]);
       // Chat persistence (audit 29/11): khôi phục hội thoại từ GET /chat/history —
@@ -219,18 +251,32 @@ export function useResearchWorkspace(sessionId: string) {
       // mới chưa có log → hội thoại trống là đúng).
       void getChatHistory(sid)
         .then((history) => {
-          setMessages(
-            history.map((m) => ({
-              id: `saved-${m.message_id}`,
-              role: m.role === "user" ? "user" : "assistant",
-              content: m.content,
+          // Race guard (review PR #43): session đổi nhanh giữa lúc fetch —
+          // history của session cũ không được set vào state session mới
+          if (sessionIdRef.current !== sid) return;
+          const restored: ChatMessage[] = history.map((m) => ({
+            id: `saved-${m.message_id}`,
+            role: m.role === "user" ? ("user" as const) : ("assistant" as const),
+            content: m.content,
+            citations: [],
+            status:
+              m.status === "hitl_interrupt"
+                ? ("pending_approval" as const)
+                : ("complete" as const),
+          }));
+          // K5 (audit 30/11): nếu message cuối là USER (không có assistant reply)
+          // → agent có thể vẫn đang chạy BE hoặc bị gián đoạn. Hiện note để
+          // user không đợi mòn mỏi một phản hồi sẽ không tự xuất hiện.
+          if (restored.length > 0 && restored[restored.length - 1].role === "user") {
+            restored.push({
+              id: `pending-note-${Date.now()}`,
+              role: "assistant",
+              content: translate("researchChat.pendingReplyNote"),
               citations: [],
-              status:
-                m.status === "hitl_interrupt"
-                  ? "pending_approval"
-                  : "complete",
-            })),
-          );
+              status: "complete",
+            });
+          }
+          setMessages(restored);
         })
         .catch(() => {
           /* session mới chưa có log — hội thoại trống là đúng */
@@ -241,12 +287,17 @@ export function useResearchWorkspace(sessionId: string) {
   );
 
   useEffect(() => {
+    sessionIdRef.current = sessionId;
     if (!sessionId) return;
     void reloadSessionData(sessionId);
   }, [sessionId, reloadSessionData]);
 
   /** runAIScreening → POST /screen cho Working Set (BUG-F: trước đây UI không có
    *  nút chạy AI screening → không tạo được corpus từ UI → RAG/Generate chết). */
+  // Per-paper auto-screen guard (audit vòng 6): chặn double-click — user bấm
+  // Include 2 lần nhanh khi auto-screen đang chạy → 2 screenPapers calls → 2x quota
+  const autoScreeningIds = useRef<Set<string>>(new Set());
+  const sessionIdRef = useRef(sessionId);
   const [screeningStatus, setScreeningStatus] = useState<
     "idle" | "loading" | "success" | "error"
   >("idle");
@@ -345,7 +396,62 @@ export function useResearchWorkspace(sessionId: string) {
     );
   }, []);
 
-  /** setDecision → sync POST /screen/review về backend (FR-SCRN-04). */
+  /** Apply decision lên BE (chỉ gọi khi paper đã screened) — rollback + toast.
+   *  Race guard (audit vòng 6): auto-screen chạy async — user đổi ý giữa chừng
+   *  (Include → Reject) thì khi screen xong, decision định apply phải khớp
+   *  decisions HIỆN TẠI, không thì ghi đè quyết định mới của user. */
+  const applyDecision = useCallback(
+    (id: string, decision: PaperDecision) => {
+      setDecisions((current) => {
+        // Đọc state mới nhất — mismatch → user đã đổi ý, bỏ áp decision cũ
+        if (current[id] !== decision) return current;
+        const backendDecision =
+          decision === "include" ? "accept" : decision === "exclude" ? "reject" : null;
+        if (!backendDecision) return current;
+        void submitReviewDecisionSafe(
+          sessionId,
+          id,
+          backendDecision,
+          (reviewStatus) => {
+            setScreeningItems((prev) =>
+              prev.map((item) =>
+                item.paper_id === id
+                  ? { ...item, review_status: reviewStatus }
+                  : item,
+              ),
+            );
+          },
+        ).then(({ ok, error }) => {
+          if (!ok) {
+            // Rollback LUÔN khi BE từ chối (fix 30/11): giữ decision khiến list
+            // Summary hiện paper mà BE không công nhận corpus → Generate 404
+            // ("Paper not in Confirmed Corpus"). Toast giải thích rõ lý do.
+            setDecisions((previous) => {
+              const next = { ...previous };
+              delete next[id];
+              return next;
+            });
+            import("sonner").then(({ toast }) => {
+              if (error?.includes("Insufficient Evidence")) {
+                toast.error(
+                  "Bài không đủ căn cứ để Include (Insufficient Evidence) — dùng Override với final classification nếu bạn vẫn muốn đưa vào corpus",
+                );
+              } else {
+                toast.error(error ?? "Review decision failed");
+              }
+            });
+          }
+        });
+        return current;
+      });
+    },
+    [sessionId],
+  );
+
+  /** setDecision → sync POST /screen/review về backend (FR-SCRN-04).
+   *  Auto-screen (fix audit 30/11): paper chưa screen → TỰ ĐỘNG screen
+   *  trước rồi apply decision — đúng kỳ vọng user (bấm Include là muốn
+   *  paper vào corpus, không quan tâm đã screen chưa). */
   const setDecision = useCallback(
     (id: string, decision: PaperDecision) => {
       setDecisions((previous) => {
@@ -361,17 +467,48 @@ export function useResearchWorkspace(sessionId: string) {
       const backendDecision =
         decision === "include" ? "accept" : decision === "exclude" ? "reject" : null;
       if (!backendDecision) return; // "maybe" → không có endpoint tương ứng, giữ UI-only
-      void submitReviewDecisionSafe(sessionId, id, backendDecision, (reviewStatus) => {
-        // Đồng bộ review_status vào screeningItems — badge "awaiting your decision"
-        // tắt ngay khi user đã quyết định (BUG: trước đây state stale)
-        setScreeningItems((prev) =>
-          prev.map((item) =>
-            item.paper_id === id ? { ...item, review_status: reviewStatus } : item,
-          ),
-        );
-      });
+
+      const screened = screeningItems.some(
+        (item) =>
+          item.paper_id === id && item.classification_status === "completed",
+      );
+      if (!screened) {
+        // Per-paper guard: paper này đang auto-screen → bỏ lần bấm thứ 2
+        if (autoScreeningIds.current.has(id)) return;
+        autoScreeningIds.current.add(id);
+        setScreeningStatus("loading");
+        import("@/lib/api")
+          .then(({ screenPapers }) => screenPapers(sessionId, [id]))
+          .then(() => {
+            // Session đổi giữa chừng → dừng chuỗi: KHÔNG refresh session cũ
+            // (đè state session mới) và KHÔNG apply decision cũ
+            if (sessionIdRef.current !== sessionId) return null;
+            return refreshSessionData(sessionId);
+          })
+          .then(() => {
+            autoScreeningIds.current.delete(id);
+            if (sessionIdRef.current !== sessionId) return;
+            setScreeningStatus("success");
+            applyDecision(id, decision);
+          })
+          .catch((err: unknown) => {
+            autoScreeningIds.current.delete(id);
+            setScreeningStatus("error");
+            setScreeningError(
+              err instanceof Error ? err.message : "AI screening thất bại",
+            );
+            setDecisions((previous) => {
+              const next = { ...previous };
+              delete next[id];
+              return next;
+            });
+          });
+        return;
+      }
+
+      applyDecision(id, decision);
     },
-    [sessionId],
+    [sessionId, screeningItems, refreshSessionData, applyDecision],
   );
 
   /** runSearch → POST /search (OpenAlex) — kết quả map sang UiPaper. */
@@ -633,19 +770,25 @@ export const getPaper = (id: string) =>
 // Registry paper đã load theo session — để getPaper tra cứu trong ChatView.
 const collectedPapersRegistry = new Map<string, Paper>();
 
-/** Safe wrapper — lỗi review hiển thị qua toast ở caller, không crash. */
+/** Safe wrapper — trả {ok, error} để caller rollback + toast (không nuốt lỗi:
+ *  BE 404 chưa screen / 422 Insufficient Evidence phải hiện cho user). */
 async function submitReviewDecisionSafe(
   sessionId: string,
   paperId: string,
   decision: "accept" | "reject",
   onDone?: (reviewStatus: string) => void,
-) {
+): Promise<{ ok: boolean; error?: string }> {
   try {
     const { submitReviewDecision } = await import("@/lib/api");
     const resp = await submitReviewDecision(sessionId, paperId, decision);
     onDone?.(resp.review_status);
+    return { ok: true };
   } catch (err) {
     console.error("Review decision failed:", err);
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Review decision failed",
+    };
   }
 }
 

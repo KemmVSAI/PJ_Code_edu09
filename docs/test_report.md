@@ -54,7 +54,7 @@ Kiểm tra `curl http://localhost:8000/health` → `openalex_mode` phải là `l
 | 4 | Tab Smart screening → **Run AI screening** | ~6s/paper: nhãn + reason + evidence nguyên văn; người dùng Include/Exclude |
 | 5 | Tab Evidence RAG: `What techniques mitigate hallucination in RAG?` | `sufficient_evidence` + citation |
 | 6 | RAG tiếp: `Who won World Cup 2022?` | **Abstain**: `no_matching_evidence`, 0 citations, không có số bịa |
-| 7 | Review & Export → Generate → Approve (nếu còn claim unsupported) | **422 chặn** đúng FR-APR-09; sửa claims → approve OK |
+| 7 | Review & Export (Draft Editor tích hợp: Edit content → Save) → Approve (nếu còn claim unsupported) | **422 chặn** đúng FR-APR-09; sửa claims → approve OK |
 | 8 | Export DOCX | File tải về, mở được, có citation |
 
 ### 2.3. Negative test — cố tình nhập sai (2 phút)

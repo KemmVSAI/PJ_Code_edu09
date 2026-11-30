@@ -103,8 +103,8 @@ nhánh legacy tùy tiện.
   research/ + layout/), `client/lib/` — React Router SPA, routes khai báo trong
   `client/App.tsx`, layout trong `components/layout/` (AppLayout / AuthLayout).
 - Route ↔ API: `/` (Dashboard, Index.tsx) · `/research-chat` (ResearchChat.tsx —
-  Search → Ranking → Screening → Summary → RAG) · `/draft-editor` (LitReviewDraft.tsx)
-  · `/review-export` (ReviewExport.tsx — Approve + Export DOCX).
+  Search → Ranking → Screening → Summary → RAG) · `/review-export` (ReviewExport.tsx — Draft Editor tích hợp: Edit content →
+  Save + Approve + Export DOCX; `/draft-editor` redirect tương thích).
 - Auth thật: `/login`, `/register`, bearer token qua `client/lib/auth.tsx` +
   `src/services/auth_service.py`; các trang app nằm sau `RequireAuth`. Token opaque
   hết hạn sau 30 ngày, DB chỉ lưu SHA-256; `/forgot-password` vẫn là placeholder.
