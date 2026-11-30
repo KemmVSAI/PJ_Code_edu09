@@ -48,11 +48,11 @@ hướng dẫn chạy screening trước).
 
 | Chi tiết | Hiện trạng | Bằng chứng code |
 |---|---|---|
-| Toast thông báo | Có — success/error/info cho action chính (tạo session, generate, export) | `toast.*` trong Index/ReviewExport/LitReviewDraft |
+| Toast thông báo | Có — success/error/info cho action chính (tạo session, generate, export) | `toast.*` trong Index/ReviewExport |
 | Xác nhận hành động phá hủy | Có — AlertDialog component sẵn (shadcn); delete session hiện toast "not implemented" (không xóa dữ liệu — an toàn hơn confirm giả) | components/ui/alert-dialog.tsx |
 | **Hoàn tác (undo)** | **Có 2 chỗ thật**: Summary field revert về giá trị AI (`revertEdit`); Matrix xóa cột khôi phục được (`restoreColumn`) | use-review-tools.ts:283, ComparisonMatrix.tsx:129 |
 | Loading state | Skeleton ở 6/6 màn hình dữ liệu (search, screening, summary, matrix, dashboard, RAG) | `Skeleton` trong 6 component |
-| Empty state | Corpus rỗng → hướng dẫn chạy screening; chưa có draft → hướng dẫn Generate; session trống → hướng dẫn tạo | Empty states trong SmartScreening/ReviewExport/LitReviewDraft/Index |
+| Empty state | Corpus rỗng → hướng dẫn chạy screening; chưa có draft → hướng dẫn Generate; session trống → hướng dẫn tạo | Empty states trong SmartScreening/ReviewExport/Index |
 | Error state | Error banner + **nút Retry** (search), toast lỗi (action), role="alert" cho screen reader | AcademicSearch.tsx (search.retrySearch) |
 | A11y | aria-busy/aria-label/aria-invalid/role="alert"/role="status" rải khắp; focus-visible ring; SheetTitle sr-only | Toàn bộ component research |
 | Dark mode | Toggle theme + token màu semantic (success/warning/info/destructive) light+dark, WCAG AA | ThemeToggle.tsx, global.css |

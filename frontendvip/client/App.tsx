@@ -18,7 +18,6 @@ import NotFound from "./pages/NotFound";
 import Register from "./pages/Register";
 import ResearchChat from "./pages/ResearchChat";
 import ReviewExport from "./pages/ReviewExport";
-import LitReviewDraft from "./pages/LitReviewDraft";
 
 const queryClient = new QueryClient();
 
@@ -68,7 +67,7 @@ const App = () => (
                 >
                   <Route path="/" element={<Index />} />
                   <Route path="/research-chat" element={<ResearchChat />} />
-                  <Route path="/draft-editor" element={<LitReviewDraft />} />
+                  <Route path="/draft-editor" element={<Navigate to="/review-export" replace />} />
                   <Route path="/review-export" element={<ReviewExport />} />
                 </Route>
                 <Route path="*" element={<NotFound />} />

@@ -27,6 +27,18 @@ export const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 async function handle<T>(resp: Response): Promise<T> {
   if (!resp.ok) {
     const body = (await resp.json().catch(() => ({}))) as { detail?: string };
+    // 401 giữa phiên (token hết hạn/thu hồi) → logout + đá về login —
+    // không thì user kẹt với toast lỗi mỗi action (audit 30/11 D4).
+    // Bỏ qua các auth endpoint để trang login tự xử lý lỗi của chính nó.
+    if (
+      resp.status === 401 &&
+      !resp.url.includes("/api/v1/auth/login") &&
+      !resp.url.includes("/api/v1/auth/register")
+    ) {
+      localStorage.removeItem("litreview.token");
+      window.location.href = "/login";
+      throw new Error("Phiên đăng nhập đã hết hạn — vui lòng đăng nhập lại");
+    }
     // 429 rate limit — hiện thời gian chờ từ Retry-After header (BE set)
     if (resp.status === 429) {
       const retryAfter = resp.headers.get("Retry-After");

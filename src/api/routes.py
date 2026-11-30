@@ -76,8 +76,14 @@ async def chat(request: ChatRequest, http: Request) -> ChatResponse:
         )
         return response
     except Exception as exc:
+        # Fail-loudly: log FULL exception (debug), trả user thông điệp CHUNG —
+        # str(exc) có thể lộ internals (URL, key pattern) khi key/endpoint sai.
+        # 502 Bad Gateway: lỗi từ LLM upstream, không phải logic app.
         logger.error("FAILED /chat — %s", exc)
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=502,
+            detail="The AI service is temporarily unavailable. Please try again shortly.",
+        ) from exc
 
 
 @router.get("/chat/history", response_model=list[ChatMessageOut])
@@ -116,6 +122,15 @@ async def chat_resume(request: ResumeRequest, http: Request) -> ChatResponse:
     if user is not None and session_store.get_session(request.session_id) is not None:
         if session_store.get_session(request.session_id, user_id=user["user_id"]) is None:
             raise HTTPException(status_code=404, detail="Session does not exist")
+    # Chặn resume khi thread không có pending interrupt (audit vòng 7 — novel
+    # case: server restart mất MemorySaver checkpointer → resume vô nghĩa chạy
+    # agent từ đầu, đốt quota). get_state đọc pending interrupt từ checkpointer.
+    state = agent.get_state(_config(request.session_id))
+    if not state.next:  # next rỗng = graph không đang dừng ở interrupt nào
+        raise HTTPException(
+            status_code=409,
+            detail="Không có phê duyệt nào đang chờ trên session này — gửi tin nhắn mới thay vì resume",
+        )
     try:
         result = await agent.ainvoke(Command(resume=request.resume), config=_config(request.session_id))
         response = _to_chat_response(result, request.session_id)
@@ -124,8 +139,13 @@ async def chat_resume(request: ResumeRequest, http: Request) -> ChatResponse:
         )
         return response
     except Exception as exc:
+        # Fail-loudly: log FULL, trả user thông điệp chung (502 upstream) —
+        # str(exc) có thể lộ internals (khớp /chat fix).
         logger.error("FAILED /chat/resume — %s", exc)
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=502,
+            detail="The AI service is temporarily unavailable. Please try again shortly.",
+        ) from exc
 
 
 @router.get("/status")
