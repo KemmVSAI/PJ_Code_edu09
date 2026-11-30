@@ -8,7 +8,7 @@ import {
   Search,
   SlidersHorizontal,
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -256,6 +256,9 @@ export function AcademicSearch({
     toggleCollected,
   } = workspace;
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [resultSort, setResultSort] = useState<
+    "relevance" | "ranking" | "open" | "closed"
+  >("relevance");
   const isLoading = search.status === "loading";
   const activeFilters = countActiveFilters(searchForm);
 
@@ -277,6 +280,37 @@ export function AcademicSearch({
     });
 
   const sessionIds = new Set(collectedPapers.map((paper) => paper.id));
+  const sortedResults = useMemo(() => {
+    const rankOrder: Record<Paper["venueQuality"], number> = {
+      "A*": 0,
+      A: 1,
+      Q1: 2,
+      B: 3,
+      Q2: 4,
+      C: 5,
+      Q3: 6,
+      unranked: 7,
+      unknown: 8,
+    };
+    return [...search.results].sort((a, b) => {
+      if (resultSort === "ranking") {
+        return (
+          rankOrder[a.venueQuality] - rankOrder[b.venueQuality] ||
+          b.relevance - a.relevance
+        );
+      }
+      if (resultSort === "open" || resultSort === "closed") {
+        const preferred = resultSort;
+        const accessOrder = (value: Paper["openAccess"]) =>
+          value === preferred ? 0 : value === "unknown" ? 2 : 1;
+        return (
+          accessOrder(a.openAccess) - accessOrder(b.openAccess) ||
+          b.relevance - a.relevance
+        );
+      }
+      return b.relevance - a.relevance;
+    });
+  }, [search.results, resultSort]);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -522,16 +556,42 @@ export function AcademicSearch({
 
         {search.status === "success" && search.results.length > 0 && (
           <div className="mx-auto max-w-4xl space-y-4">
-            <p className="text-sm text-muted-foreground">
-              {t("search.resultsCount", { count: search.results.length })}
-              {search.ranForm?.query && (
-                <>
-                  {" "}
-                  {t("search.resultsFor", { query: search.ranForm.query })}
-                </>
-              )}
-            </p>
-            {search.results.map((paper) => (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground">
+                {t("search.resultsCount", { count: search.results.length })}
+                {search.ranForm?.query && (
+                  <>
+                    {" "}
+                    {t("search.resultsFor", { query: search.ranForm.query })}
+                  </>
+                )}
+              </p>
+              <div className="flex items-center gap-2">
+                <Label
+                  htmlFor="search-result-sort"
+                  className="text-xs text-muted-foreground"
+                >
+                  {t("search.sortBy")}
+                </Label>
+                <Select
+                  value={resultSort}
+                  onValueChange={(value) =>
+                    setResultSort(value as typeof resultSort)
+                  }
+                >
+                  <SelectTrigger id="search-result-sort" className="h-9 w-[190px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="relevance">{t("search.sortRelevance")}</SelectItem>
+                    <SelectItem value="ranking">{t("search.sortRanking")}</SelectItem>
+                    <SelectItem value="open">{t("search.sortOpenAccess")}</SelectItem>
+                    <SelectItem value="closed">{t("search.sortClosedAccess")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            {sortedResults.map((paper) => (
               <ResultCard
                 key={paper.id}
                 paper={paper}
