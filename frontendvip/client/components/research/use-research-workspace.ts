@@ -251,6 +251,9 @@ export function useResearchWorkspace(sessionId: string) {
       // mới chưa có log → hội thoại trống là đúng).
       void getChatHistory(sid)
         .then((history) => {
+          // Race guard (review PR #43): session đổi nhanh giữa lúc fetch —
+          // history của session cũ không được set vào state session mới
+          if (sessionIdRef.current !== sid) return;
           const restored: ChatMessage[] = history.map((m) => ({
             id: `saved-${m.message_id}`,
             role: m.role === "user" ? ("user" as const) : ("assistant" as const),

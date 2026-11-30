@@ -119,8 +119,11 @@ async def chat_resume(request: ResumeRequest, http: Request) -> ChatResponse:
     # Ownership khớp /chat: CHỈ chặn khi session TỒN TẠI trong DB và của user
     # khác (session auto-gen từ test/script không nằm trong DB → cho qua).
     user = _current_user(http)
-    if user is not None and session_store.get_session(request.session_id) is not None:
-        if session_store.get_session(request.session_id, user_id=user["user_id"]) is None:
+    if user is not None:
+        # 1 lần get_session (không scope) + so user_id — khớp /chat
+        # (review PR #43: double query redundant)
+        existing = session_store.get_session(request.session_id)
+        if existing is not None and existing["user_id"] not in ("", user["user_id"]):
             raise HTTPException(status_code=404, detail="Session does not exist")
     # Chặn resume khi thread không có pending interrupt (audit vòng 7 — novel
     # case: server restart mất MemorySaver checkpointer → resume vô nghĩa chạy
