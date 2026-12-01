@@ -351,6 +351,16 @@ async def get_session(session_id: str, http: Request):
     return SessionOut(**session)
 
 
+@router.delete("/sessions/{session_id}", status_code=204)
+async def delete_session(session_id: str, http: Request):
+    """Delete an owned session and its papers, reviews, drafts, and exports."""
+    user = _current_user(http, required=True)
+    if user is None or not session_store.delete_session(session_id, user["user_id"]):
+        raise HTTPException(status_code=404, detail="Session does not exist")
+    if agent.checkpointer is not None:
+        agent.checkpointer.delete_thread(session_id)
+
+
 @router.post("/search", response_model=SearchResponse)
 async def search_papers(request: SearchRequest, http: Request):
     """Search OpenAlex — FR-SRCH-01/02/05/06. Lỗi trả error + retry, không kết quả dở."""
