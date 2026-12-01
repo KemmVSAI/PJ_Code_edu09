@@ -8,7 +8,7 @@ import {
   Search,
   SlidersHorizontal,
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import { useTranslation } from "@/i18n";
+import { translate, useTranslation } from "@/i18n";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -29,9 +29,9 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RESEARCH_DOMAINS } from "@/lib/research-data";
+import { getSearchSuggestions } from "@/lib/research-suggestions";
 import {
   EMPTY_SEARCH_FORM,
-  SEARCH_SUGGESTIONS,
   SEARCH_YEARS,
   type Paper,
   type SearchForm,
@@ -52,6 +52,7 @@ const DOMAIN_LABEL_KEYS: Record<(typeof RESEARCH_DOMAINS)[number], string> = {
 
 interface AcademicSearchProps {
   workspace: ResearchWorkspace;
+  sessionTopic: string;
   onSelectPaper: (id: string) => void;
   /** Bấm Preview PDF → mở PdfViewerModal (lazy — chỉ fetch khi bấm). */
   onPreviewPdf: (paper: Paper) => void;
@@ -71,14 +72,23 @@ function countActiveFilters(form: SearchForm) {
  *  Tooltip giải thích: title attribute (desktop hover) + focusable/tabIndex
  *  (mobile tap dài / bàn phím). Nguồn xếp hạng ghi rõ — không gắn sai nguồn. */
 export function VenueQualityBadges({ paper }: { paper: Paper }) {
-  if (paper.openAccess === "unknown" && paper.venueQuality === "unknown") return null;
+  if (paper.openAccess === "unknown" && paper.venueQuality === "unknown")
+    return null;
   const rank = paper.venueQuality;
   const isTop = rank === "A*" || rank === "A" || rank === "Q1";
-  const hasRank = isTop || rank === "B" || rank === "C" || rank === "Q2" || rank === "Q3";
+  const hasRank =
+    isTop || rank === "B" || rank === "C" || rank === "Q2" || rank === "Q3";
   const oaTooltip =
     paper.openAccess === "open"
       ? "Open access — toàn văn miễn phí công khai (OpenAlex oa_status: gold/green/hybrid/bronze)"
       : "Close access — chỉ có abstract/trang xuất bản, toàn văn nằm sau paywall (OpenAlex oa_status: closed)";
+  // License (liêm chính học thuật — feedback 01/12): chỉ hiện khi OpenAlex
+  // trả license thật (cc-by, cc-by-nc…); rỗng = không rõ, không đoán.
+  // translate() module-level — VenueQualityBadges là function thuần không hook.
+  const licenseLabel = paper.license?.trim();
+  const licenseTooltip = licenseLabel
+    ? `${translate("paperDetails.license")}: ${licenseLabel} — ${translate("paperDetails.licenseHint")}`
+    : "";
   const rankTooltip =
     rank === "A*" || rank === "A" || rank === "B" || rank === "C"
       ? `Hạng ${rank} theo CORE Conference Ranker (hội nghị khoa học máy tính) — tra từ bảng tĩnh của hệ thống`
@@ -113,6 +123,17 @@ export function VenueQualityBadges({ paper }: { paper: Paper }) {
           }
         >
           {rank}
+        </Badge>
+      )}
+      {licenseLabel && (
+        <Badge
+          variant="outline"
+          title={licenseTooltip}
+          tabIndex={0}
+          aria-label={licenseTooltip}
+          className="cursor-help border-border bg-muted text-xs uppercase text-muted-foreground"
+        >
+          {licenseLabel}
         </Badge>
       )}
     </span>
@@ -170,12 +191,20 @@ function ResultCard({
       {(paper.bestPdfUrl || paper.landingPageUrl) && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {paper.bestPdfUrl && (
-            <Button variant="outline" size="sm" onClick={() => onPreviewPdf(paper)}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onPreviewPdf(paper)}
+            >
               <FileText className="size-4" /> {t("search.previewPdf")}
             </Button>
           )}
           {paper.landingPageUrl && (
-            <a href={paper.landingPageUrl} target="_blank" rel="noopener noreferrer">
+            <a
+              href={paper.landingPageUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               <Button variant="ghost" size="sm">
                 <ExternalLink className="size-4" />
                 {paper.bestPdfUrl
@@ -243,10 +272,11 @@ function ResultCard({
 
 export function AcademicSearch({
   workspace,
+  sessionTopic,
   onSelectPaper,
   onPreviewPdf,
 }: AcademicSearchProps) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const {
     searchForm,
     setSearchForm,
@@ -256,15 +286,25 @@ export function AcademicSearch({
     toggleCollected,
   } = workspace;
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  // Số kết quả (feedback 01/12: trước đây FE hardcode 10 — BE schema cho 1–50,
+  // PRD scope 50 paper/session; quà free-tier OpenRouter ~50 req/ngày nên cap 50)
+  const [maxResults, setMaxResults] = useState(10);
+  const [resultSort, setResultSort] = useState<
+    "relevance" | "ranking" | "open" | "closed"
+  >("relevance");
   const isLoading = search.status === "loading";
   const activeFilters = countActiveFilters(searchForm);
+  const suggestions = useMemo(
+    () => getSearchSuggestions(sessionTopic, language),
+    [sessionTopic, language],
+  );
 
   const updateForm = (patch: Partial<SearchForm>) =>
     setSearchForm({ ...searchForm, ...patch });
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    runSearch(searchForm);
+    runSearch(searchForm, maxResults);
   };
 
   const resetFilters = () =>
@@ -277,6 +317,50 @@ export function AcademicSearch({
     });
 
   const sessionIds = new Set(collectedPapers.map((paper) => paper.id));
+  const sortedResults = useMemo(() => {
+    const rankOrder: Record<Paper["venueQuality"], number> = {
+      "A*": 0,
+      A: 1,
+      Q1: 2,
+      B: 3,
+      Q2: 4,
+      C: 5,
+      Q3: 6,
+      unranked: 7,
+      unknown: 8,
+    };
+    return [...search.results].sort((a, b) => {
+      if (resultSort === "ranking") {
+        return (
+          rankOrder[a.venueQuality] - rankOrder[b.venueQuality] ||
+          b.relevance - a.relevance
+        );
+      }
+      if (resultSort === "open" || resultSort === "closed") {
+        const preferred = resultSort;
+        const accessOrder = (value: Paper["openAccess"]) =>
+          value === preferred ? 0 : value === "unknown" ? 2 : 1;
+        return (
+          accessOrder(a.openAccess) - accessOrder(b.openAccess) ||
+          b.relevance - a.relevance
+        );
+      }
+      return b.relevance - a.relevance;
+    });
+  }, [search.results, resultSort]);
+
+  // "Load more" (feedback 01/12): 50 kết quả render hết 1 cột rất dài — hiển
+  // thị theo lô 10, nút Load more tăng dần. Reset về 10 khi kết quả đổi
+  // (search mới / sort đổi không reset — sort trong 50 cái đã có).
+  const [visibleCount, setVisibleCount] = useState(10);
+  useEffect(() => {
+    setVisibleCount(10); // search mới → hiện 10 đầu
+  }, [search.results]);
+  const visibleResults = useMemo(
+    () => sortedResults.slice(0, visibleCount),
+    [sortedResults, visibleCount],
+  );
+  const hiddenCount = Math.max(0, sortedResults.length - visibleCount);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -295,9 +379,31 @@ export function AcademicSearch({
               className="h-10 pl-9"
             />
           </div>
-          <Button type="submit" disabled={isLoading} className="h-10 px-5">
+          <Button
+            type="submit"
+            disabled={isLoading || !searchForm.query.trim()}
+            className="h-10 px-5"
+          >
             {isLoading ? t("search.searching") : t("search.search")}
           </Button>
+          <Select
+            value={String(maxResults)}
+            onValueChange={(value) => setMaxResults(Number(value))}
+          >
+            <SelectTrigger
+              className="h-10 w-[130px]"
+              aria-label={t("search.maxResultsLabel")}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {[10, 20, 30, 50].map((n) => (
+                <SelectItem key={n} value={String(n)}>
+                  {n} {t("search.resultsUnit")}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>
@@ -438,14 +544,14 @@ export function AcademicSearch({
               {t("search.idleDescription")}
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
-              {SEARCH_SUGGESTIONS.map((suggestion) => (
+              {suggestions.map((suggestion) => (
                 <button
                   key={suggestion}
                   type="button"
                   onClick={() =>
-                    runSearch({ ...searchForm, query: suggestion })
+                    runSearch({ ...searchForm, query: suggestion }, maxResults)
                   }
-                  className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                  className="max-w-full break-words rounded-full border border-border bg-card px-3 py-1.5 text-left text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
                 >
                   {suggestion}
                 </button>
@@ -494,7 +600,9 @@ export function AcademicSearch({
               variant="outline"
               size="sm"
               className="shrink-0 bg-card"
-              onClick={() => search.ranForm && runSearch(search.ranForm)}
+              onClick={() =>
+                search.ranForm && runSearch(search.ranForm, maxResults)
+              }
             >
               {t("search.retrySearch")}
             </Button>
@@ -522,16 +630,53 @@ export function AcademicSearch({
 
         {search.status === "success" && search.results.length > 0 && (
           <div className="mx-auto max-w-4xl space-y-4">
-            <p className="text-sm text-muted-foreground">
-              {t("search.resultsCount", { count: search.results.length })}
-              {search.ranForm?.query && (
-                <>
-                  {" "}
-                  {t("search.resultsFor", { query: search.ranForm.query })}
-                </>
-              )}
-            </p>
-            {search.results.map((paper) => (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground">
+                {t("search.resultsCount", { count: search.results.length })}
+                {search.ranForm?.query && (
+                  <>
+                    {" "}
+                    {t("search.resultsFor", { query: search.ranForm.query })}
+                  </>
+                )}
+              </p>
+              <div className="flex items-center gap-2">
+                <Label
+                  htmlFor="search-result-sort"
+                  className="text-xs text-muted-foreground"
+                >
+                  {t("search.sortBy")}
+                </Label>
+                <Select
+                  value={resultSort}
+                  onValueChange={(value) =>
+                    setResultSort(value as typeof resultSort)
+                  }
+                >
+                  <SelectTrigger
+                    id="search-result-sort"
+                    className="h-9 w-[190px]"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="relevance">
+                      {t("search.sortRelevance")}
+                    </SelectItem>
+                    <SelectItem value="ranking">
+                      {t("search.sortRanking")}
+                    </SelectItem>
+                    <SelectItem value="open">
+                      {t("search.sortOpenAccess")}
+                    </SelectItem>
+                    <SelectItem value="closed">
+                      {t("search.sortClosedAccess")}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            {visibleResults.map((paper) => (
               <ResultCard
                 key={paper.id}
                 paper={paper}
@@ -541,6 +686,17 @@ export function AcademicSearch({
                 onPreviewPdf={onPreviewPdf}
               />
             ))}
+            {hiddenCount > 0 && (
+              <div className="flex justify-center pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setVisibleCount((n) => n + 10)}
+                >
+                  {t("search.loadMore", { count: hiddenCount })}
+                </Button>
+              </div>
+            )}
           </div>
         )}
       </div>

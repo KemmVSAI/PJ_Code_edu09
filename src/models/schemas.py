@@ -109,6 +109,15 @@ class AgentAnswer(BaseModel):
 SessionCreateRequest = ChatRequest  # message = research question; tái dùng validate length
 
 
+class SessionUpdateRequest(BaseModel):
+    """Sửa session (sync search query → research_question — feedback 01/12).
+
+    Chỉ cho phép đổi research_question; các trường khác (corpus_version,
+    papers_count...) là state nghiệp vụ không đổi được qua API này."""
+
+    research_question: str = Field(..., min_length=1, max_length=5000, description="Câu hỏi nghiên cứu mới")
+
+
 class SessionOut(BaseModel):
     session_id: str = Field(..., description="ID phiên nghiên cứu (thread_id cho agent)")
     research_question: str = Field(..., description="Câu hỏi nghiên cứu")
@@ -166,6 +175,10 @@ class PaperOut(BaseModel):
     landing_page_url: str = Field(
         default="",
         description="Landing page của nguồn xuất bản (best_oa_location hoặc primary_location) — rỗng nếu không có",
+    )
+    license: str = Field(
+        default="",
+        description="License của bản open-access từ best_oa_location (cc-by, cc-by-nc…) — rỗng nếu không rõ",
     )
 
 
@@ -365,6 +378,7 @@ class SummaryResponse(BaseModel):
     summary_status: SummaryStatus
     fields: dict[str, SummaryFieldOut] = Field(default_factory=dict)
     source_type: str = ""
+    language: str = "en"
     user_edited: bool = False
     truncated: bool = False
 

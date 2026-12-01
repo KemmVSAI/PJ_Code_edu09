@@ -26,11 +26,14 @@ export interface Paper {
   /** Open access vs close access (paywall) — từ OpenAlex oa_status */
   openAccess: "open" | "closed" | "unknown";
   /** Hạng venue: A-star/A (CORE), Q1/Q2 (SJR), unranked/unknown */
-  venueQuality: "A*" | "A" | "B" | "C" | "Q1" | "Q2" | "Q3" | "unranked" | "unknown";
+  venueQuality:
+    "A*" | "A" | "B" | "C" | "Q1" | "Q2" | "Q3" | "unranked" | "unknown";
   /** URL PDF từ OpenAlex best_oa_location (pass-through) — rỗng nếu không có */
   bestPdfUrl: string;
   /** Landing page nguồn xuất bản — rỗng nếu không có */
   landingPageUrl: string;
+  /** License bản open-access (cc-by…) — rỗng nếu không rõ */
+  license: string;
   aiRecommendation: PaperDecision;
   /** Nhãn screening thật từ backend (Relevant/Partially/Not/Insufficient) — null khi chưa screen. */
   aiClassification: string | null;
@@ -106,6 +109,7 @@ export const PAPER_CATALOG: Paper[] = [
     venueQuality: "unranked",
     bestPdfUrl: "",
     landingPageUrl: "",
+    license: "",
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:
@@ -149,6 +153,7 @@ export const PAPER_CATALOG: Paper[] = [
     venueQuality: "unranked",
     bestPdfUrl: "",
     landingPageUrl: "",
+    license: "",
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:
@@ -188,6 +193,7 @@ export const PAPER_CATALOG: Paper[] = [
     venueQuality: "unranked",
     bestPdfUrl: "",
     landingPageUrl: "",
+    license: "",
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:
@@ -221,6 +227,7 @@ export const PAPER_CATALOG: Paper[] = [
     venueQuality: "unranked",
     bestPdfUrl: "",
     landingPageUrl: "",
+    license: "",
     aiRecommendation: "maybe",
     aiClassification: null,
     aiRationale:
@@ -255,6 +262,7 @@ export const PAPER_CATALOG: Paper[] = [
     venueQuality: "unranked",
     bestPdfUrl: "",
     landingPageUrl: "",
+    license: "",
     aiRecommendation: "maybe",
     aiClassification: null,
     aiRationale:
@@ -294,6 +302,7 @@ export const PAPER_CATALOG: Paper[] = [
     venueQuality: "unranked",
     bestPdfUrl: "",
     landingPageUrl: "",
+    license: "",
     aiRecommendation: "exclude",
     aiClassification: null,
     aiRationale:
@@ -333,6 +342,7 @@ export const PAPER_CATALOG: Paper[] = [
     venueQuality: "unranked",
     bestPdfUrl: "",
     landingPageUrl: "",
+    license: "",
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:
@@ -372,6 +382,7 @@ export const PAPER_CATALOG: Paper[] = [
     venueQuality: "unranked",
     bestPdfUrl: "",
     landingPageUrl: "",
+    license: "",
     aiRecommendation: "exclude",
     aiClassification: null,
     aiRationale:
@@ -409,6 +420,7 @@ export const PAPER_CATALOG: Paper[] = [
     venueQuality: "unranked",
     bestPdfUrl: "",
     landingPageUrl: "",
+    license: "",
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:
@@ -447,6 +459,7 @@ export const PAPER_CATALOG: Paper[] = [
     venueQuality: "unranked",
     bestPdfUrl: "",
     landingPageUrl: "",
+    license: "",
     aiRecommendation: "maybe",
     aiClassification: null,
     aiRationale:
@@ -485,6 +498,7 @@ export const PAPER_CATALOG: Paper[] = [
     venueQuality: "unranked",
     bestPdfUrl: "",
     landingPageUrl: "",
+    license: "",
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:
@@ -538,18 +552,4 @@ export const SEED_MESSAGES: ChatMessage[] = [
     question:
       "What do the selected studies say about hallucination risk in clinical LLM outputs?",
   },
-];
-
-export const SUGGESTED_QUESTIONS = [
-  "What techniques for reducing hallucination in RAG appear across the selected papers?",
-  "Which studies report limitations or evidence gaps?",
-  "How do the evaluation methods differ between these studies?",
-  "Which dataset or benchmark is used the most?",
-];
-
-export const SEARCH_SUGGESTIONS = [
-  "retrieval augmented generation hallucination",
-  "RAG evaluation benchmark",
-  "LLM faithfulness grounding",
-  "knowledge grounding fact verification",
 ];

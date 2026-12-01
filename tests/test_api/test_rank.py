@@ -77,6 +77,22 @@ def test_rank_custom_weights_normalized():
         assert abs(applied - 1.0) < 1e-6
 
 
+def test_rank_partial_weights_use_defaults_for_missing_components():
+    sid = _mk_session_with_papers()
+    partial = client.post(
+        "/api/v1/rank",
+        json={"session_id": sid, "weights": {"semantic": 0.70}},
+    )
+    complete = client.post(
+        "/api/v1/rank",
+        json={"session_id": sid, "weights": {
+            "semantic": 0.70, "keyword": 0.25, "methodology": 0.20, "recency": 0.10,
+        }},
+    )
+    assert partial.status_code == 200
+    assert partial.json()["ranked"] == complete.json()["ranked"]
+
+
 def test_rank_zero_weights_422():
     sid = _mk_session_with_papers()
     r = client.post(

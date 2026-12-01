@@ -2,24 +2,22 @@ import {
   BookOpenText,
   FileText,
   ListChecks,
-  MessageSquareText,
   PanelLeft,
   Quote,
   Search,
   Table2,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { AcademicSearch } from "@/components/research/AcademicSearch";
-import { ChatView } from "@/components/research/ChatView";
 import { CollapsiblePanel } from "@/components/research/CollapsiblePanel";
 import { ComparisonMatrix } from "@/components/research/ComparisonMatrix";
-import { EvidenceRag } from "@/components/research/EvidenceRag";
 import { EvidenceSheet } from "@/components/research/EvidenceSheet";
 import { PaperDetailsPanel } from "@/components/research/PaperDetailsPanel";
 import { PdfViewerModal } from "@/components/research/PdfViewerModal";
 import { PaperSummaries } from "@/components/research/PaperSummaries";
+import { QaView } from "@/components/research/QaView";
 import { ResearchToolsPanel } from "@/components/research/ResearchToolsPanel";
 import { SmartScreening } from "@/components/research/SmartScreening";
 import type { Paper } from "@/lib/research-papers";
@@ -110,6 +108,28 @@ function ResearchWorkspace({
   const [isToolsSheetOpen, setIsToolsSheetOpen] = useState(false);
   const [isDetailsSheetOpen, setIsDetailsSheetOpen] = useState(false);
 
+  // Prefill search từ research question (feedback 01/12 — bỏ form New Session):
+  // session vừa tạo (URL ?new=1) → điền question vào ô search khi form còn
+  // trống. CHỈ một chiều — user đã gõ query thì không đè. Xóa param sau áp
+  // để F5 không prefill lại (user muốn query khác thì được).
+  // Session trống có topic = placeholder text (sessionsTable.newSession-
+  // PlaceholderQuestion) → KHÔNG prefill text đó vào ô search (feedback 01/12:
+  // user thấy "New research question —..." trong ô). Bỏ trống, để placeholder
+  // UI của ô search hướng dẫn. Session có question thật → prefill.
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    if (searchParams.get("new") !== "1") return;
+    const next = new URLSearchParams(searchParams);
+    next.delete("new");
+    setSearchParams(next, { replace: true });
+    if (!session.topic) return;
+    const placeholderText = t("sessionsTable.newSessionPlaceholderQuestion");
+    if (session.topic === placeholderText) return; // session trống — không prefill
+    if (workspace.searchForm.query.trim() !== "") return; // user đã gõ → giữ
+    workspace.setSearchForm({ ...workspace.searchForm, query: session.topic });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // chạy 1 lần khi mount workspace của session này
+
   const pendingCount = workspace.collectedPapers.filter(
     (paper) => !workspace.decisions[paper.id],
   ).length;
@@ -180,8 +200,12 @@ function ResearchWorkspace({
             onClick={() => setIsToolsSheetOpen(true)}
           >
             <PanelLeft className="size-4" />
-            <span className="hidden sm:inline">{t("researchChat.researchTools")}</span>
-            <span className="sr-only sm:hidden">{t("researchChat.toolsSr")}</span>
+            <span className="hidden sm:inline">
+              {t("researchChat.researchTools")}
+            </span>
+            <span className="sr-only sm:hidden">
+              {t("researchChat.toolsSr")}
+            </span>
           </Button>
           <Button
             variant="outline"
@@ -190,15 +214,20 @@ function ResearchWorkspace({
             onClick={() => setIsDetailsSheetOpen(true)}
           >
             <BookOpenText className="size-4" />
-            <span className="hidden md:inline">{t("researchChat.paperDetails")}</span>
-            <span className="sr-only md:hidden">{t("researchChat.detailsSr")}</span>
+            <span className="hidden md:inline">
+              {t("researchChat.paperDetails")}
+            </span>
+            <span className="sr-only md:hidden">
+              {t("researchChat.detailsSr")}
+            </span>
           </Button>
         </header>
 
-        <div className="shrink-0 overflow-x-auto border-b border-border px-5 py-2">
+        <div className="shrink-0 border-b border-border px-5 py-2">
           {/* Thứ tự tab theo quy trình PRD: Search → Screening → Summary →
-              Evidence RAG → Matrix → Assistant (hỏi đáp SAU khi có corpus). */}
-          <TabsList className="h-9 bg-muted">
+              Hỏi đáp (RAG + Assistant gộp) → Matrix. Audit UI 01/12: Evidence
+              RAG và Assistant đều là Q&A trên cùng corpus → 1 tab + mode toggle. */}
+          <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 bg-muted">
             <TabsTrigger value="search" className="gap-2">
               <Search className="size-4" />
               {t("researchChat.searchTab")}
@@ -216,27 +245,30 @@ function ResearchWorkspace({
               <FileText className="size-4" />
               {t("researchChat.summariesTab")}
             </TabsTrigger>
-            <TabsTrigger value="evidence" className="gap-2">
+            <TabsTrigger value="qa" className="gap-2">
               <Quote className="size-4" />
-              {t("researchChat.evidenceTab")}
+              {t("researchChat.qaTab")}
             </TabsTrigger>
             <TabsTrigger value="matrix" className="gap-2">
               <Table2 className="size-4" />
               {t("researchChat.matrixTab")}
             </TabsTrigger>
-            <TabsTrigger value="chat" className="gap-2">
-              <MessageSquareText className="size-4" />
-              {t("researchChat.assistantTab")}
-            </TabsTrigger>
           </TabsList>
         </div>
 
-        <TabsContent value="chat" className={TAB_CONTENT_CLASS}>
-          <ChatView workspace={workspace} onSelectPaper={handleSelectPaper} />
+        <TabsContent value="qa" className={TAB_CONTENT_CLASS}>
+          <QaView
+            workspace={workspace}
+            review={review}
+            sessionTopic={session.topic}
+            selectedPapers={workspace.selectedPapers}
+            onSelectPaper={handleSelectPaper}
+          />
         </TabsContent>
         <TabsContent value="search" className={TAB_CONTENT_CLASS}>
           <AcademicSearch
             workspace={workspace}
+            sessionTopic={session.topic}
             onSelectPaper={handleSelectPaper}
             onPreviewPdf={handlePreviewPdf}
           />
@@ -244,26 +276,24 @@ function ResearchWorkspace({
         <TabsContent value="screening" className={TAB_CONTENT_CLASS}>
           <SmartScreening
             workspace={workspace}
+            sessionId={session.id}
             onSelectPaper={handleSelectPaper}
             onGoToSearch={() => workspace.setView("search")}
           />
         </TabsContent>
-        <TabsContent value="summary" className={TAB_CONTENT_CLASS}>
+        <TabsContent
+          value="summary"
+          className={`${TAB_CONTENT_CLASS} @container`}
+        >
           <PaperSummaries
             review={review}
+            sessionId={session.id}
             // PRD flow: Confirmed Corpus → Summary — chỉ paper đã Include
             // (gap #20 audit 28/11: BE giờ chặn 404 paper ngoài corpus)
             papers={workspace.collectedPapers.filter(
               (paper) => workspace.decisions[paper.id] === "include",
             )}
             onGoToSearch={() => workspace.setView("search")}
-          />
-        </TabsContent>
-        <TabsContent value="evidence" className={TAB_CONTENT_CLASS}>
-          <EvidenceRag
-            review={review}
-            selectedPapers={workspace.selectedPapers}
-            onSelectPaper={handleSelectPaper}
           />
         </TabsContent>
         <TabsContent value="matrix" className={TAB_CONTENT_CLASS}>
@@ -282,7 +312,7 @@ function ResearchWorkspace({
         onOpenChange={setIsDetailsOpen}
         className="hidden 2xl:flex"
       >
-        <PaperDetailsPanel workspace={workspace} />
+        <PaperDetailsPanel workspace={workspace} sessionId={session.id} />
       </CollapsiblePanel>
       <PdfViewerModal
         paper={previewPaper}
@@ -295,7 +325,9 @@ function ResearchWorkspace({
           side="left"
           className="w-80 overflow-y-auto p-0 sm:max-w-sm"
         >
-          <SheetTitle className="sr-only">{t("researchChat.researchTools")}</SheetTitle>
+          <SheetTitle className="sr-only">
+            {t("researchChat.researchTools")}
+          </SheetTitle>
           <ResearchToolsPanel
             workspace={workspace}
             onSelectPaper={(id) => {
@@ -313,8 +345,10 @@ function ResearchWorkspace({
           side="right"
           className="w-full overflow-y-auto p-0 sm:max-w-md"
         >
-          <SheetTitle className="sr-only">{t("researchChat.paperDetails")}</SheetTitle>
-          <PaperDetailsPanel workspace={workspace} />
+          <SheetTitle className="sr-only">
+            {t("researchChat.paperDetails")}
+          </SheetTitle>
+          <PaperDetailsPanel workspace={workspace} sessionId={session.id} />
         </SheetContent>
       </Sheet>
 

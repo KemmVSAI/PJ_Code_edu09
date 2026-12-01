@@ -66,6 +66,26 @@ async def test_get_session_after_create(client):
 
 
 @pytest.mark.asyncio
+async def test_update_session_question(client):
+    """PATCH /sessions/{id} đổi research_question (sync search query — feedback
+    01/12: query user phải chảy ngược lại session, không thì Dashboard hiện
+    placeholder mãi). GET sau PATCH phải trả question mới."""
+    created = (await client.post("/api/v1/sessions", json={"message": "old question"})).json()
+    sid = created["session_id"]
+    resp = await client.patch(f"/api/v1/sessions/{sid}", json={"research_question": "new real question"})
+    assert resp.status_code == 200
+    assert resp.json()["research_question"] == "new real question"
+    detail = (await client.get(f"/api/v1/sessions/{sid}")).json()
+    assert detail["research_question"] == "new real question"
+
+
+@pytest.mark.asyncio
+async def test_update_session_unknown_404(client):
+    resp = await client.patch("/api/v1/sessions/nope", json={"research_question": "x"})
+    assert resp.status_code == 404
+
+
+@pytest.mark.asyncio
 async def test_search_returns_normalized_papers(client):
     session = (await client.post("/api/v1/sessions", json={"message": "q"})).json()["session_id"]
     resp = await client.post("/api/v1/search", json={"session_id": session, "query": "RAG hallucination"})

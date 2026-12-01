@@ -65,6 +65,9 @@ def _normalize_work(work: dict[str, Any]) -> PaperOut:
     landing_page_url = str(
         best_oa.get("landing_page_url") or primary.get("landing_page_url") or ""
     )
+    # License (liêm chính học thuật — feedback 01/12): hiển thị cho user biết
+    # quyền dùng bản open-access; rỗng = không rõ (không đoán).
+    license = str(best_oa.get("license") or "")
     doi_raw = str(work.get("doi") or "")
     doi = doi_raw.removeprefix("https://doi.org/") if doi_raw else ""
     authors = [
@@ -89,6 +92,7 @@ def _normalize_work(work: dict[str, Any]) -> PaperOut:
         venue_quality=venue_quality,
         best_pdf_url=pdf_url,
         landing_page_url=landing_page_url,
+        license=license,
     )
 
 

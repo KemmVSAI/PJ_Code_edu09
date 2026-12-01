@@ -2,13 +2,7 @@
  * Review & Export — nối backend thật: draft + claims + approval + DOCX export.
  * Thay seed claims bằng DraftInfo từ API; giữ layout 3 cột của frontendvip.
  */
-import {
-  Check,
-  FileDown,
-  FileText,
-  ShieldCheck,
-  X,
-} from "lucide-react";
+import { Check, FileDown, FileText, ShieldCheck, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -98,12 +92,16 @@ export default function ReviewExport() {
       // approval chỉ hợp lệ khi hash khớp draft hiện hành (FR-APR-04b)
       setApproval(ap && ap.status === "Active" ? ap : null);
       if (ap && ap.status === "Active") {
-        setExports(await getExportHistory(sessionId, ap.approval_id).catch(() => []));
+        setExports(
+          await getExportHistory(sessionId, ap.approval_id).catch(() => []),
+        );
       } else {
         setExports([]);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("draftEditor.failedLoad"));
+      setError(
+        err instanceof Error ? err.message : t("draftEditor.failedLoad"),
+      );
     } finally {
       // Precondition: luôn fetch corpus count (kể cả khi chưa có draft)
       await getCorpus(sessionId)
@@ -125,7 +123,11 @@ export default function ReviewExport() {
     setError("");
     setMessage("");
     try {
-      const updated = await updateDraftContent(sessionId, draft.draft_id, content);
+      const updated = await updateDraftContent(
+        sessionId,
+        draft.draft_id,
+        content,
+      );
       setDraft(updated);
       setDirty(false);
       setEditing(false);
@@ -134,7 +136,9 @@ export default function ReviewExport() {
       await load();
       setMessage(t("draftEditor.savedMessage"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("draftEditor.saveFailed"));
+      setError(
+        err instanceof Error ? err.message : t("draftEditor.saveFailed"),
+      );
     } finally {
       setBusy(false);
     }
@@ -212,12 +216,11 @@ export default function ReviewExport() {
   }
 
   type ClaimRow = GeneratorClaim & { status: ClaimStatus; id: number };
-  const claims: ClaimRow[] =
-    (draft?.claims ?? []).map((c, i) => ({
-      ...c,
-      id: i + 1,
-      status: CLAIM_BADGE[c.support_status] ?? "Unsupported",
-    }));
+  const claims: ClaimRow[] = (draft?.claims ?? []).map((c, i) => ({
+    ...c,
+    id: i + 1,
+    status: CLAIM_BADGE[c.support_status] ?? "Unsupported",
+  }));
   const unsupported = claims.filter((c) => c.status === "Unsupported");
   const resolved = claims.filter(
     (c) => c.status === "Verified" || c.status === "Rejected",
@@ -243,7 +246,9 @@ export default function ReviewExport() {
       {/* Header */}
       <div className="flex shrink-0 flex-wrap items-center gap-3 border-b bg-card px-5 py-3">
         <div className="min-w-[240px] flex-1">
-          <p className="text-xs text-muted-foreground">{t("reviewExport.title")}</p>
+          <p className="text-xs text-muted-foreground">
+            {t("reviewExport.title")}
+          </p>
           <h2 className="text-base font-semibold">
             {draft?.draft_id
               ? `Draft #${draft.draft_id}`
@@ -272,7 +277,10 @@ export default function ReviewExport() {
               label: t("reviewExport.stepCorpus"),
               done: corpusCount !== null && corpusCount > 0,
             },
-            { label: t("reviewExport.stepDraft"), done: Boolean(draft?.draft_id) },
+            {
+              label: t("reviewExport.stepDraft"),
+              done: Boolean(draft?.draft_id),
+            },
             {
               label: t("reviewExport.stepApprove"),
               done: Boolean(approval),
@@ -325,7 +333,7 @@ export default function ReviewExport() {
           disabled={busy || editing || corpusCount === 0}
         >
           {busy ? (
-            <Loader2 className="size-4 animate-spin" />
+            <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
           ) : (
             <ShieldCheck className="size-4" />
           )}{" "}
@@ -456,7 +464,10 @@ export default function ReviewExport() {
                     </div>
                     {content.split("\n").map((para, i) =>
                       para.trim() ? (
-                        <p key={i} className="text-[15px] leading-7 text-foreground">
+                        <p
+                          key={i}
+                          className="text-[15px] leading-7 text-foreground"
+                        >
                           {para}
                         </p>
                       ) : null,
@@ -542,7 +553,8 @@ export default function ReviewExport() {
               {selectedClaim.support_status === "unsupported" && (
                 <div className="mt-3 rounded-lg border border-destructive/30 bg-destructive-soft p-3">
                   <div className="flex items-center gap-2 text-xs font-semibold text-destructive-soft-foreground">
-                    <X className="size-3.5" /> {t("reviewExport.unsupportedTitle")}
+                    <X className="size-3.5" />{" "}
+                    {t("reviewExport.unsupportedTitle")}
                   </div>
                   <p className="mt-1 text-[11px] text-destructive-soft-foreground">
                     {t("reviewExport.unsupportedNote")}

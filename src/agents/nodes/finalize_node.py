@@ -34,7 +34,7 @@ Tool trace:
 {partial_note}
 </context>
 <instructions>
-WRITE THE ANSWER IN ENGLISH. Use only facts from the tool trace. When facts are
+WRITE THE ANSWER IN {output_language}. Use only facts from the tool trace. When facts are
 missing, say so. Confidence reflects actual certainty.
 </instructions>
 <output_format>Match the FinalAnswer schema (answer, confidence, used_tools).</output_format>"""
@@ -43,7 +43,7 @@ _RAW_JSON_PROMPT = """{base_prompt}
 
 Return EXACTLY one JSON object (no markdown, no explanation) matching the schema:
 {{
-  "answer": "<the final answer to the user, in English>",
+  "answer": "<the final answer to the user, in {output_language}>",
   "confidence": <number 0.0 to 1.0>,
   "used_tools": [<names of tools used, array of strings>]
 }}"""
@@ -67,7 +67,10 @@ async def llm_generate(state: AgentState, partial: bool = False) -> FinalAnswer:
 
     # Đường 2 — JSON thuần, cùng pattern screening.py/summary_service.py
     raw_llm = get_llm("generate")
-    resp = await raw_llm.ainvoke(_RAW_JSON_PROMPT.format(base_prompt=prompt))
+    resp = await raw_llm.ainvoke(_RAW_JSON_PROMPT.format(
+        base_prompt=prompt,
+        output_language="Vietnamese" if state.get("language") == "vi" else "English",
+    ))
     content = resp.content if hasattr(resp, "content") else str(resp)
     text = content.strip()
     if text.startswith("```"):
@@ -86,6 +89,7 @@ def _build_prompt(state: AgentState, partial: bool) -> str:
         query=state.get("query", ""),
         tool_trace=trace or "(không có tool nào được gọi)",
         partial_note=partial_note,
+        output_language="Vietnamese" if state.get("language") == "vi" else "English",
     )
 
 

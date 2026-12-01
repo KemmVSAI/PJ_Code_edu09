@@ -60,7 +60,7 @@ Paper:
 Return EXACTLY one JSON object (no markdown, no explanation) matching this schema:
 {{
   "ai_classification": "Relevant" | "Partially Relevant" | "Not Relevant" | "Insufficient Evidence",
-  "reason": "<short rationale in ENGLISH, based only on the data above>",
+  "reason": "<short rationale in {output_language}, based only on the data above>",
   "evidence": {{
     "source_type": "{source_type}",
     "source_reference": "<name of the field or passage used>",
@@ -85,9 +85,10 @@ Rules — read in order:
 """
 
 
-def _paper_payload(paper: PaperOut, research_question: str) -> str:
+def _paper_payload(paper: PaperOut, research_question: str, language: str = "en") -> str:
     return _SCREENING_PROMPT.format(
         research_question=research_question,
+        output_language="Vietnamese" if language == "vi" else "English",
         title=paper.title,
         authors=", ".join(paper.authors[:5]) or "n/a",
         year=paper.year or "n/a",
@@ -97,7 +98,7 @@ def _paper_payload(paper: PaperOut, research_question: str) -> str:
     )
 
 
-async def classify_paper(paper: PaperOut, research_question: str) -> dict:
+async def classify_paper(paper: PaperOut, research_question: str, language: str = "en") -> dict:
     """Phân loại một paper. Trả dict với 2 trường bắt buộc theo PRD:
 
     - Thành công: {"classification_status": "completed", "ai_classification": ...,
@@ -106,7 +107,7 @@ async def classify_paper(paper: PaperOut, research_question: str) -> dict:
       "classification_error": ...} — KHÔNG có nhãn nghiệp vụ giả.
     """
     llm = get_llm("classify")
-    prompt = _paper_payload(paper, research_question)
+    prompt = _paper_payload(paper, research_question, language)
 
     last_error = ""
     for attempt in range(2):  # FR-SCRN-09: retry tối đa 1 lần

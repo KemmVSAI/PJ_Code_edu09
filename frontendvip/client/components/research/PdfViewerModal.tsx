@@ -49,7 +49,10 @@ export function PdfViewerModal({
     if (!open || !paper?.bestPdfUrl) return;
     setLoading(true);
     setTimedOut(false);
-    timeoutRef.current = setTimeout(() => setTimedOut(true), PDF_LOAD_TIMEOUT_MS);
+    timeoutRef.current = setTimeout(
+      () => setTimedOut(true),
+      PDF_LOAD_TIMEOUT_MS,
+    );
     return () => {
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
     };
@@ -149,7 +152,7 @@ export function PdfViewerModal({
               />
               {loading && !timedOut && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background/80 p-8 text-center">
-                  <Loader2 className="size-8 animate-spin text-primary" />
+                  <Loader2 className="size-8 animate-spin text-primary motion-reduce:animate-none" />
                   <p className="text-sm text-muted-foreground">
                     {t("pdfViewer.loading")}
                   </p>
