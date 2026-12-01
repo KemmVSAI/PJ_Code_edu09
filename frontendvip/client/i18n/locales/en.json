@@ -103,7 +103,8 @@
     "moreActions": "More actions for {{topic}}",
     "progressLabel": "{{topic}} progress",
     "noMatchSearch": "No sessions match your search.",
-    "noSessionsYet": "No research sessions yet. Create one to get started."
+    "noSessionsYet": "No research sessions yet. Create one to get started.",
+    "newSessionPlaceholderQuestion": "New research question — enter your query in the Search tab"
   },
   "status": {
     "draft": "Draft",
@@ -217,29 +218,15 @@
     "resizeDetails": "Drag to resize paper details",
     "toolsSr": "Tools",
     "detailsSr": "Details",
-    "assistantTab": "Assistant",
     "searchTab": "Academic search",
     "screeningTab": "Smart screening",
     "summariesTab": "Paper summaries",
-    "evidenceTab": "Evidence RAG",
     "matrixTab": "Comparison matrix",
-    "pendingReplyNote": "⚠️ The response for this question may still be processing, or was interrupted when you left the page. Re-send the question if you have not received an answer."
+    "pendingReplyNote": "⚠️ The response for this question may still be processing, or was interrupted when you left the page. Re-send the question if you have not received an answer.",
+    "qaTab": "Q&A"
   },
   "toolsPanel": {
-    "researchTools": "Research tools",
-    "academicSearch": "Academic search",
-    "smartScreening": "Smart screening",
-    "assistant": "Assistant",
-    "paperSummaries": "Paper summaries",
-    "evidenceRag": "Evidence RAG",
-    "comparisonMatrix": "Comparison matrix",
     "reviewExport": "Review & Export",
-    "decidedDetail": "{{decided}} of {{total}} decided",
-    "papersInContext": "{{count}} papers in context",
-    "structuredExtraction": "Structured field extraction",
-    "citedAnswers": "Cited answers from selected papers",
-    "compareSideBySide": "Compare papers side by side",
-    "findAndFilter": "Find and filter papers",
     "buildFinalOutput": "Build the final output",
     "collectedPapers": "Collected papers",
     "selectedOf": "{{selected}} of {{total}} selected",
@@ -263,15 +250,14 @@
     "citations": "Citations",
     "openAlexRelevance": "OpenAlex relevance",
     "openAlexTooltip": "OpenAlex relevance score for this query — internal ordering, not AI reliability",
-    "keyFinding": "Key finding",
-    "supportingEvidence": "Supporting evidence",
     "abstract": "Abstract",
-    "limitations": "Limitations",
     "aiScreening": "AI screening",
     "aiSuggests": "AI suggests {{label}}",
-    "keywords": "Keywords",
     "yourDecision": "Your decision",
-    "markedAs": "Marked as"
+    "markedAs": "Marked as",
+    "license": "Open license",
+    "licenseNone": "License not stated",
+    "licenseHint": "License of the open-access copy; closed articles follow publisher terms."
   },
   "decisions": {
     "include": "Include",
@@ -316,7 +302,11 @@
     "addToSession": "Add to session",
     "previewPdf": "Preview PDF",
     "openFullText": "Open full text",
-    "openExternalLink": "Open external link"
+    "openExternalLink": "Open external link",
+    "maxResultsLabel": "Number of results",
+    "prefilledFromSession": "Prefilled from the session research question",
+    "resultsUnit": "results",
+    "loadMore": "Show {{count}} more"
   },
   "screening": {
     "title": "Smart screening",
@@ -424,6 +414,11 @@
     "allColumnsHidden": "All columns are hidden. Restore a column or add a custom one.",
     "editCellAria": "Edit {{label}} for {{title}}",
     "cellAria": "{{label}} for {{title}}"
+  },
+  "qa": {
+    "corpusMode": "Verbatim evidence (RAG)",
+    "assistantMode": "Synthesis assistant",
+    "modeAria": "Choose Q&A mode"
   },
   "evidenceRag": {
     "questionPlaceholder": "Ask a question answered only by the selected papers…",

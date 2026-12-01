@@ -7,11 +7,25 @@ function cleanTopic(topic: string): string {
     .replace(/[.!?。！？]+$/u, "");
 }
 
+// Session trống (flow New Session — feedback 01/12) có topic = placeholder
+// text, KHÔNG phải câu hỏi nghiên cứu thật → gợi ý sinh từ nó lạc đề ("Các
+// bài báo nói gì về 'New research question —...'"). Cả 2 ngôn ngữ đều chặn.
+const PLACEHOLDER_TOPICS = new Set([
+  "Câu hỏi nghiên cứu mới — hãy tìm kiếm ở tab Tìm kiếm học thuật",
+  "New research question — enter your query in the Search tab",
+]);
+
+function usableSubject(topic: string): string {
+  const subject = cleanTopic(topic);
+  if (!subject || PLACEHOLDER_TOPICS.has(subject)) return "";
+  return subject;
+}
+
 export function getSearchSuggestions(
   topic: string,
   language: SuggestionLanguage,
 ): string[] {
-  const subject = cleanTopic(topic);
+  const subject = usableSubject(topic);
   if (!subject) return [];
 
   const suffixes =
@@ -30,7 +44,7 @@ export function getChatSuggestions(
   topic: string,
   language: SuggestionLanguage,
 ): string[] {
-  const subject = cleanTopic(topic);
+  const subject = usableSubject(topic);
   if (!subject) return [];
 
   return language === "vi"
@@ -52,7 +66,7 @@ export function getEvidenceSuggestions(
   topic: string,
   language: SuggestionLanguage,
 ): string[] {
-  const subject = cleanTopic(topic);
+  const subject = usableSubject(topic);
   if (!subject) return [];
 
   return language === "vi"

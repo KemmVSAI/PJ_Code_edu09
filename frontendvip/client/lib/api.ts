@@ -179,6 +179,22 @@ export async function createSession(
   return handle<SessionInfo>(resp);
 }
 
+/** Sync research_question của session (feedback 01/12 — bỏ form New Session:
+ *  query user nhập phải chảy ngược lại session, không thì Dashboard/Assistant
+ *  hiện placeholder mãi). Lỗi sync → caller hiển thị, không chặn search. */
+export async function updateSessionQuestion(
+  sessionId: string,
+  researchQuestion: string,
+): Promise<SessionInfo> {
+  return handle<SessionInfo>(
+    await fetch(`${API_BASE}/api/v1/sessions/${sessionId}`, {
+      method: "PATCH",
+      headers: authHeaders(),
+      body: JSON.stringify({ research_question: researchQuestion }),
+    }),
+  );
+}
+
 export async function listSessions(limit = 20): Promise<SessionInfo[]> {
   return handle<SessionInfo[]>(
     await fetch(`${API_BASE}/api/v1/sessions?limit=${limit}`, {
@@ -227,6 +243,8 @@ export interface Paper {
   best_pdf_url: string;
   /** Landing page nguồn xuất bản — rỗng nếu không có */
   landing_page_url: string;
+  /** License bản open-access (cc-by, cc-by-nc…) — rỗng nếu không rõ */
+  license?: string;
 }
 
 export interface SearchResponse {

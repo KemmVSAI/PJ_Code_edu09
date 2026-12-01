@@ -1,13 +1,4 @@
-import {
-  FileDown,
-  FileText,
-  ListChecks,
-  MessageSquareText,
-  Quote,
-  Search,
-  Table2,
-  X,
-} from "lucide-react";
+import { FileDown, X } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
@@ -16,10 +7,7 @@ import { useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 import { DECISION_BADGE_STYLES, DECISION_LABEL_KEYS } from "./research-ui";
-import type {
-  ResearchWorkspace,
-  WorkspaceView,
-} from "./use-research-workspace";
+import type { ResearchWorkspace } from "./use-research-workspace";
 
 interface ResearchToolsPanelProps {
   workspace: ResearchWorkspace;
@@ -28,49 +16,8 @@ interface ResearchToolsPanelProps {
   sessionId?: string;
 }
 
-const TOOLS: {
-  view: WorkspaceView;
-  labelKey: string;
-  detailKey: string;
-  icon: typeof Search;
-}[] = [
-  {
-    view: "search",
-    labelKey: "toolsPanel.academicSearch",
-    detailKey: "toolsPanel.findAndFilter",
-    icon: Search,
-  },
-  {
-    view: "screening",
-    labelKey: "toolsPanel.smartScreening",
-    detailKey: "toolsPanel.decidedDetail",
-    icon: ListChecks,
-  },
-  {
-    view: "chat",
-    labelKey: "toolsPanel.assistant",
-    detailKey: "toolsPanel.papersInContext",
-    icon: MessageSquareText,
-  },
-  {
-    view: "summary",
-    labelKey: "toolsPanel.paperSummaries",
-    detailKey: "toolsPanel.structuredExtraction",
-    icon: FileText,
-  },
-  {
-    view: "evidence",
-    labelKey: "toolsPanel.evidenceRag",
-    detailKey: "toolsPanel.citedAnswers",
-    icon: Quote,
-  },
-  {
-    view: "matrix",
-    labelKey: "toolsPanel.comparisonMatrix",
-    detailKey: "toolsPanel.compareSideBySide",
-    icon: Table2,
-  },
-];
+// Audit UI 01/12: TOOLS nav 6 mục (trùng tab bar giữa) đã xóa — panel trái
+// chỉ còn Review & Export + Collected papers + Search history.
 
 export function ResearchToolsPanel({
   workspace,
@@ -80,8 +27,6 @@ export function ResearchToolsPanel({
 }: ResearchToolsPanelProps) {
   const { t } = useTranslation();
   const {
-    view,
-    setView,
     collectedPapers,
     selectedIds,
     decisions,
@@ -91,90 +36,42 @@ export function ResearchToolsPanel({
     searchHistory,
     clearSearchHistory,
     runSearch,
+    setView,
   } = workspace;
 
-  const decidedCount = collectedPapers.filter(
-    (paper) => decisions[paper.id],
-  ).length;
   const selectedCount = collectedPapers.filter((paper) =>
     selectedIds.includes(paper.id),
   ).length;
 
-  const navigateTo = (next: WorkspaceView) => {
-    setView(next);
+  // Audit UI 01/12: nav 6 mục TRÙNG 100% với tab bar giữa (bấm chỉ setView)
+  // → xóa. Panel trái giờ chỉ còn thứ tab bar KHÔNG có: Review & Export
+  // (trang riêng), Collected papers (checkbox chọn context + remove), Search
+  // history. Nút "Collected papers → Tìm kiếm" mở tab search khi session rỗng:
+  const openSearch = () => {
+    setView("search");
     onNavigate?.();
   };
 
   return (
     <div className="flex flex-col gap-6 p-4">
-      <section aria-labelledby="research-tools-heading">
-        <h3
-          id="research-tools-heading"
-          className="px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+      <section aria-labelledby="review-export-heading">
+        <Link
+          to={`/review-export?session=${sessionId}`}
+          onClick={onNavigate}
+          className="flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 text-left transition-colors hover:border-primary/40 hover:bg-accent"
         >
-          {t("toolsPanel.researchTools")}
-        </h3>
-        <div className="mt-2 flex flex-col gap-1">
-          {TOOLS.map(({ view: target, labelKey, detailKey, icon: Icon }) => {
-            const detail =
-              target === "screening"
-                ? t(detailKey, {
-                    decided: decidedCount,
-                    total: collectedPapers.length,
-                  })
-                : target === "chat"
-                  ? t(detailKey, { count: selectedCount })
-                  : t(detailKey);
-            return (
-              <button
-                key={target}
-                type="button"
-                onClick={() => navigateTo(target)}
-                aria-current={view === target ? "page" : undefined}
-                className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-accent",
-                  view === target && "bg-accent",
-                )}
-              >
-                <span
-                  className={cn(
-                    "flex size-8 shrink-0 items-center justify-center rounded-md",
-                    view === target
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted text-muted-foreground",
-                  )}
-                >
-                  <Icon className="size-4" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-sm font-medium text-foreground">
-                    {t(labelKey)}
-                  </span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {detail}
-                  </span>
-                </span>
-              </button>
-            );
-          })}
-          <Link
-            to={`/review-export?session=${sessionId}`}
-            onClick={onNavigate}
-            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-accent"
-          >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-              <FileDown className="size-4" />
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
+            <FileDown className="size-4" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-sm font-medium text-foreground">
+              {t("toolsPanel.reviewExport")}
             </span>
-            <span className="min-w-0">
-              <span className="block text-sm font-medium text-foreground">
-                {t("toolsPanel.reviewExport")}
-              </span>
-              <span className="block truncate text-xs text-muted-foreground">
-                {t("toolsPanel.buildFinalOutput")}
-              </span>
+            <span className="block truncate text-xs text-muted-foreground">
+              {t("toolsPanel.buildFinalOutput")}
             </span>
-          </Link>
-        </div>
+          </span>
+        </Link>
       </section>
 
       <section aria-labelledby="collected-heading">
@@ -205,7 +102,7 @@ export function ResearchToolsPanel({
               variant="outline"
               size="sm"
               className="mt-3"
-              onClick={() => navigateTo("search")}
+              onClick={openSearch}
             >
               {t("toolsPanel.openSearch")}
             </Button>
@@ -299,7 +196,7 @@ export function ResearchToolsPanel({
                 <button
                   type="button"
                   onClick={() => {
-                    runSearch(entry.form);
+                    runSearch(entry.form, 10);
                     onNavigate?.();
                   }}
                   className="flex w-full flex-col rounded-lg px-3 py-2 text-left transition-colors hover:bg-accent"

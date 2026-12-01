@@ -15,10 +15,6 @@ import { toast } from "sonner";
 import { Effect } from "@animate-ui/react/primitives/effects/effect";
 
 import { RecentProjects } from "@/components/dashboard/RecentProjects";
-import {
-  NewResearchSessionDialog,
-  type NewResearchSessionValues,
-} from "@/components/dashboard/NewResearchSessionDialog";
 import { SessionsTable } from "@/components/dashboard/SessionsTable";
 import { type StatItem, StatCards } from "@/components/dashboard/StatCards";
 import { Button } from "@/components/ui/button";
@@ -47,9 +43,9 @@ export default function Index() {
   const { sessions, loading, error, refresh, createNew, removeSession } =
     useSessions();
   const { searchQuery } = useOutletContext<{ searchQuery: string }>();
-  const [dialogOpen, setDialogOpen] = useState(false);
   const [sessionToDelete, setSessionToDelete] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [creating, setCreating] = useState(false);
 
   // Stale-dashboard fix (audit 28/11): SPA không unmount khi navigate — quay về
   // Dashboard từ ResearchChat sau khi add/screen/generate phải refetch, không
@@ -150,18 +146,36 @@ export default function Index() {
     [sessions, t],
   );
 
-  async function handleCreate(values: NewResearchSessionValues) {
+  async function handleCreate() {
+    if (creating) return; // double-click guard — tránh tạo 2 session rác
+    setCreating(true);
     try {
-      const created = await createNew(values.researchQuestion);
-      toast.success(t("dashboard.newSession"), {
-        description: values.researchQuestion,
-      });
-      setDialogOpen(false);
-      navigate(`/research-chat?session=${created.id}`);
+      // Bỏ form New Research Session (feedback 01/12): bấm New Session → vào
+      // luôn workspace — research question chính là ô search trong tab Search
+      // (prefill, xem ResearchChat).
+      // Anti-spam (feedback 01/12 — "tạo xong không làm gì quay lại bấm tiếp"):
+      // session trống (placeholder, 0 paper) tạo rồi mà bỏ đi = rác. TÁI SỬ
+      // DỤNG session trống GẦN NHẤT thay vì tạo mới — bấm 100 lần vẫn 1 session.
+      const placeholder = t("sessionsTable.newSessionPlaceholderQuestion");
+      const emptySession = sessions.find(
+        (s) =>
+          s.topic === placeholder &&
+          (s.papers ?? 0) === 0 &&
+          (s.corpus ?? 0) === 0,
+      );
+      if (emptySession) {
+        navigate(`/research-chat?session=${emptySession.id}&new=1`);
+        return;
+      }
+      const created = await createNew(placeholder);
+      toast.success(t("dashboard.newSession"));
+      navigate(`/research-chat?session=${created.id}&new=1`);
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : t("dashboard.failedCreate"),
       );
+    } finally {
+      setCreating(false);
     }
   }
 
@@ -205,7 +219,7 @@ export default function Index() {
           <Button variant="outline" size="sm" onClick={() => void refresh()}>
             <RefreshCw className="size-4" /> {t("common.refresh")}
           </Button>
-          <Button size="sm" onClick={() => setDialogOpen(true)}>
+          <Button size="sm" onClick={() => void handleCreate()} disabled={creating}>
             <Plus className="size-4" /> {t("dashboard.newSession")}
           </Button>
         </div>
@@ -256,11 +270,6 @@ export default function Index() {
         </section>
       )}
 
-      <NewResearchSessionDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        onCreate={handleCreate}
-      />
       <AlertDialog
         open={sessionToDelete !== null}
         onOpenChange={(open) => {

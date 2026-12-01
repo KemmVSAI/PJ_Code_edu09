@@ -8,7 +8,7 @@ import {
   Search,
   SlidersHorizontal,
 } from "lucide-react";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import { useTranslation } from "@/i18n";
+import { translate, useTranslation } from "@/i18n";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -82,6 +82,13 @@ export function VenueQualityBadges({ paper }: { paper: Paper }) {
     paper.openAccess === "open"
       ? "Open access — toàn văn miễn phí công khai (OpenAlex oa_status: gold/green/hybrid/bronze)"
       : "Close access — chỉ có abstract/trang xuất bản, toàn văn nằm sau paywall (OpenAlex oa_status: closed)";
+  // License (liêm chính học thuật — feedback 01/12): chỉ hiện khi OpenAlex
+  // trả license thật (cc-by, cc-by-nc…); rỗng = không rõ, không đoán.
+  // translate() module-level — VenueQualityBadges là function thuần không hook.
+  const licenseLabel = paper.license?.trim();
+  const licenseTooltip = licenseLabel
+    ? `${translate("paperDetails.license")}: ${licenseLabel} — ${translate("paperDetails.licenseHint")}`
+    : "";
   const rankTooltip =
     rank === "A*" || rank === "A" || rank === "B" || rank === "C"
       ? `Hạng ${rank} theo CORE Conference Ranker (hội nghị khoa học máy tính) — tra từ bảng tĩnh của hệ thống`
@@ -116,6 +123,17 @@ export function VenueQualityBadges({ paper }: { paper: Paper }) {
           }
         >
           {rank}
+        </Badge>
+      )}
+      {licenseLabel && (
+        <Badge
+          variant="outline"
+          title={licenseTooltip}
+          tabIndex={0}
+          aria-label={licenseTooltip}
+          className="cursor-help border-border bg-muted text-xs uppercase text-muted-foreground"
+        >
+          {licenseLabel}
         </Badge>
       )}
     </span>
@@ -268,6 +286,9 @@ export function AcademicSearch({
     toggleCollected,
   } = workspace;
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  // Số kết quả (feedback 01/12: trước đây FE hardcode 10 — BE schema cho 1–50,
+  // PRD scope 50 paper/session; quà free-tier OpenRouter ~50 req/ngày nên cap 50)
+  const [maxResults, setMaxResults] = useState(10);
   const [resultSort, setResultSort] = useState<
     "relevance" | "ranking" | "open" | "closed"
   >("relevance");
@@ -283,7 +304,7 @@ export function AcademicSearch({
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    runSearch(searchForm);
+    runSearch(searchForm, maxResults);
   };
 
   const resetFilters = () =>
@@ -328,6 +349,19 @@ export function AcademicSearch({
     });
   }, [search.results, resultSort]);
 
+  // "Load more" (feedback 01/12): 50 kết quả render hết 1 cột rất dài — hiển
+  // thị theo lô 10, nút Load more tăng dần. Reset về 10 khi kết quả đổi
+  // (search mới / sort đổi không reset — sort trong 50 cái đã có).
+  const [visibleCount, setVisibleCount] = useState(10);
+  useEffect(() => {
+    setVisibleCount(10); // search mới → hiện 10 đầu
+  }, [search.results]);
+  const visibleResults = useMemo(
+    () => sortedResults.slice(0, visibleCount),
+    [sortedResults, visibleCount],
+  );
+  const hiddenCount = Math.max(0, sortedResults.length - visibleCount);
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <form
@@ -345,9 +379,31 @@ export function AcademicSearch({
               className="h-10 pl-9"
             />
           </div>
-          <Button type="submit" disabled={isLoading} className="h-10 px-5">
+          <Button
+            type="submit"
+            disabled={isLoading || !searchForm.query.trim()}
+            className="h-10 px-5"
+          >
             {isLoading ? t("search.searching") : t("search.search")}
           </Button>
+          <Select
+            value={String(maxResults)}
+            onValueChange={(value) => setMaxResults(Number(value))}
+          >
+            <SelectTrigger
+              className="h-10 w-[130px]"
+              aria-label={t("search.maxResultsLabel")}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {[10, 20, 30, 50].map((n) => (
+                <SelectItem key={n} value={String(n)}>
+                  {n} {t("search.resultsUnit")}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>
@@ -493,7 +549,7 @@ export function AcademicSearch({
                   key={suggestion}
                   type="button"
                   onClick={() =>
-                    runSearch({ ...searchForm, query: suggestion })
+                    runSearch({ ...searchForm, query: suggestion }, maxResults)
                   }
                   className="max-w-full break-words rounded-full border border-border bg-card px-3 py-1.5 text-left text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
                 >
@@ -544,7 +600,9 @@ export function AcademicSearch({
               variant="outline"
               size="sm"
               className="shrink-0 bg-card"
-              onClick={() => search.ranForm && runSearch(search.ranForm)}
+              onClick={() =>
+                search.ranForm && runSearch(search.ranForm, maxResults)
+              }
             >
               {t("search.retrySearch")}
             </Button>
@@ -618,7 +676,7 @@ export function AcademicSearch({
                 </Select>
               </div>
             </div>
-            {sortedResults.map((paper) => (
+            {visibleResults.map((paper) => (
               <ResultCard
                 key={paper.id}
                 paper={paper}
@@ -628,6 +686,17 @@ export function AcademicSearch({
                 onPreviewPdf={onPreviewPdf}
               />
             ))}
+            {hiddenCount > 0 && (
+              <div className="flex justify-center pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setVisibleCount((n) => n + 10)}
+                >
+                  {t("search.loadMore", { count: hiddenCount })}
+                </Button>
+              </div>
+            )}
           </div>
         )}
       </div>
