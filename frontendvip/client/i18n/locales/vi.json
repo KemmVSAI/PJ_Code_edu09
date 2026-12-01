@@ -14,7 +14,8 @@
     "search": "Tìm kiếm",
     "open": "Mở",
     "notAvailable": "Không có dữ liệu",
-    "new": "Mới"
+    "new": "Mới",
+    "backToTop": "Về đầu trang"
   },
   "nav": {
     "dashboard": "Bảng điều khiển",
@@ -202,6 +203,7 @@
     "researchSession": "Session nghiên cứu",
     "researchTools": "Công cụ nghiên cứu",
     "paperDetails": "Chi tiết bài báo",
+    "resizeDetails": "Kéo để đổi độ rộng phần chi tiết bài báo",
     "toolsSr": "Công cụ",
     "detailsSr": "Chi tiết",
     "assistantTab": "Trợ lý",
@@ -235,6 +237,7 @@
     "openSearch": "Mở tìm kiếm học thuật",
     "useInChat": "Dùng {{title}} trong chat",
     "removeFromSession": "Bỏ {{title}} khỏi session",
+    "removeFailed": "Không thể xóa bài báo khỏi session. Vui lòng thử lại.",
     "searchHistory": "Lịch sử tìm kiếm",
     "allPapers": "Mọi bài báo",
     "resultsAt": "{{count}} kết quả · {{time}}",

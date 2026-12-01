@@ -1,10 +1,18 @@
 /**
  * Dashboard — nối backend thật. Bỏ mock data, giữ UI components với data từ API.
  */
-import { CircleCheck, Clock, FileText, Layers, Plus, RefreshCw } from "lucide-react";
+import {
+  CircleCheck,
+  Clock,
+  FileText,
+  Layers,
+  Plus,
+  RefreshCw,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import { toast } from "sonner";
+import { Effect } from "@animate-ui/react/primitives/effects/effect";
 
 import { RecentProjects } from "@/components/dashboard/RecentProjects";
 import {
@@ -14,7 +22,7 @@ import {
 import { SessionsTable } from "@/components/dashboard/SessionsTable";
 import { type StatItem, StatCards } from "@/components/dashboard/StatCards";
 import { Button } from "@/components/ui/button";
-import { formatDate, formatNumber, useTranslation } from "@/i18n";
+import { formatDate, useTranslation } from "@/i18n";
 import type { ResearchSession } from "@/lib/research-data";
 import { useSessions } from "@/lib/use-api";
 
@@ -41,7 +49,11 @@ export default function Index() {
   }, [location.pathname]);
 
   const now = new Date();
-  const today = formatDate(now, { weekday: "long", month: "long", day: "numeric" });
+  const today = formatDate(now, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
 
   // Ô "Search sessions" ở header giờ lọc thật (trước đây dead — audit 23/11)
   const query = searchQuery.trim().toLowerCase();
@@ -135,7 +147,9 @@ export default function Index() {
       setDialogOpen(false);
       navigate(`/research-chat?session=${created.id}`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t("dashboard.failedCreate"));
+      toast.error(
+        err instanceof Error ? err.message : t("dashboard.failedCreate"),
+      );
     }
   }
 
@@ -153,9 +167,11 @@ export default function Index() {
           <h1 className="mt-1 text-2xl font-bold tracking-tight">
             {t("dashboard.researchDashboard")}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t("dashboard.subtitle")}
-          </p>
+          <Effect asChild fade slide={{ offset: 12 }} blur={{ initialBlur: 2 }}>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {t("dashboard.subtitle")}
+            </p>
+          </Effect>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => void refresh()}>
@@ -176,32 +192,38 @@ export default function Index() {
         </div>
       )}
 
-      <StatCards stats={stats} formatValue={formatNumber} />
+      <StatCards stats={stats} />
 
-      <section>
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{t("dashboard.researchSessions")}</h2>
-        </div>
-        {loading ? (
-          <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-            {t("dashboard.loadingSessions")}
+      <Effect asChild fade slide={{ offset: 16 }} inView>
+        <section>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-lg font-semibold">
+              {t("dashboard.researchSessions")}
+            </h2>
           </div>
-        ) : tableSessions.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-            {t("dashboard.noSessions")}
-          </div>
-        ) : (
-          <SessionsTable
-            sessions={tableSessions}
-            isFiltered={isFiltered}
-            onDelete={handleDelete}
-          />
-        )}
-      </section>
+          {loading ? (
+            <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+              {t("dashboard.loadingSessions")}
+            </div>
+          ) : tableSessions.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+              {t("dashboard.noSessions")}
+            </div>
+          ) : (
+            <SessionsTable
+              sessions={tableSessions}
+              isFiltered={isFiltered}
+              onDelete={handleDelete}
+            />
+          )}
+        </section>
+      </Effect>
 
       {recentProjects.length > 0 && (
         <section>
-          <h2 className="mb-3 text-lg font-semibold">{t("dashboard.recentProjects")}</h2>
+          <h2 className="mb-3 text-lg font-semibold">
+            {t("dashboard.recentProjects")}
+          </h2>
           <RecentProjects projects={recentProjects} />
         </section>
       )}

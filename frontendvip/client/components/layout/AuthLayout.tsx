@@ -1,10 +1,15 @@
 import { FileDown, Search, Sparkles, type LucideIcon } from "lucide-react";
 import { Outlet } from "react-router-dom";
+import { Effect, Effects } from "@animate-ui/react/primitives/effects/effect";
 
 import { Logo } from "./Logo";
 import { useTranslation } from "@/i18n";
 
-const FEATURES: { icon: LucideIcon; titleKey: string; descriptionKey: string }[] = [
+const FEATURES: {
+  icon: LucideIcon;
+  titleKey: string;
+  descriptionKey: string;
+}[] = [
   {
     icon: Search,
     titleKey: "authLayout.feature1Title",
@@ -43,24 +48,34 @@ export function AuthLayout() {
           <h2 className="text-4xl font-semibold leading-tight tracking-tight xl:text-5xl">
             {t("authLayout.heroTitle")}
           </h2>
-          <p className="mt-5 text-base leading-relaxed text-white/70">
-            {t("authLayout.heroSubtitle")}
-          </p>
+          <Effect asChild fade slide={{ offset: 16 }} blur={{ initialBlur: 2 }}>
+            <p className="mt-5 text-base leading-relaxed text-white/70">
+              {t("authLayout.heroSubtitle")}
+            </p>
+          </Effect>
 
           <ul className="mt-10 space-y-6">
-            {FEATURES.map(({ icon: Icon, titleKey, descriptionKey }) => (
-              <li key={titleKey} className="flex gap-4">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white/10 ring-1 ring-inset ring-white/15">
-                  <Icon className="size-5" />
-                </span>
-                <div>
-                  <p className="font-medium">{t(titleKey)}</p>
-                  <p className="mt-1 text-sm leading-relaxed text-white/65">
-                    {t(descriptionKey)}
-                  </p>
-                </div>
-              </li>
-            ))}
+            <Effects
+              asChild
+              fade
+              slide={{ offset: 20 }}
+              blur={{ initialBlur: 4 }}
+              holdDelay={110}
+            >
+              {FEATURES.map(({ icon: Icon, titleKey, descriptionKey }) => (
+                <li key={titleKey} className="flex gap-4">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white/10 ring-1 ring-inset ring-white/15">
+                    <Icon className="size-5" />
+                  </span>
+                  <div>
+                    <p className="font-medium">{t(titleKey)}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-white/65">
+                      {t(descriptionKey)}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </Effects>
           </ul>
         </div>
 

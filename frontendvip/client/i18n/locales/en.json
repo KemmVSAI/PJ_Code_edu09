@@ -14,7 +14,8 @@
     "search": "Search",
     "open": "Open",
     "notAvailable": "Not available",
-    "new": "New"
+    "new": "New",
+    "backToTop": "Back to top"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -202,6 +203,7 @@
     "researchSession": "Research session",
     "researchTools": "Research tools",
     "paperDetails": "Paper details",
+    "resizeDetails": "Drag to resize paper details",
     "toolsSr": "Tools",
     "detailsSr": "Details",
     "assistantTab": "Assistant",
@@ -235,6 +237,7 @@
     "openSearch": "Open academic search",
     "useInChat": "Use {{title}} in chat",
     "removeFromSession": "Remove {{title}} from session",
+    "removeFailed": "Could not remove the paper from this session. Please try again.",
     "searchHistory": "Search history",
     "allPapers": "All papers",
     "resultsAt": "{{count}} results · {{time}}",

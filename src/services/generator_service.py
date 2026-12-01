@@ -31,21 +31,22 @@ NOT_AVAILABLE = "Not available"
 # ---------------------------------------------------------------------------
 
 
-def build_matrix(papers: list[PaperOut], summaries: dict[str, dict]) -> list[dict]:
+def build_matrix(papers: list[PaperOut], summaries: dict[str, dict], language: str = "en") -> list[dict]:
     """Một dòng mỗi paper trong corpus; thiếu → 'Not available' (FR-GEN-01).
 
     Summary lấy từ store nếu có; paper chưa có Summary → tất cả trường nội dung
     Not available (không gọi LLM lấp chỗ trống).
     """
     rows = []
+    not_available = "Không có thông tin" if language == "vi" else NOT_AVAILABLE
     for paper in papers:
         summary = summaries.get(paper.paper_id)
         fields = summary.get("fields", {}) if summary else {}
         row = {
             "paper_id": paper.paper_id,
             "title": paper.title,
-            "year": paper.year if paper.year else NOT_AVAILABLE,
-            "venue": paper.venue or NOT_AVAILABLE,
+            "year": paper.year if paper.year else not_available,
+            "venue": paper.venue or not_available,
             "source_type": paper.source_type,
         }
         for field in ("Research Objective", "Methodology", "Dataset", "Results", "Limitations"):
@@ -53,7 +54,7 @@ def build_matrix(papers: list[PaperOut], summaries: dict[str, dict]) -> list[dic
             if f and not f.get("not_mentioned") and f.get("value"):
                 row[field] = f["value"]
             else:
-                row[field] = NOT_AVAILABLE
+                row[field] = not_available
         rows.append(row)
     return rows
 
@@ -85,7 +86,7 @@ Per-paper data:
 {papers_block}
 
 Requirements:
-- WRITE THE SYNTHESIS IN ENGLISH.
+- WRITE THE SYNTHESIS IN {output_language}. Keep source titles and verbatim evidence snippets unchanged.
 - Every information-bearing sentence (claim) must cite its source as [P1], [P2]... (paper index in the list above).
 - Do NOT use outside knowledge; when facts are missing state the limitation clearly, no inference.
 - Research gap only within the papers above ("no paper covers X").
@@ -96,7 +97,7 @@ Requirements:
   data above — never invent or paraphrase a source description.
 - Return EXACTLY one JSON:
 {{
-  "title": "Literature Review Synthesis",
+  "title": "{draft_title}",
   "draft_markdown": "...synthesis content using [P1]-style citations...",
   "claims": [
     {{"claim_text": "...", "claim_type": "factual|synthesis|interpretation",
@@ -240,17 +241,20 @@ async def generate_draft(
     research_question: str,
     papers: list[PaperOut],
     summaries: dict[str, dict],
+    language: str = "en",
 ) -> dict:
     """Tạo Synthesis Draft + claims từ Summary của corpus (FR-GEN-02/03).
 
     Trả: {draft_markdown, matrix, claims, generation_status}.
     Lỗi LLM sau retry → generation_status failed, không có draft giả.
     """
-    matrix = build_matrix(papers, summaries)
+    matrix = build_matrix(papers, summaries, language)
     llm = get_llm("generate")
     prompt = _GEN_PROMPT.format(
         research_question=research_question,
         papers_block=_papers_block(papers, summaries),
+        output_language="Vietnamese" if language == "vi" else "English",
+        draft_title="Tổng hợp nghiên cứu" if language == "vi" else "Literature Review Synthesis",
     )
 
     last_error = ""

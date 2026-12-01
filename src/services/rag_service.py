@@ -139,7 +139,7 @@ Evidence chunks (format [chunk_id] content):
 Return EXACTLY one JSON:
 {{
   "answer_status": "sufficient_evidence" | "insufficient_evidence" | "no_matching_evidence",
-  "answer": "<the answer IN ENGLISH; when evidence is insufficient state the limitation clearly, do NOT infer>",
+  "answer": "<the answer IN {output_language}; when evidence is insufficient state the limitation clearly, do NOT infer>",
   "used_chunk_ids": ["<only the chunks actually used>"]
 }}
 
@@ -161,6 +161,7 @@ async def answer_question(
     research_question: str,
     chunks_with_paper: list[tuple[EvidenceChunk, PaperOut]],
     corpus_version: int,
+    language: str = "en",
 ) -> dict:
     """Trả lời câu hỏi trên corpus — tuân theo 3 answer_status + evidence contract.
 
@@ -176,7 +177,9 @@ async def answer_question(
     if not retrieved:
         return {
             "answer_status": "no_matching_evidence",
-            "answer": "No matching evidence found in the Confirmed Corpus for this question.",
+            "answer": ("Không tìm thấy bằng chứng phù hợp trong kho bài báo đã xác nhận cho câu hỏi này."
+                       if language == "vi" else
+                       "No matching evidence found in the Confirmed Corpus for this question."),
             "citations": [],
             "corpus_version": corpus_version,
         }
@@ -186,6 +189,7 @@ async def answer_question(
         research_question=research_question,
         question=question,
         evidence=evidence_block,
+        output_language="Vietnamese" if language == "vi" else "English",
     )
 
     # Task "classify" (model rẻ, non-reasoning) thay vì "generate": RAG answer
@@ -224,7 +228,10 @@ async def answer_question(
             status = out.answer_status
             if status == "sufficient_evidence" and not citations:
                 status = "no_matching_evidence"
-                out_answer = "No matching evidence found in the Confirmed Corpus for this question."
+                out_answer = (
+                    "Không tìm thấy bằng chứng phù hợp trong kho bài báo đã xác nhận cho câu hỏi này."
+                    if language == "vi" else "No matching evidence found in the Confirmed Corpus for this question."
+                )
             else:
                 out_answer = out.answer
             return {
