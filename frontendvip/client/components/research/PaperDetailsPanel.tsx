@@ -83,13 +83,14 @@ export function PaperDetailsPanel({
   const inSession = collectedPapers.some((item) => item.id === paper.id);
   const decision = decisions[paper.id];
   const translated = language === "vi" ? translations[paper.id] : undefined;
+  // Chỉ dịch trường CÓ dữ liệu thật từ BE (title/abstract/aiRationale).
+  // keyFinding/limitation/evidence/keywords là tàn dư bản mock — adapter luôn
+  // điền rỗng (audit 01/12: 4 section "ma" đã xóa; đừng gửi text rỗng đi
+  // translate phí token LLM).
   const sourceTexts = [
     paper.title,
-    paper.keyFinding || "",
     paper.abstract || "",
-    paper.limitation || "",
     paper.aiRationale || "",
-    ...paper.evidence.map((item) => item.quote),
   ];
 
   const translatePaper = async () => {
@@ -215,53 +216,12 @@ export function PaperDetailsPanel({
         </div>
       </dl>
 
-      {paper.keyFinding ? (
-        <DetailSection title={t("paperDetails.keyFinding")}>
-          <p className="rounded-lg border border-info/30 bg-info-soft p-3 text-sm leading-relaxed text-foreground">
-            {translated?.[1] || paper.keyFinding}
-          </p>
-          {translated && <OriginalText text={paper.keyFinding} />}
-        </DetailSection>
-      ) : null}
-
-      {paper.evidence.length > 0 && (
-        <DetailSection title={t("paperDetails.supportingEvidence")}>
-          <ul className="space-y-3">
-            {paper.evidence.map((item) => (
-              <li
-                key={item.quote}
-                className="rounded-lg border-l-2 border-primary bg-card py-1 pl-3"
-              >
-                <p className="text-xs font-medium text-muted-foreground">
-                  {item.section}
-                </p>
-                <blockquote className="mt-1 text-sm italic leading-relaxed text-foreground">
-                  “
-                  {translated?.[5 + paper.evidence.indexOf(item)] || item.quote}
-                  ”
-                </blockquote>
-                {translated && <OriginalText text={item.quote} />}
-              </li>
-            ))}
-          </ul>
-        </DetailSection>
-      )}
-
       <DetailSection title={t("paperDetails.abstract")}>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          {translated?.[2] || paper.abstract}
+          {translated?.[1] || paper.abstract}
         </p>
         {translated && <OriginalText text={paper.abstract} />}
       </DetailSection>
-
-      {paper.limitation ? (
-        <DetailSection title={t("paperDetails.limitations")}>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {translated?.[3] || paper.limitation}
-          </p>
-          {translated && <OriginalText text={paper.limitation} />}
-        </DetailSection>
-      ) : null}
 
       <DetailSection title={t("paperDetails.aiScreening")}>
         <div className="space-y-2 rounded-lg border border-border p-3">
@@ -274,26 +234,11 @@ export function PaperDetailsPanel({
             </span>
           </div>
           <p className="text-sm leading-relaxed text-muted-foreground">
-            {translated?.[4] || paper.aiRationale}
+            {translated?.[2] || paper.aiRationale}
           </p>
           {translated && <OriginalText text={paper.aiRationale} />}
         </div>
       </DetailSection>
-
-      {paper.keywords.length > 0 && (
-        <DetailSection title={t("paperDetails.keywords")}>
-          <div className="flex flex-wrap gap-1.5">
-            {paper.keywords.map((keyword) => (
-              <span
-                key={keyword}
-                className="rounded-md bg-muted px-2 py-1 text-xs text-foreground"
-              >
-                {keyword}
-              </span>
-            ))}
-          </div>
-        </DetailSection>
-      )}
 
       {inSession && (
         <DetailSection title={t("paperDetails.yourDecision")}>

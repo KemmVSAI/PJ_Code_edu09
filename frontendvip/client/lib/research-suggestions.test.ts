@@ -32,3 +32,13 @@ describe("session research suggestions", () => {
     expect(getSearchSuggestions("  ", "vi")).toEqual([]);
   });
 });
+
+  it("returns no suggestions for placeholder session topics (empty sessions)", () => {
+    const viPlaceholder = "Câu hỏi nghiên cứu mới — hãy tìm kiếm ở tab Tìm kiếm học thuật";
+    const enPlaceholder = "New research question — enter your query in the Search tab";
+    expect(getSearchSuggestions(viPlaceholder, "vi")).toEqual([]);
+    expect(getChatSuggestions(viPlaceholder, "vi")).toEqual([]);
+    expect(getEvidenceSuggestions(viPlaceholder, "vi")).toEqual([]);
+    expect(getSearchSuggestions(enPlaceholder, "en")).toEqual([]);
+    expect(getChatSuggestions(enPlaceholder, "en")).toEqual([]);
+  });
