@@ -25,6 +25,7 @@ logger = logging.getLogger("ai20k.summary")
 
 SUMMARY_FIELDS = ["Research Objective", "Methodology", "Dataset", "Results", "Limitations"]
 NOT_MENTIONED = "Not mentioned in the available source"
+NOT_MENTIONED_VI = "Không được đề cập trong nguồn hiện có"
 
 # Giới hạn vận hành Summarization (PRD mục 10.3) — abstract gốc giữ nguyên
 ABSTRACT_WORD_LIMIT = 2000
@@ -47,7 +48,7 @@ class SummaryOutput(BaseModel):
 
 
 _SUMMARY_PROMPT = """Summarize the paper below into exactly 5 fields. Use ONLY information
-present in the source — no inference, no outside knowledge. WRITE EACH FIELD VALUE IN ENGLISH.
+present in the source — no inference, no outside knowledge. WRITE EACH FIELD VALUE IN {output_language}.
 
 Title: {title}
 Authors: {authors}
@@ -83,35 +84,37 @@ def _truncate_abstract(abstract: str) -> tuple[str, bool]:
     return " ".join(words[:ABSTRACT_WORD_LIMIT]) + " …", True
 
 
-def _empty_field(provenance: str = "metadata") -> dict:
-    return {"value": NOT_MENTIONED, "not_mentioned": True, "provenance": provenance}
+def _empty_field(provenance: str = "metadata", language: str = "en") -> dict:
+    return {"value": NOT_MENTIONED_VI if language == "vi" else NOT_MENTIONED,
+            "not_mentioned": True, "provenance": provenance}
 
 
-def metadata_only_summary(paper: PaperOut) -> dict:
+def metadata_only_summary(paper: PaperOut, language: str = "en") -> dict:
     """Paper không có abstract — không suy diễn M/D/R/F từ metadata (FR-SUMM-08)."""
     fields = {
-        "Research Objective": _empty_field("metadata"),
-        "Methodology": _empty_field("metadata"),
-        "Dataset": _empty_field("metadata"),
-        "Results": _empty_field("metadata"),
-        "Limitations": _empty_field("metadata"),
+        "Research Objective": _empty_field("metadata", language),
+        "Methodology": _empty_field("metadata", language),
+        "Dataset": _empty_field("metadata", language),
+        "Results": _empty_field("metadata", language),
+        "Limitations": _empty_field("metadata", language),
     }
     return {
         "summary_status": "completed",
         "fields": fields,
         "source_type": "metadata_only",
+        "language": language,
         "truncated": False,
     }
 
 
-async def summarize_paper(paper: PaperOut) -> dict:
+async def summarize_paper(paper: PaperOut, language: str = "en") -> dict:
     """Tạo summary 5 trường. Trả dict có summary_status + fields + provenance.
 
     - completed: đủ 5 trường (kể cả not_mentioned).
     - failed/timeout: sau 1 retry vẫn lỗi — không có fields giả.
     """
     if paper.source_type == "metadata_only" or not paper.abstract.strip():
-        return metadata_only_summary(paper)
+        return metadata_only_summary(paper, language)
 
     abstract_text, truncated = _truncate_abstract(paper.abstract)
     prompt = _SUMMARY_PROMPT.format(
@@ -121,7 +124,8 @@ async def summarize_paper(paper: PaperOut) -> dict:
         venue=paper.venue or "n/a",
         source_type=paper.source_type,
         abstract=abstract_text,
-        not_mentioned=NOT_MENTIONED,
+        not_mentioned=NOT_MENTIONED_VI if language == "vi" else NOT_MENTIONED,
+        output_language="Vietnamese" if language == "vi" else "English",
     )
 
     llm = get_llm("generate")
@@ -144,11 +148,12 @@ async def summarize_paper(paper: PaperOut) -> dict:
             # Ép đúng thông điệp not-mentioned — LLM đôi khi điền value khác
             for f in fields.values():
                 if f["not_mentioned"]:
-                    f["value"] = NOT_MENTIONED
+                    f["value"] = NOT_MENTIONED_VI if language == "vi" else NOT_MENTIONED
             return {
                 "summary_status": "completed",
                 "fields": fields,
                 "source_type": paper.source_type,
+                "language": language,
                 "truncated": truncated,
             }
         except ValidationError as exc:

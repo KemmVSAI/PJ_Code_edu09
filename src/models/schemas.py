@@ -365,6 +365,7 @@ class SummaryResponse(BaseModel):
     summary_status: SummaryStatus
     fields: dict[str, SummaryFieldOut] = Field(default_factory=dict)
     source_type: str = ""
+    language: str = "en"
     user_edited: bool = False
     truncated: bool = False
 

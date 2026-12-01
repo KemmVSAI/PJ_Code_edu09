@@ -1,11 +1,11 @@
 import { AlertCircle, Send, Sparkles, TriangleAlert } from "lucide-react";
-import { useState, type KeyboardEvent } from "react";
+import { useMemo, useState, type KeyboardEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useTranslation } from "@/i18n";
-import { EVIDENCE_SUGGESTIONS } from "@/lib/research-extraction";
+import { getEvidenceSuggestions } from "@/lib/research-suggestions";
 import type { Paper } from "@/lib/research-papers";
 import { cn } from "@/lib/utils";
 
@@ -16,20 +16,26 @@ import type { EvidenceAnswer } from "./use-review-tools";
 
 interface EvidenceRagProps {
   review: ReviewTools;
+  sessionTopic: string;
   selectedPapers: Paper[];
   onSelectPaper: (id: string) => void;
 }
 
 export function EvidenceRag({
   review,
+  sessionTopic,
   selectedPapers,
   onSelectPaper,
 }: EvidenceRagProps) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [question, setQuestion] = useState("");
   const [activePassageId, setActivePassageId] = useState<string | null>(null);
   const { rag, askEvidence, isLoading } = review;
   const canAsk = !isLoading && rag.status !== "loading";
+  const suggestions = useMemo(
+    () => getEvidenceSuggestions(sessionTopic, language),
+    [sessionTopic, language],
+  );
 
   const submit = (text: string) => {
     if (!text.trim() || !canAsk) return;
@@ -72,8 +78,12 @@ export function EvidenceRag({
             {isLoading
               ? t("evidenceRag.loadingPassages")
               : selectedPapers.length === 1
-                ? t("evidenceRag.retrievesFromOne", { count: selectedPapers.length })
-                : t("evidenceRag.retrievesFrom", { count: selectedPapers.length })}
+                ? t("evidenceRag.retrievesFromOne", {
+                    count: selectedPapers.length,
+                  })
+                : t("evidenceRag.retrievesFrom", {
+                    count: selectedPapers.length,
+                  })}
           </span>
           <Button
             size="sm"
@@ -89,13 +99,13 @@ export function EvidenceRag({
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {EVIDENCE_SUGGESTIONS.map((suggestion) => (
+        {suggestions.map((suggestion) => (
           <button
             key={suggestion}
             type="button"
             disabled={!canAsk}
             onClick={() => submit(suggestion)}
-            className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-accent hover:text-primary disabled:pointer-events-none disabled:opacity-50"
+            className="max-w-full break-words rounded-full border border-border bg-card px-3 py-1.5 text-left text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-accent hover:text-primary disabled:pointer-events-none disabled:opacity-50"
           >
             {suggestion}
           </button>

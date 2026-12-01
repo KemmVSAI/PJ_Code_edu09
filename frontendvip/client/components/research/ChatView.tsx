@@ -1,17 +1,19 @@
 import { AlertCircle, Send, Sparkles, TriangleAlert } from "lucide-react";
-import { useEffect, useRef, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, type KeyboardEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useTranslation } from "@/i18n";
-import { SUGGESTED_QUESTIONS, type ChatMessage } from "@/lib/research-papers";
+import { type ChatMessage } from "@/lib/research-papers";
+import { getChatSuggestions } from "@/lib/research-suggestions";
 
 import { MarkdownMessage } from "./MarkdownMessage";
 import { getPaper, type ResearchWorkspace } from "./use-research-workspace";
 
 interface ChatViewProps {
   workspace: ResearchWorkspace;
+  sessionTopic: string;
   onSelectPaper: (id: string) => void;
 }
 
@@ -48,8 +50,10 @@ function SourceList({
                   </span>
                   <span className="block text-xs text-muted-foreground">
                     {paper.authors[0]}
-                    {paper.authors.length > 1 ? ` ${t("evidenceRag.etAl")}` : ""} · {paper.year} ·{" "}
-                    {paper.venue}
+                    {paper.authors.length > 1
+                      ? ` ${t("evidenceRag.etAl")}`
+                      : ""}{" "}
+                    · {paper.year} · {paper.venue}
                   </span>
                   {paper.evidence[0] && (
                     <span className="mt-2 line-clamp-2 block border-l-2 border-primary/60 pl-2 text-xs italic leading-relaxed text-muted-foreground">
@@ -194,8 +198,12 @@ function AssistantMessage({
   );
 }
 
-export function ChatView({ workspace, onSelectPaper }: ChatViewProps) {
-  const { t } = useTranslation();
+export function ChatView({
+  workspace,
+  sessionTopic,
+  onSelectPaper,
+}: ChatViewProps) {
+  const { t, language } = useTranslation();
   const {
     messages,
     draft,
@@ -208,6 +216,10 @@ export function ChatView({ workspace, onSelectPaper }: ChatViewProps) {
     resumeAnswer,
   } = workspace;
   const collectedCount = collectedPapers.length;
+  const suggestions = useMemo(
+    () => getChatSuggestions(sessionTopic, language),
+    [sessionTopic, language],
+  );
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -294,13 +306,13 @@ export function ChatView({ workspace, onSelectPaper }: ChatViewProps) {
       >
         <div className="mx-auto w-full max-w-3xl">
           <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
-            {SUGGESTED_QUESTIONS.map((question) => (
+            {suggestions.map((question) => (
               <button
                 key={question}
                 type="button"
                 disabled={isAnswering}
                 onClick={() => sendMessage(question)}
-                className="shrink-0 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-accent hover:text-primary disabled:pointer-events-none disabled:opacity-50"
+                className="max-w-[min(80vw,28rem)] shrink-0 whitespace-normal break-words rounded-full border border-border bg-card px-3 py-1.5 text-left text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-accent hover:text-primary disabled:pointer-events-none disabled:opacity-50"
               >
                 {question}
               </button>

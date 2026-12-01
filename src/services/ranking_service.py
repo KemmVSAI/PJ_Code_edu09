@@ -291,11 +291,11 @@ def rank_papers(
     """Rank một batch paper theo RQ. Trả list sắp xếp giảm dần theo total_score.
 
     papers: list dict có title/abstract/year (PaperOut.model_dump() hoặc dict).
-    weights: tuỳ chọn — sẽ được chuẩn hoá tổng = 1.0. Nhánh weights cho 1 tiêu
-    chí không khả dụng được REDISTRIBUTE về các tiêu chí còn lại; nếu không còn
+    weights: tuỳ chọn — khóa thiếu dùng trọng số mặc định, sau đó chuẩn hoá tổng = 1.0.
+    Trọng số của tiêu chí không khả dụng được REDISTRIBUTE về các tiêu chí còn lại; nếu không còn
     tiêu chí nào tính được → total_score=None + data_complete=False.
     """
-    w = dict(weights) if weights else dict(DEFAULT_WEIGHTS)
+    w = {**DEFAULT_WEIGHTS, **(weights or {})}
     # Phòng thủ: trọng số âm không có nghĩa vật lý (điểm âm → tổng vượt thang)
     # — raise thay vì im lặng cho kết quả vô lý (fail-loudly invariant).
     if any(v < 0 for v in w.values()):

@@ -715,9 +715,3 @@ const EMPTY_DATA: ExtractionData = {
 export function getPaperExtraction(paperId: string): PaperExtraction {
   return { paperId, ...(EXTRACTIONS[paperId] ?? EMPTY_DATA) };
 }
-
-export const EVIDENCE_SUGGESTIONS = [
-  "How many papers report a reduction in hallucination?",
-  "Does retrieval grounding reduce unsupported statements?",
-  "Which benchmarks are used to evaluate RAG?",
-];

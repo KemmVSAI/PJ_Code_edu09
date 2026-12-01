@@ -29,9 +29,9 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RESEARCH_DOMAINS } from "@/lib/research-data";
+import { getSearchSuggestions } from "@/lib/research-suggestions";
 import {
   EMPTY_SEARCH_FORM,
-  SEARCH_SUGGESTIONS,
   SEARCH_YEARS,
   type Paper,
   type SearchForm,
@@ -52,6 +52,7 @@ const DOMAIN_LABEL_KEYS: Record<(typeof RESEARCH_DOMAINS)[number], string> = {
 
 interface AcademicSearchProps {
   workspace: ResearchWorkspace;
+  sessionTopic: string;
   onSelectPaper: (id: string) => void;
   /** Bấm Preview PDF → mở PdfViewerModal (lazy — chỉ fetch khi bấm). */
   onPreviewPdf: (paper: Paper) => void;
@@ -71,10 +72,12 @@ function countActiveFilters(form: SearchForm) {
  *  Tooltip giải thích: title attribute (desktop hover) + focusable/tabIndex
  *  (mobile tap dài / bàn phím). Nguồn xếp hạng ghi rõ — không gắn sai nguồn. */
 export function VenueQualityBadges({ paper }: { paper: Paper }) {
-  if (paper.openAccess === "unknown" && paper.venueQuality === "unknown") return null;
+  if (paper.openAccess === "unknown" && paper.venueQuality === "unknown")
+    return null;
   const rank = paper.venueQuality;
   const isTop = rank === "A*" || rank === "A" || rank === "Q1";
-  const hasRank = isTop || rank === "B" || rank === "C" || rank === "Q2" || rank === "Q3";
+  const hasRank =
+    isTop || rank === "B" || rank === "C" || rank === "Q2" || rank === "Q3";
   const oaTooltip =
     paper.openAccess === "open"
       ? "Open access — toàn văn miễn phí công khai (OpenAlex oa_status: gold/green/hybrid/bronze)"
@@ -170,12 +173,20 @@ function ResultCard({
       {(paper.bestPdfUrl || paper.landingPageUrl) && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {paper.bestPdfUrl && (
-            <Button variant="outline" size="sm" onClick={() => onPreviewPdf(paper)}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onPreviewPdf(paper)}
+            >
               <FileText className="size-4" /> {t("search.previewPdf")}
             </Button>
           )}
           {paper.landingPageUrl && (
-            <a href={paper.landingPageUrl} target="_blank" rel="noopener noreferrer">
+            <a
+              href={paper.landingPageUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               <Button variant="ghost" size="sm">
                 <ExternalLink className="size-4" />
                 {paper.bestPdfUrl
@@ -243,10 +254,11 @@ function ResultCard({
 
 export function AcademicSearch({
   workspace,
+  sessionTopic,
   onSelectPaper,
   onPreviewPdf,
 }: AcademicSearchProps) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const {
     searchForm,
     setSearchForm,
@@ -261,6 +273,10 @@ export function AcademicSearch({
   >("relevance");
   const isLoading = search.status === "loading";
   const activeFilters = countActiveFilters(searchForm);
+  const suggestions = useMemo(
+    () => getSearchSuggestions(sessionTopic, language),
+    [sessionTopic, language],
+  );
 
   const updateForm = (patch: Partial<SearchForm>) =>
     setSearchForm({ ...searchForm, ...patch });
@@ -472,14 +488,14 @@ export function AcademicSearch({
               {t("search.idleDescription")}
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
-              {SEARCH_SUGGESTIONS.map((suggestion) => (
+              {suggestions.map((suggestion) => (
                 <button
                   key={suggestion}
                   type="button"
                   onClick={() =>
                     runSearch({ ...searchForm, query: suggestion })
                   }
-                  className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                  className="max-w-full break-words rounded-full border border-border bg-card px-3 py-1.5 text-left text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
                 >
                   {suggestion}
                 </button>
@@ -579,14 +595,25 @@ export function AcademicSearch({
                     setResultSort(value as typeof resultSort)
                   }
                 >
-                  <SelectTrigger id="search-result-sort" className="h-9 w-[190px]">
+                  <SelectTrigger
+                    id="search-result-sort"
+                    className="h-9 w-[190px]"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="relevance">{t("search.sortRelevance")}</SelectItem>
-                    <SelectItem value="ranking">{t("search.sortRanking")}</SelectItem>
-                    <SelectItem value="open">{t("search.sortOpenAccess")}</SelectItem>
-                    <SelectItem value="closed">{t("search.sortClosedAccess")}</SelectItem>
+                    <SelectItem value="relevance">
+                      {t("search.sortRelevance")}
+                    </SelectItem>
+                    <SelectItem value="ranking">
+                      {t("search.sortRanking")}
+                    </SelectItem>
+                    <SelectItem value="open">
+                      {t("search.sortOpenAccess")}
+                    </SelectItem>
+                    <SelectItem value="closed">
+                      {t("search.sortClosedAccess")}
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
