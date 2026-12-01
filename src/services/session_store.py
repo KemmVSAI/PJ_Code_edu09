@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS paper (
     doi TEXT NOT NULL DEFAULT '',
     abstract TEXT NOT NULL DEFAULT '',
     source_type TEXT NOT NULL CHECK (source_type IN ('metadata_only', 'abstract')),
+    license TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL,
     PRIMARY KEY (paper_id, session_id)
 );
@@ -214,6 +215,9 @@ def _migrate_paper_columns(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE paper ADD COLUMN best_pdf_url TEXT NOT NULL DEFAULT ''")
     if "landing_page_url" not in existing:
         conn.execute("ALTER TABLE paper ADD COLUMN landing_page_url TEXT NOT NULL DEFAULT ''")
+    # License open-access (liêm chính học thuật — feedback 01/12)
+    if "license" not in existing:
+        conn.execute("ALTER TABLE paper ADD COLUMN license TEXT NOT NULL DEFAULT ''")
     # Session legacy không tự động được gán cho user đăng nhập; quyền truy cập
     # được kiểm soát tại route/store bằng user_id hoặc sentinel tường minh.
     rs_existing = {r["name"] for r in conn.execute("PRAGMA table_info(research_session)").fetchall()}
@@ -265,6 +269,29 @@ def create_session(research_question: str, session_id: str, user_id: str = "") -
         "draft_status": None,
         "user_id": user_id,
     }
+
+
+def update_session_question(session_id: str, research_question: str) -> dict | None:
+    """Cập nhật research_question của session (sync search query → session topic).
+
+    Feedback 01/12: bỏ form New Session → question khởi tạo là placeholder;
+    query người dùng nhập trong tab Search phải chảy ngược lại session, không
+    thì Dashboard/Assistant/gợi ý vẫn hiện placeholder mãi (drift FE↔BE).
+
+    Returns: session dict sau cập nhật; None nếu session không tồn tại.
+    """
+    conn = _conn()
+    row = conn.execute(
+        "SELECT 1 FROM research_session WHERE session_id = ?", (session_id,)
+    ).fetchone()
+    if row is None:
+        return None
+    conn.execute(
+        "UPDATE research_session SET research_question = ?, updated_at = ? WHERE session_id = ?",
+        (research_question.strip(), _now(), session_id),
+    )
+    conn.commit()
+    return get_session(session_id)
 
 
 def get_session(session_id: str, user_id: str | None = None) -> dict | None:
@@ -455,6 +482,7 @@ def _row_to_paper(row: sqlite3.Row) -> PaperOut:
         venue_quality=row["venue_quality"] if "venue_quality" in keys else "unknown",
         best_pdf_url=row["best_pdf_url"] if "best_pdf_url" in keys else "",
         landing_page_url=row["landing_page_url"] if "landing_page_url" in keys else "",
+        license=row["license"] if "license" in keys else "",
     )
 
 
@@ -481,8 +509,8 @@ def upsert_papers(session_id: str, papers: list[PaperOut]) -> tuple[list[PaperOu
             skipped.append(paper.paper_id)
             continue
         conn.execute(
-            "INSERT INTO paper (paper_id, session_id, title, authors_json, year, venue, doi, abstract, source_type, cited_by_count, relevance_score, open_access, venue_quality, best_pdf_url, landing_page_url, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO paper (paper_id, session_id, title, authors_json, year, venue, doi, abstract, source_type, cited_by_count, relevance_score, open_access, venue_quality, best_pdf_url, landing_page_url, license, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 paper.paper_id,
                 session_id,
@@ -499,6 +527,7 @@ def upsert_papers(session_id: str, papers: list[PaperOut]) -> tuple[list[PaperOu
                 paper.venue_quality,
                 paper.best_pdf_url,
                 paper.landing_page_url,
+                paper.license,
                 now,
             ),
         )

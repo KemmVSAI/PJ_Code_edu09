@@ -32,6 +32,8 @@ export interface Paper {
   bestPdfUrl: string;
   /** Landing page nguồn xuất bản — rỗng nếu không có */
   landingPageUrl: string;
+  /** License bản open-access (cc-by…) — rỗng nếu không rõ */
+  license: string;
   aiRecommendation: PaperDecision;
   /** Nhãn screening thật từ backend (Relevant/Partially/Not/Insufficient) — null khi chưa screen. */
   aiClassification: string | null;
@@ -107,6 +109,7 @@ export const PAPER_CATALOG: Paper[] = [
     venueQuality: "unranked",
     bestPdfUrl: "",
     landingPageUrl: "",
+    license: "",
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:
@@ -150,6 +153,7 @@ export const PAPER_CATALOG: Paper[] = [
     venueQuality: "unranked",
     bestPdfUrl: "",
     landingPageUrl: "",
+    license: "",
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:
@@ -189,6 +193,7 @@ export const PAPER_CATALOG: Paper[] = [
     venueQuality: "unranked",
     bestPdfUrl: "",
     landingPageUrl: "",
+    license: "",
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:
@@ -222,6 +227,7 @@ export const PAPER_CATALOG: Paper[] = [
     venueQuality: "unranked",
     bestPdfUrl: "",
     landingPageUrl: "",
+    license: "",
     aiRecommendation: "maybe",
     aiClassification: null,
     aiRationale:
@@ -256,6 +262,7 @@ export const PAPER_CATALOG: Paper[] = [
     venueQuality: "unranked",
     bestPdfUrl: "",
     landingPageUrl: "",
+    license: "",
     aiRecommendation: "maybe",
     aiClassification: null,
     aiRationale:
@@ -295,6 +302,7 @@ export const PAPER_CATALOG: Paper[] = [
     venueQuality: "unranked",
     bestPdfUrl: "",
     landingPageUrl: "",
+    license: "",
     aiRecommendation: "exclude",
     aiClassification: null,
     aiRationale:
@@ -334,6 +342,7 @@ export const PAPER_CATALOG: Paper[] = [
     venueQuality: "unranked",
     bestPdfUrl: "",
     landingPageUrl: "",
+    license: "",
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:
@@ -373,6 +382,7 @@ export const PAPER_CATALOG: Paper[] = [
     venueQuality: "unranked",
     bestPdfUrl: "",
     landingPageUrl: "",
+    license: "",
     aiRecommendation: "exclude",
     aiClassification: null,
     aiRationale:
@@ -410,6 +420,7 @@ export const PAPER_CATALOG: Paper[] = [
     venueQuality: "unranked",
     bestPdfUrl: "",
     landingPageUrl: "",
+    license: "",
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:
@@ -448,6 +459,7 @@ export const PAPER_CATALOG: Paper[] = [
     venueQuality: "unranked",
     bestPdfUrl: "",
     landingPageUrl: "",
+    license: "",
     aiRecommendation: "maybe",
     aiClassification: null,
     aiRationale:
@@ -486,6 +498,7 @@ export const PAPER_CATALOG: Paper[] = [
     venueQuality: "unranked",
     bestPdfUrl: "",
     landingPageUrl: "",
+    license: "",
     aiRecommendation: "include",
     aiClassification: null,
     aiRationale:

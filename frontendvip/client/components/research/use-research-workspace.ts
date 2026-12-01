@@ -17,6 +17,7 @@ import {
   rankPapers,
   removePaperFromSession,
   searchPapers,
+  updateSessionQuestion,
   type Paper as ApiPaper,
   type RankResponse,
 } from "@/lib/api";
@@ -30,7 +31,10 @@ import {
 } from "@/lib/research-papers";
 
 export type WorkspaceView =
-  "chat" | "search" | "screening" | "summary" | "evidence" | "matrix";
+  "qa" | "search" | "screening" | "summary" | "matrix";
+// "chat" + "evidence" đã GỘP thành tab "qa" (audit UI 01/12) — gỡ khỏi type
+// để tsc chặn mọi setView("chat"/"evidence") gây màn hình trống (Tabs không có
+// TabsContent khớp). Mode RAG/Assistant là local state của QaView.
 
 export interface SearchHistoryEntry {
   id: string;
@@ -593,9 +597,14 @@ export function useResearchWorkspace(sessionId: string) {
     [sessionId, screeningItems, refreshSessionData, applyDecision],
   );
 
-  /** runSearch → POST /search (OpenAlex) — kết quả map sang UiPaper. */
+  /** runSearch → POST /search (OpenAlex) — kết quả map sang UiPaper.
+   *  maxResults do UI chọn (feedback 01/12: trước đây hardcode 10; BE schema
+   *  cho 1–50, PRD scope 50 paper/session). */
   const runSearch = useCallback(
-    (form: SearchForm) => {
+    (form: SearchForm, maxResults = 10) => {
+      // Query rỗng → BE 422 (min_length=1) + toast xấu — chặn trước, giữ
+      // trạng thái hiện tại (audit 01/12: nút Search không disabled khi trống).
+      if (!form.query.trim()) return;
       const requestId = ++searchRequestId.current;
       setSearchForm(form);
       setView("search");
@@ -607,7 +616,19 @@ export function useResearchWorkspace(sessionId: string) {
 
       const effectiveQuery =
         form.domain !== "all" ? `${form.query} ${form.domain}` : form.query;
-      searchPapers(sessionId, effectiveQuery, 10, {
+
+      // Sync research_question ← query (feedback 01/12): query user chạy search
+      // phải thành topic của session, không thì Dashboard/Assistant vẫn hiện
+      // placeholder. Fire-and-forget — search không đợi PATCH; lỗi chỉ log
+      // (sync lại được ở lần search sau, không mất dữ liệu).
+      const queryToSync = form.query.trim();
+      if (queryToSync) {
+        void updateSessionQuestion(sessionId, queryToSync).catch((err: unknown) => {
+          console.warn("Sync session question failed (non-blocking):", err);
+        });
+      }
+
+      searchPapers(sessionId, effectiveQuery, maxResults, {
         yearFrom: form.yearFrom,
         yearTo: form.yearTo,
         author: form.author,
@@ -758,7 +779,9 @@ export function useResearchWorkspace(sessionId: string) {
 
       const assistantId = `a-${Date.now()}`;
       setDraft("");
-      setView("chat");
+      // Tab Q&A gộp (audit UI 01/12): "chat" không còn TabsContent riêng —
+      // setView("qa") + QaView fallback mode="chat" → đúng chế độ Trợ lý.
+      setView("qa");
       setMessages((previous) => [
         ...previous,
         {
@@ -794,7 +817,8 @@ export function useResearchWorkspace(sessionId: string) {
 
   const askAboutPaper = useCallback((paper: Paper) => {
     setActivePaperId(paper.id);
-    setView("chat");
+    // Tab Q&A gộp — "qa" + QaView fallback mode="chat" (Trợ lý)
+    setView("qa");
     setDraft(
       `What are the main findings and limitations reported in "${paper.title}"?`,
     );

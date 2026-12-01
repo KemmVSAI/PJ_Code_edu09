@@ -44,6 +44,7 @@ export function mapApiPaper(
     venueQuality: api.venue_quality ?? "unknown",
     bestPdfUrl: api.best_pdf_url ?? "",
     landingPageUrl: api.landing_page_url ?? "",
+    license: api.license ?? "",
     aiRecommendation: decision,
     aiClassification: screening?.ai_classification ?? null,
     aiRationale: screening?.reason ?? "",
