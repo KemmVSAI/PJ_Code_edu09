@@ -32,6 +32,7 @@ class AgentState(TypedDict, total=False):
 
     # Input
     query: str
+    language: str
     session_id: str  # để tool truy vấn Confirmed Corpus của đúng session
     prev_query: str  # query lượt trước — resolve đại từ ("its", "that paper") đa lượt
 

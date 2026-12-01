@@ -180,8 +180,12 @@ function ResearchWorkspace({
             onClick={() => setIsToolsSheetOpen(true)}
           >
             <PanelLeft className="size-4" />
-            <span className="hidden sm:inline">{t("researchChat.researchTools")}</span>
-            <span className="sr-only sm:hidden">{t("researchChat.toolsSr")}</span>
+            <span className="hidden sm:inline">
+              {t("researchChat.researchTools")}
+            </span>
+            <span className="sr-only sm:hidden">
+              {t("researchChat.toolsSr")}
+            </span>
           </Button>
           <Button
             variant="outline"
@@ -190,15 +194,19 @@ function ResearchWorkspace({
             onClick={() => setIsDetailsSheetOpen(true)}
           >
             <BookOpenText className="size-4" />
-            <span className="hidden md:inline">{t("researchChat.paperDetails")}</span>
-            <span className="sr-only md:hidden">{t("researchChat.detailsSr")}</span>
+            <span className="hidden md:inline">
+              {t("researchChat.paperDetails")}
+            </span>
+            <span className="sr-only md:hidden">
+              {t("researchChat.detailsSr")}
+            </span>
           </Button>
         </header>
 
-        <div className="shrink-0 overflow-x-auto border-b border-border px-5 py-2">
+        <div className="shrink-0 border-b border-border px-5 py-2">
           {/* Thứ tự tab theo quy trình PRD: Search → Screening → Summary →
               Evidence RAG → Matrix → Assistant (hỏi đáp SAU khi có corpus). */}
-          <TabsList className="h-9 bg-muted">
+          <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 bg-muted">
             <TabsTrigger value="search" className="gap-2">
               <Search className="size-4" />
               {t("researchChat.searchTab")}
@@ -232,11 +240,16 @@ function ResearchWorkspace({
         </div>
 
         <TabsContent value="chat" className={TAB_CONTENT_CLASS}>
-          <ChatView workspace={workspace} onSelectPaper={handleSelectPaper} />
+          <ChatView
+            workspace={workspace}
+            sessionTopic={session.topic}
+            onSelectPaper={handleSelectPaper}
+          />
         </TabsContent>
         <TabsContent value="search" className={TAB_CONTENT_CLASS}>
           <AcademicSearch
             workspace={workspace}
+            sessionTopic={session.topic}
             onSelectPaper={handleSelectPaper}
             onPreviewPdf={handlePreviewPdf}
           />
@@ -244,13 +257,18 @@ function ResearchWorkspace({
         <TabsContent value="screening" className={TAB_CONTENT_CLASS}>
           <SmartScreening
             workspace={workspace}
+            sessionId={session.id}
             onSelectPaper={handleSelectPaper}
             onGoToSearch={() => workspace.setView("search")}
           />
         </TabsContent>
-        <TabsContent value="summary" className={TAB_CONTENT_CLASS}>
+        <TabsContent
+          value="summary"
+          className={`${TAB_CONTENT_CLASS} @container`}
+        >
           <PaperSummaries
             review={review}
+            sessionId={session.id}
             // PRD flow: Confirmed Corpus → Summary — chỉ paper đã Include
             // (gap #20 audit 28/11: BE giờ chặn 404 paper ngoài corpus)
             papers={workspace.collectedPapers.filter(
@@ -262,6 +280,7 @@ function ResearchWorkspace({
         <TabsContent value="evidence" className={TAB_CONTENT_CLASS}>
           <EvidenceRag
             review={review}
+            sessionTopic={session.topic}
             selectedPapers={workspace.selectedPapers}
             onSelectPaper={handleSelectPaper}
           />
@@ -282,7 +301,7 @@ function ResearchWorkspace({
         onOpenChange={setIsDetailsOpen}
         className="hidden 2xl:flex"
       >
-        <PaperDetailsPanel workspace={workspace} />
+        <PaperDetailsPanel workspace={workspace} sessionId={session.id} />
       </CollapsiblePanel>
       <PdfViewerModal
         paper={previewPaper}
@@ -295,7 +314,9 @@ function ResearchWorkspace({
           side="left"
           className="w-80 overflow-y-auto p-0 sm:max-w-sm"
         >
-          <SheetTitle className="sr-only">{t("researchChat.researchTools")}</SheetTitle>
+          <SheetTitle className="sr-only">
+            {t("researchChat.researchTools")}
+          </SheetTitle>
           <ResearchToolsPanel
             workspace={workspace}
             onSelectPaper={(id) => {
@@ -313,8 +334,10 @@ function ResearchWorkspace({
           side="right"
           className="w-full overflow-y-auto p-0 sm:max-w-md"
         >
-          <SheetTitle className="sr-only">{t("researchChat.paperDetails")}</SheetTitle>
-          <PaperDetailsPanel workspace={workspace} />
+          <SheetTitle className="sr-only">
+            {t("researchChat.paperDetails")}
+          </SheetTitle>
+          <PaperDetailsPanel workspace={workspace} sessionId={session.id} />
         </SheetContent>
       </Sheet>
 

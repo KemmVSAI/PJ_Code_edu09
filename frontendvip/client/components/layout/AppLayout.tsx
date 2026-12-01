@@ -1,3 +1,4 @@
+import { toCssTiming, transition } from "@animate-ui/react/utils/motion";
 import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
@@ -13,6 +14,7 @@ export interface AppOutletContext {
 }
 
 const WORKSPACE_ROUTES = ["/research-chat", "/draft-editor", "/review-export"];
+const SIDEBAR_TIMING = toCssTiming(transition.reveal);
 
 /** Mock-mode flag từ /health — banner amber khi backend đang dùng OpenAlex mock
  *  để kết quả search (W1000...) không bị nhầm là paper thật (task audit #3). */
@@ -22,7 +24,8 @@ function useOpenAlexMode(): "mock" | "live" | "unknown" {
     fetch(`${import.meta.env.VITE_API_URL ?? "http://localhost:8000"}/health`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { openalex_mode?: string } | null) => {
-        if (d?.openalex_mode === "mock" || d?.openalex_mode === "live") setMode(d.openalex_mode);
+        if (d?.openalex_mode === "mock" || d?.openalex_mode === "live")
+          setMode(d.openalex_mode);
       })
       .catch(() => {
         /* offline — banner ẩn, không giả định */
@@ -50,11 +53,20 @@ export function AppLayout() {
           {t("mockBanner.message")}
         </div>
       )}
-      {!isSidebarCollapsed && (
-        <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 lg:block">
-          <AppSidebar />
-        </aside>
-      )}
+      <aside
+        aria-hidden={isSidebarCollapsed}
+        inert={isSidebarCollapsed}
+        className={cn(
+          "fixed inset-y-0 left-0 z-40 hidden w-64 transition-transform motion-reduce:transition-none lg:block",
+          isSidebarCollapsed && "-translate-x-full",
+        )}
+        style={{
+          transitionDuration: `${SIDEBAR_TIMING.duration}ms`,
+          transitionTimingFunction: SIDEBAR_TIMING.easing,
+        }}
+      >
+        <AppSidebar />
+      </aside>
 
       <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
         <SheetContent
@@ -66,7 +78,16 @@ export function AppLayout() {
         </SheetContent>
       </Sheet>
 
-      <div className={cn(isSidebarCollapsed ? "lg:pl-0" : "lg:pl-64")}>
+      <div
+        className={cn(
+          "transition-[padding-left] motion-reduce:transition-none",
+          isSidebarCollapsed ? "lg:pl-0" : "lg:pl-64",
+        )}
+        style={{
+          transitionDuration: `${SIDEBAR_TIMING.duration}ms`,
+          transitionTimingFunction: SIDEBAR_TIMING.easing,
+        }}
+      >
         <AppHeader
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}

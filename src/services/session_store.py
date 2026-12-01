@@ -59,6 +59,7 @@ CREATE TABLE IF NOT EXISTS paper_summary (
         ('pending', 'processing', 'completed', 'failed', 'timeout')),
     fields_json TEXT NOT NULL DEFAULT '{}',
     source_type TEXT NOT NULL DEFAULT '',
+    language TEXT NOT NULL DEFAULT 'en',
     user_edited INTEGER NOT NULL DEFAULT 0,
     truncated INTEGER NOT NULL DEFAULT 0,
     generated_at TEXT NOT NULL,
@@ -225,6 +226,8 @@ def _migrate_paper_columns(conn: sqlite3.Connection) -> None:
     ps_existing = {r["name"] for r in conn.execute("PRAGMA table_info(paper_summary)").fetchall()}
     if "approvals_json" not in ps_existing:
         conn.execute("ALTER TABLE paper_summary ADD COLUMN approvals_json TEXT NOT NULL DEFAULT '{}'")
+    if "language" not in ps_existing:
+        conn.execute("ALTER TABLE paper_summary ADD COLUMN language TEXT NOT NULL DEFAULT 'en'")
 
 
 def _now() -> str:
@@ -311,6 +314,35 @@ def get_session(session_id: str, user_id: str | None = None) -> dict | None:
         "draft_status": has_draft["status"] if has_draft else None,
         "user_id": row["user_id"],
     }
+
+
+def delete_session(session_id: str, user_id: str) -> bool:
+    """Delete an owned session and all persisted research data atomically."""
+    conn = _conn()
+    with conn:
+        owned = conn.execute(
+            "SELECT 1 FROM research_session WHERE session_id = ? AND user_id = ?",
+            (session_id, user_id),
+        ).fetchone()
+        if owned is None:
+            return False
+        conn.execute(
+            "DELETE FROM export_record WHERE approval_id IN "
+            "(SELECT approval_id FROM approval_snapshot WHERE session_id = ?)",
+            (session_id,),
+        )
+        for table in (
+            "approval_snapshot",
+            "review_draft",
+            "rag_exchange",
+            "chat_message",
+            "paper_summary",
+            "screening_result",
+            "paper",
+            "research_session",
+        ):
+            conn.execute(f"DELETE FROM {table} WHERE session_id = ?", (session_id,))
+    return True
 
 
 def list_sessions(limit: int = 20, user_id: str | None = None) -> list[dict]:
@@ -488,6 +520,30 @@ def get_working_set(session_id: str) -> list[PaperOut]:
         .fetchall()
     )
     return [_row_to_paper(r) for r in rows]
+
+
+def remove_paper(session_id: str, paper_id: str) -> bool:
+    """Remove a paper and its derived data from one session's working set."""
+    conn = _conn()
+    if get_paper(session_id, paper_id) is None:
+        return False
+    was_in_corpus = paper_id in _corpus_ids(session_id)
+    conn.execute("DELETE FROM screening_result WHERE session_id = ? AND paper_id = ?", (session_id, paper_id))
+    conn.execute("DELETE FROM paper_summary WHERE session_id = ? AND paper_id = ?", (session_id, paper_id))
+    conn.execute("DELETE FROM paper WHERE session_id = ? AND paper_id = ?", (session_id, paper_id))
+    if was_in_corpus:
+        conn.execute(
+            "UPDATE research_session SET corpus_version = corpus_version + 1, updated_at = ? WHERE session_id = ?",
+            (_now(), session_id),
+        )
+        conn.execute(
+            "UPDATE review_draft SET status = 'Stale', updated_at = ? WHERE session_id = ? AND status != 'Stale'",
+            (_now(), session_id),
+        )
+    conn.commit()
+    if was_in_corpus:
+        invalidate_stale_approvals(session_id, get_session(session_id)["corpus_version"])
+    return True
 
 
 def get_paper(session_id: str, paper_id: str) -> PaperOut | None:
@@ -674,11 +730,11 @@ def save_summary(session_id: str, paper_id: str, summary: dict) -> None:
         return
     conn.execute(
         "INSERT INTO paper_summary (session_id, paper_id, summary_status, "
-        "fields_json, source_type, user_edited, truncated, generated_at) "
-        "VALUES (?, ?, ?, ?, ?, 0, ?, ?) "
+        "fields_json, source_type, language, user_edited, truncated, generated_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?) "
         "ON CONFLICT (session_id, paper_id) DO UPDATE SET "
         "summary_status = excluded.summary_status, fields_json = excluded.fields_json, "
-        "source_type = excluded.source_type, truncated = excluded.truncated, "
+        "source_type = excluded.source_type, language = excluded.language, truncated = excluded.truncated, "
         "generated_at = excluded.generated_at",
         (
             session_id,
@@ -686,6 +742,7 @@ def save_summary(session_id: str, paper_id: str, summary: dict) -> None:
             summary["summary_status"],
             json.dumps(summary.get("fields", {}), ensure_ascii=False),
             summary.get("source_type", ""),
+            summary.get("language", "en"),
             summary.get("truncated", False),
             _now(),
         ),
@@ -724,6 +781,7 @@ def _summary_row(row) -> dict:
         "summary_status": row["summary_status"],
         "fields": json.loads(row["fields_json"] or "{}"),
         "source_type": row["source_type"],
+        "language": row["language"] if "language" in keys else "en",
         "user_edited": bool(row["user_edited"]),
         "truncated": bool(row["truncated"]),
         # Field approvals (fix #4 audit 28/11) — cột do migration thêm; row cũ

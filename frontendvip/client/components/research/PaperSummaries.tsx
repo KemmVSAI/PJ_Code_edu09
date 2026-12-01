@@ -1,8 +1,10 @@
 import { Check, FileText, Quote } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTranslation } from "@/i18n";
+import { translateSourceTexts } from "@/lib/api";
 import {
   FIELD_LABEL_KEYS,
   SUMMARY_FIELDS,
@@ -16,15 +18,71 @@ import type { ReviewTools } from "./use-review-tools";
 interface PaperSummariesProps {
   review: ReviewTools;
   papers: Paper[];
+  sessionId: string;
   onGoToSearch: () => void;
 }
 
 export function PaperSummaries({
   review,
   papers,
+  sessionId,
   onGoToSearch,
 }: PaperSummariesProps) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const [translatedFields, setTranslatedFields] = useState<
+    Record<string, { source: string; values: string[] }>
+  >({});
+  const [translationError, setTranslationError] = useState<string | null>(null);
+  const selectedPaper = review.summaryPaper;
+  const selectedSummary = selectedPaper
+    ? review.summaries[selectedPaper.id]
+    : undefined;
+  const needsTranslation =
+    language === "vi" && selectedSummary?.language !== "vi";
+  const sourceValues = selectedPaper
+    ? SUMMARY_FIELDS.map(
+        (field) => review.getFieldView(selectedPaper.id, field).value || "",
+      )
+    : [];
+  const sourceKey = JSON.stringify(sourceValues);
+  const translated = selectedPaper
+    ? translatedFields[selectedPaper.id]
+    : undefined;
+
+  useEffect(() => {
+    if (
+      !needsTranslation ||
+      !selectedPaper ||
+      selectedSummary?.summary_status !== "completed" ||
+      translated?.source === sourceKey
+    )
+      return;
+    let cancelled = false;
+    setTranslationError(null);
+    void translateSourceTexts(sessionId, sourceValues)
+      .then((values) => {
+        if (!cancelled)
+          setTranslatedFields((current) => ({
+            ...current,
+            [selectedPaper.id]: { source: sourceKey, values },
+          }));
+      })
+      .catch((error: unknown) => {
+        if (!cancelled)
+          setTranslationError(
+            error instanceof Error ? error.message : "Không thể dịch tóm tắt.",
+          );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    needsTranslation,
+    selectedPaper?.id,
+    sessionId,
+    sourceKey,
+    translated?.source,
+  ]);
   if (papers.length === 0) {
     return (
       <EmptyState
@@ -47,17 +105,17 @@ export function PaperSummaries({
     ).length;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col @min-[900px]:flex-row">
       <aside
         aria-label={t("summaries.sessionPapers")}
-        className="shrink-0 border-b border-border bg-muted/60 lg:w-72 lg:border-b-0 lg:border-r"
+        className="shrink-0 border-b border-border bg-muted/60 @min-[900px]:w-56 @min-[900px]:border-b-0 @min-[900px]:border-r"
       >
-        <ul className="flex gap-2 overflow-x-auto p-3 lg:flex-col lg:overflow-y-auto lg:overflow-x-visible">
+        <ul className="flex gap-2 overflow-x-auto p-3 @min-[900px]:flex-col @min-[900px]:overflow-x-visible @min-[900px]:overflow-y-auto">
           {papers.map((item) => {
             const isActive = item.id === paper.id;
             const itemHasSummary = Boolean(review.summaries[item.id]);
             return (
-              <li key={item.id} className="w-64 shrink-0 lg:w-auto">
+              <li key={item.id} className="w-64 shrink-0 @min-[900px]:w-auto">
                 <button
                   type="button"
                   onClick={() => review.setSummaryPaperId(item.id)}
@@ -88,7 +146,7 @@ export function PaperSummaries({
         </ul>
       </aside>
 
-      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+      <div className="@container min-h-0 min-w-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-4xl space-y-6 px-5 py-6">
           <header>
             <p className="text-xs font-medium text-muted-foreground">
@@ -102,8 +160,17 @@ export function PaperSummaries({
             </p>
           </header>
 
+          {translationError && needsTranslation && (
+            <p role="alert" className="text-sm text-destructive">
+              {translationError}
+            </p>
+          )}
+
           {review.isLoading ? (
-            <div className="grid gap-4 md:grid-cols-2" aria-busy="true">
+            <div
+              className="grid gap-4 @min-[680px]:grid-cols-2"
+              aria-busy="true"
+            >
               {SUMMARY_FIELDS.map((field) => (
                 <Skeleton key={field} className="h-36 rounded-xl" />
               ))}
@@ -144,7 +211,9 @@ export function PaperSummaries({
               </h3>
               <p className="mx-auto mt-2 max-w-md text-sm text-destructive-soft-foreground">
                 {currentSummary.summary_error ||
-                  t("summaries.failedHint", { status: currentSummary.summary_status })}
+                  t("summaries.failedHint", {
+                    status: currentSummary.summary_status,
+                  })}
               </p>
               <Button
                 size="sm"
@@ -157,14 +226,30 @@ export function PaperSummaries({
                   : t("summaries.generateSummary")}
               </Button>
             </div>
-          ) : (
-            <div className="grid gap-4 md:grid-cols-2">
+          ) : needsTranslation &&
+            translated?.source !== sourceKey &&
+            !translationError ? (
+            <div
+              className="grid gap-4 @min-[680px]:grid-cols-2"
+              aria-busy="true"
+            >
               {SUMMARY_FIELDS.map((field) => (
+                <Skeleton key={field} className="h-36 rounded-xl" />
+              ))}
+            </div>
+          ) : (
+            <div className="grid gap-4 @min-[680px]:grid-cols-2">
+              {SUMMARY_FIELDS.map((field, index) => (
                 <FieldCard
                   key={field}
                   review={review}
                   paperId={paper.id}
                   field={field}
+                  translatedValue={
+                    needsTranslation && translated?.source === sourceKey
+                      ? translated.values[index]
+                      : undefined
+                  }
                 />
               ))}
             </div>
@@ -179,53 +264,67 @@ function FieldCard({
   review,
   paperId,
   field,
+  translatedValue,
 }: {
   review: ReviewTools;
   paperId: string;
   field: ExtractionField;
+  translatedValue?: string;
 }) {
   const { t } = useTranslation();
   const view = review.getFieldView(paperId, field);
   const label = t(FIELD_LABEL_KEYS[field]);
 
   return (
-    <article className="flex flex-col rounded-xl border border-border bg-card p-4 shadow-card">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-foreground">{label}</h3>
+    <article className="flex min-w-0 flex-col rounded-xl border border-border bg-card p-4 shadow-card">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h3 className="min-w-0 break-words text-sm font-semibold text-foreground">
+          {label}
+        </h3>
         {view.isApproved ? (
-          <span className="rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-semibold text-success-soft-foreground ring-1 ring-inset ring-success/30">
+          <span className="max-w-full rounded-full bg-success-soft px-2 py-0.5 text-center text-[11px] font-semibold text-success-soft-foreground ring-1 ring-inset ring-success/30">
             {t("summaries.approved")}
           </span>
         ) : view.isEdited ? (
-          <span className="rounded-full bg-info-soft px-2 py-0.5 text-[11px] font-semibold text-info-soft-foreground ring-1 ring-inset ring-info/30">
+          <span className="max-w-full rounded-full bg-info-soft px-2 py-0.5 text-center text-[11px] font-semibold text-info-soft-foreground ring-1 ring-inset ring-info/30">
             {t("summaries.edited")}
           </span>
         ) : null}
       </div>
 
       {view.value ? (
-        <p className="mt-2 text-sm leading-relaxed text-foreground">
-          {view.value}
-        </p>
+        <>
+          <p className="mt-2 text-sm leading-relaxed text-foreground">
+            {translatedValue || view.value}
+          </p>
+          {translatedValue && translatedValue !== view.value && (
+            <details className="mt-1 text-xs text-muted-foreground">
+              <summary className="cursor-pointer">Xem bản gốc</summary>
+              <p className="mt-1 break-words">{view.value}</p>
+            </details>
+          )}
+        </>
       ) : (
         <p className="mt-2 text-sm italic text-muted-foreground">
           {t("summaries.notReported")}
         </p>
       )}
 
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4">
+      <div className="mt-auto space-y-3 pt-4">
         {view.passage ? (
           <button
             type="button"
             onClick={() =>
               review.openEvidence({ paperId, columnId: field, mode: "view" })
             }
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+            className="flex max-w-full items-start gap-1.5 break-words text-left text-xs font-medium text-primary hover:underline"
           >
-            <Quote className="size-3.5" />
-            {view.passage.section}
-            {view.passage.page > 0 &&
-              `, ${t("evidenceSheet.pageShort", { page: view.passage.page })}`}
+            <Quote className="mt-0.5 size-3.5 shrink-0" />
+            <span className="min-w-0">
+              {view.passage.section}
+              {view.passage.page > 0 &&
+                `, ${t("evidenceSheet.pageShort", { page: view.passage.page })}`}
+            </span>
           </button>
         ) : (
           <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -233,10 +332,11 @@ function FieldCard({
             {t("summaries.noSupportingPassage")}
           </span>
         )}
-        <div className="flex gap-2">
+        <div className="flex min-w-0 flex-wrap gap-2">
           <Button
             variant="ghost"
             size="sm"
+            className="h-auto min-h-9 min-w-0 flex-1 basis-28 whitespace-normal py-2 text-center leading-tight"
             onClick={() =>
               review.openEvidence({ paperId, columnId: field, mode: "edit" })
             }
@@ -246,6 +346,7 @@ function FieldCard({
           <Button
             variant={view.isApproved ? "outline" : "default"}
             size="sm"
+            className="h-auto min-h-9 min-w-0 flex-1 basis-28 whitespace-normal py-2 text-center leading-tight"
             onClick={() => review.toggleApproval(paperId, field)}
           >
             <Check className="size-3.5" />

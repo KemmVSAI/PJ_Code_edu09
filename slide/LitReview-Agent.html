@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#171b19" />
+    <title>LitReview Agent — Từ tìm bài đến bản nháp có thể kiểm chứng</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet" />
+    <style>
+      /* === DESIGN TOKENS: Paper & Ink, adapted for a research workflow === */
+      :root {
+        --stage-bg: #171b19;
+        --slide-bg: #f4f0e6;
+        --paper: #f4f0e6;
+        --paper-light: #fbf9f3;
+        --ink: #202521;
+        --muted: #626b63;
+        --line: #c9c3b6;
+        --red: #a83231;
+        --red-dark: #7f2427;
+        --sage: #667d68;
+        --sage-light: #dce4d7;
+        --gold: #bd8c40;
+        --display: "Cormorant Garamond", Georgia, serif;
+        --body: "Source Serif 4", Georgia, serif;
+        --ease: cubic-bezier(.2,.75,.25,1);
+      }
+
+      /* === RESET AND MANDATORY FIXED 16:9 VIEWPORT BASE === */
+/* ===========================================
+   FIXED 16:9 STAGE: MANDATORY BASE STYLES
+   Include this ENTIRE file in every presentation.
+   Slides are authored at 1920×1080 and scaled as a whole.
+   =========================================== */
+
+/* 1. Lock the browser viewport */
+html,
+body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+
+/* 2. Full-window deck viewport */
+.deck-viewport {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+
+/* 3. Fixed 16:9 design canvas.
+   JavaScript sets transform: translate(...) scale(...). */
+.deck-stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    transform-origin: 0 0;
+    background: var(--slide-bg, #fff);
+}
+
+/* 4. Slides stack inside the fixed stage.
+   Content must be laid out at 1920×1080, not reflowed per device. */
+.slide {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    background: var(--slide-bg, #fff);
+}
+
+.slide.active,
+.slide.visible {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 1;
+}
+
+/* 5. Keep media inside authored slide bounds */
+img,
+video,
+canvas,
+svg {
+    max-width: 100%;
+    max-height: 100%;
+}
+
+/* 6. Presentation chrome stays outside the slide design system */
+.deck-controls {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 1000;
+}
+
+/* 7. Print one fixed-size slide per page */
+@media print {
+    html,
+    body {
+        width: 1920px;
+        height: auto;
+        overflow: visible;
+        background: #fff;
+    }
+
+    .deck-viewport {
+        position: static;
+        overflow: visible;
+        background: #fff;
+    }
+
+    .deck-stage {
+        position: static;
+        width: auto;
+        height: auto;
+        transform: none !important;
+        background: none;
+    }
+
+    .slide {
+        position: relative;
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        width: 1920px;
+        height: 1080px;
+        break-after: page;
+        page-break-after: always;
+    }
+
+    .slide:last-child {
+        break-after: auto;
+        page-break-after: auto;
+    }
+
+    .deck-controls {
+        display: none !important;
+    }
+}
+
+/* 8. Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.2s !important;
+    }
+}
+
+
+      /* === SHARED SLIDE LANGUAGE: folio, rules, grain, editorial reveal === */
+      body { color: var(--ink); font-family: var(--body); }
+      .slide { padding: 82px 112px 88px; }
+      .slide.paper {
+        background-color: var(--paper);
+        background-image: radial-gradient(rgba(40,38,30,.075) .65px, transparent .65px);
+        background-size: 7px 7px;
+      }
+      .slide.dark { --slide-bg: #171b19; background: #171b19; color: #f4f0e6; }
+      .slide.sage-bg { --slide-bg: #e4e8dc; background: #e4e8dc; }
+      .slide-inner { position: absolute; top: 82px; left: 112px; width: 1696px; height: 910px; }
+      .topline {
+        display: flex; justify-content: space-between; align-items: center; padding-bottom: 18px;
+        border-bottom: 1px solid var(--line); text-transform: uppercase; letter-spacing: 3px;
+        font: 600 17px var(--body); color: var(--muted);
+      }
+      .dark .topline { color: #a9b0a8; border-color: #3a423b; }
+      .section-kicker { color: var(--red); text-transform: uppercase; letter-spacing: 4px; font: 600 19px var(--body); }
+      .dark .section-kicker { color: #e48b70; }
+      h1, h2, h3, p { margin: 0; }
+      h1, h2, h3 { font-family: var(--display); font-weight: 600; letter-spacing: -.025em; }
+      h2 { font-size: 68px; line-height: 1.05; max-width: 1250px; }
+      .subhead { color: var(--muted); font-size: 28px; line-height: 1.4; max-width: 1120px; }
+      .dark .subhead { color: #c0c4bb; }
+      .footer {
+        position: absolute; bottom: 0; left: 0; right: 0; border-top: 1px solid var(--line);
+        padding-top: 15px; display: flex; justify-content: space-between; align-items: center;
+        color: var(--muted); font-size: 16px; letter-spacing: .4px;
+      }
+      .dark .footer { color: #a9b0a8; border-color: #3a423b; }
+      .folio { color: var(--red); font: 600 18px var(--body); letter-spacing: 2px; }
+      .dark .folio { color: #e48b70; }
+      .reveal { opacity: 0; transform: translateY(24px); transition: opacity .65s var(--ease), transform .65s var(--ease); }
+      .visible .reveal { opacity: 1; transform: translateY(0); }
+      .reveal:nth-child(1) { transition-delay: .05s; }
+      .reveal:nth-child(2) { transition-delay: .13s; }
+      .reveal:nth-child(3) { transition-delay: .21s; }
+      .reveal:nth-child(4) { transition-delay: .29s; }
+      .reveal:nth-child(5) { transition-delay: .37s; }
+
+      /* === COVER: oversized editorial type and research-paper margin marks === */
+      .cover { padding: 82px 112px; background: #171b19; color: var(--paper); }
+      .cover::before { content: ""; position: absolute; width: 760px; height: 760px; right: -70px; top: 160px; border: 1px solid rgba(244,240,230,.16); border-radius: 50%; }
+      .cover::after { content: ""; position: absolute; width: 540px; height: 540px; right: 40px; top: 270px; border: 1px solid rgba(168,50,49,.8); border-radius: 50%; }
+      .cover .cover-grid { position: absolute; inset: 0; opacity: .18; background: linear-gradient(90deg, transparent 49.95%, #81887c 50%, transparent 50.05%); }
+      .cover-content { position: relative; z-index: 2; width: auto; height: 100%; display: flex; flex-direction: column; }
+      .cover-meta { display: flex; justify-content: space-between; text-transform: uppercase; letter-spacing: 3px; font-size: 18px; color: #c1c5b9; }
+      .cover-copy { margin-top: 130px; max-width: 1120px; }
+      .cover h1 { margin-top: 18px; font-size: 124px; line-height: .91; max-width: 1040px; }
+      .cover h1 span { color: #e48b70; font-style: italic; }
+      .cover-deck { margin-top: 32px; max-width: 780px; color: #c1c5b9; font-size: 31px; line-height: 1.4; }
+      .cover-bottom { margin-top: auto; border-top: 1px solid #444b43; padding-top: 22px; display: flex; justify-content: space-between; color: #a9b0a8; font-size: 19px; }
+      .cover-stamp { position: absolute; right: 112px; bottom: 160px; width: 200px; height: 200px; z-index: 2; display: grid; place-items: center; text-align: center; border: 1px solid #c36c58; border-radius: 50%; color: #e3b095; text-transform: uppercase; letter-spacing: 3px; line-height: 1.5; font-size: 16px; transform: rotate(-10deg); }
+
+      /* === PROBLEM: physical reading workload reduced to one clear comparison === */
+      .problem-layout { display: grid; grid-template-columns: 1.04fr .96fr; gap: 76px; align-items: center; height: 770px; }
+      .problem-quote { font: 600 57px/1.13 var(--display); max-width: 790px; }
+      .problem-quote em { color: var(--red); }
+      .time-card { position: relative; padding: 44px; border: 1px solid var(--line); background: rgba(251,249,243,.78); }
+      .time-card::before { content: "ƯỚC TÍNH • 20 BÀI"; position: absolute; right: 20px; top: -15px; padding: 6px 12px; background: var(--red); color: white; font: 600 14px var(--body); letter-spacing: 1.5px; }
+      .time-num { font: 600 128px/.9 var(--display); color: var(--red); }
+      .time-label { margin-top: 16px; font-size: 26px; color: var(--muted); }
+      .time-track { margin-top: 34px; height: 14px; background: #dfd9cc; position: relative; }
+      .time-track::before { content: ""; display: block; width: 78%; height: 100%; background: var(--red); }
+      .time-note { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 18px; color: var(--muted); font-size: 19px; line-height: 1.4; }
+      .pain-list { margin-top: 34px; display: grid; gap: 18px; }
+      .pain-item { display: grid; grid-template-columns: 52px 1fr; gap: 16px; align-items: start; font-size: 25px; line-height: 1.3; }
+      .pain-index { color: var(--red); font: 600 26px var(--display); }
+
+      /* === PRODUCT: the paper-to-draft workflow as a connected editorial strip === */
+      .workflow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; margin-top: 85px; position: relative; }
+      .workflow::before { content: ""; position: absolute; top: 44px; left: 8%; right: 8%; height: 1px; background: #b9b1a3; }
+      .step { position: relative; padding-right: 25px; }
+      .step-mark { width: 88px; height: 88px; display: grid; place-items: center; border: 1px solid var(--red); border-radius: 50%; background: var(--paper); color: var(--red); font: 600 31px var(--display); position: relative; z-index: 1; }
+      .step h3 { margin-top: 22px; font-size: 34px; line-height: 1.05; }
+      .step p { margin-top: 12px; font-size: 21px; line-height: 1.35; color: var(--muted); max-width: 250px; }
+      .human-rail { margin-top: 70px; padding: 22px 28px; border-left: 5px solid var(--sage); background: var(--sage-light); display: flex; gap: 20px; align-items: center; font-size: 22px; }
+      .human-rail strong { color: #34513b; letter-spacing: .7px; }
+
+      /* === TRY IT: real mock-mode API search represented as a product console === */
+      .demo-layout { display: grid; grid-template-columns: .76fr 1.24fr; gap: 64px; align-items: center; margin-top: 62px; }
+      .demo-prompt { font: 600 42px/1.16 var(--display); }
+      .demo-prompt span { color: var(--red); }
+      .demo-detail { margin-top: 22px; color: var(--muted); font-size: 23px; line-height: 1.45; }
+      .demo-stamp { display: inline-block; margin-top: 30px; padding: 9px 14px; border: 1px solid var(--gold); color: #74551e; text-transform: uppercase; letter-spacing: 1.4px; font: 600 15px var(--body); }
+      .console { border: 1px solid #c9c3b6; background: #fbf9f3; box-shadow: 14px 14px 0 #ddd6c8; }
+      .console-head { padding: 16px 22px; background: #252b26; color: #f4f0e6; display: flex; justify-content: space-between; font-size: 17px; letter-spacing: 1.2px; }
+      .console-query { padding: 22px; border-bottom: 1px solid var(--line); font-size: 22px; }
+      .query-tag { color: var(--red); margin-right: 12px; }
+      .result { display: grid; grid-template-columns: 68px 1fr 90px; gap: 18px; align-items: center; padding: 20px 22px; border-bottom: 1px solid #e2ddd3; }
+      .result:last-child { border: 0; }
+      .result-id { color: var(--muted); font: 17px var(--body); }
+      .result-title { font-size: 20px; line-height: 1.24; }
+      .result-meta { margin-top: 6px; color: var(--muted); font-size: 16px; }
+      .score { text-align: right; color: var(--sage); font: 600 28px var(--display); }
+      .mock-warning { padding: 12px 22px; color: #6e531f; background: #f1e8d4; font-size: 16px; }
+
+      /* === EVIDENCE: concrete output types shown as three paper cards === */
+      .evidence-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 25px; margin-top: 65px; }
+      .evidence-card { min-height: 420px; padding: 30px; border-top: 4px solid var(--red); background: var(--paper-light); box-shadow: 0 12px 28px rgba(32,37,33,.07); }
+      .evidence-card:nth-child(2) { border-color: var(--sage); }
+      .evidence-card:nth-child(3) { border-color: var(--gold); }
+      .card-index { color: var(--muted); font: 600 16px var(--body); letter-spacing: 2px; }
+      .evidence-card h3 { margin-top: 18px; font-size: 39px; }
+      .evidence-card p { margin-top: 16px; color: var(--muted); font-size: 22px; line-height: 1.45; }
+      .mini-lines { margin-top: 24px; display: grid; gap: 10px; }
+      .mini-lines i { display: block; height: 7px; background: #d9d5c9; }
+      .mini-lines i:nth-child(2) { width: 80%; }
+      .mini-lines i:nth-child(3) { width: 63%; }
+      .mini-citation { display: inline-block; margin-top: 24px; padding: 8px 11px; color: #365642; background: #e3eadf; font-size: 17px; }
+      .guard-line { margin-top: 40px; padding: 18px 24px; color: #7f2427; background: #f2dfd8; font-size: 22px; }
+
+      /* === HUMAN CONTROL: roles split between recommendation and decision === */
+      .control-layout { margin-top: 54px; display: grid; grid-template-columns: 1fr 100px 1fr; gap: 26px; align-items: stretch; }
+      .control-panel { padding: 34px 38px; min-height: 475px; border: 1px solid var(--line); background: rgba(251,249,243,.65); }
+      .control-panel.ai { border-top: 5px solid var(--red); }
+      .control-panel.person { border-top: 5px solid var(--sage); }
+      .control-panel h3 { font-size: 43px; }
+      .control-panel ul { list-style: none; padding: 0; margin: 26px 0 0; display: grid; gap: 20px; }
+      .control-panel li { position: relative; padding-left: 31px; font-size: 24px; line-height: 1.3; }
+      .control-panel li::before { position: absolute; left: 0; color: var(--red); content: "—"; }
+      .person li::before { color: var(--sage); content: "✓"; }
+      .handoff { display: grid; place-items: center; color: var(--red); font: 600 50px var(--display); }
+      .control-caption { margin-top: 28px; font: italic 30px var(--display); color: var(--muted); text-align: center; }
+
+      /* === EVALUATION: honest, labeled sample-based evidence rather than claims === */
+      .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 54px; }
+      .metric { padding: 24px 22px; min-height: 240px; border: 1px solid #424a42; background: #202622; }
+      .metric-value { font: 600 64px/.95 var(--display); color: #e9a184; }
+      .metric-name { margin-top: 15px; font-size: 21px; color: #f4f0e6; line-height: 1.2; }
+      .metric-sample { margin-top: 12px; font-size: 16px; color: #b5bcb1; line-height: 1.35; }
+      .metric-caveat { margin-top: 34px; padding: 17px 22px; border-left: 4px solid #e9a184; color: #d0d3ca; font-size: 20px; line-height: 1.35; }
+      .metric-caveat strong { color: #f1c1a7; }
+
+      /* === APPLICATION: target audiences and what the product can support now === */
+      .use-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 76px; margin-top: 54px; }
+      .use-case { padding: 29px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 58px 1fr; gap: 20px; }
+      .use-icon { color: var(--red); font: 600 34px var(--display); }
+      .use-case h3 { font-size: 33px; }
+      .use-case p { margin-top: 9px; color: var(--muted); font-size: 21px; line-height: 1.4; }
+      .application-band { margin-top: 33px; padding: 20px 24px; background: #e4e8dc; color: #314334; font-size: 21px; line-height: 1.4; }
+      .before-after { align-self: center; padding: 34px; border: 1px solid var(--line); background: var(--paper-light); }
+      .ba-row { display: flex; justify-content: space-between; gap: 20px; padding: 20px 0; border-bottom: 1px solid #e0dbcf; align-items: baseline; }
+      .ba-row:last-child { border: 0; }
+      .ba-label { color: var(--muted); font-size: 19px; }
+      .ba-old { color: var(--muted); font: 600 34px var(--display); }
+      .ba-new { color: var(--sage); font: 600 38px var(--display); }
+      .estimate-note { margin-top: 10px; color: var(--muted); font-size: 15px; line-height: 1.3; }
+
+      /* === BOUNDARIES: protect the audience from treating MVP as finished research === */
+      .boundary-layout { display: grid; grid-template-columns: 1.1fr .9fr; gap: 78px; align-items: center; margin-top: 63px; }
+      .boundary-list { display: grid; gap: 20px; }
+      .boundary { padding: 19px 0; border-top: 1px solid #424a42; display: grid; grid-template-columns: 42px 1fr; gap: 15px; }
+      .boundary-mark { color: #e9a184; font-size: 24px; }
+      .boundary p { font-size: 22px; line-height: 1.35; color: #d6d8d0; }
+      .scope-card { padding: 38px; border: 1px solid #565e54; background: #202622; }
+      .scope-card h3 { font-size: 42px; color: #f4f0e6; }
+      .scope-card .scope-stat { margin-top: 22px; color: #e9a184; font: 600 72px/.95 var(--display); }
+      .scope-card p { margin-top: 17px; color: #c0c4bb; font-size: 21px; line-height: 1.4; }
+
+      /* === NEXT STEP: practical pilot request closes with a verifiable action === */
+      .closing { padding: 92px 112px; background: #e4e8dc; }
+      .closing .closing-title { margin-top: 62px; max-width: 1300px; font-size: 100px; line-height: .98; }
+      .closing .closing-title em { color: var(--red); }
+      .pilot-row { margin-top: 55px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; max-width: 1360px; }
+      .pilot-step { padding: 20px 22px; border-top: 2px solid var(--sage); background: rgba(251,249,243,.72); }
+      .pilot-step b { color: var(--sage); text-transform: uppercase; letter-spacing: 1.6px; font-size: 15px; }
+      .pilot-step p { margin-top: 9px; font-size: 21px; line-height: 1.35; }
+      .closing-cta { margin-top: 40px; font: italic 29px var(--display); color: #485348; }
+
+      /* === PRESENTATION CHROME: fixed viewport controls outside the stage === */
+      .chrome { position: fixed; z-index: 1100; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 13px; align-items: center; padding: 8px 11px; border: 1px solid rgba(244,240,230,.2); border-radius: 40px; background: rgba(23,27,25,.88); color: #f4f0e6; backdrop-filter: blur(10px); font: 16px var(--body); }
+      .chrome button, .edit-toggle { border: 1px solid rgba(244,240,230,.25); color: inherit; background: transparent; cursor: pointer; }
+      .chrome button { width: 38px; height: 38px; border-radius: 50%; font-size: 20px; }
+      .chrome button:hover, .chrome button:focus-visible { background: rgba(244,240,230,.18); outline: 1px solid #e9a184; }
+      #progress { width: 100px; height: 3px; background: rgba(244,240,230,.25); overflow: hidden; }
+      #progressFill { height: 100%; width: 0; background: #e48b70; transition: width .3s ease; }
+      .edit-hotzone { position: fixed; z-index: 2000; left: 0; top: 0; width: 90px; height: 90px; cursor: pointer; }
+      .edit-toggle { position: fixed; z-index: 2001; left: 18px; top: 18px; padding: 11px 14px; border-radius: 4px; opacity: 0; pointer-events: none; background: rgba(23,27,25,.92); transition: opacity .25s; }
+      .edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+      body.editing [data-editable] { outline: 1px dashed var(--red); outline-offset: 4px; cursor: text; }
+      .save-toast { position: fixed; z-index: 2100; top: 24px; left: 50%; transform: translateX(-50%); padding: 10px 16px; background: #263a2d; color: #fff; font: 16px var(--body); opacity: 0; pointer-events: none; transition: opacity .2s; }
+      .save-toast.show { opacity: 1; }
+    </style>
+  </head>
+  <body>
+    <div class="deck-viewport" aria-label="Bài trình bày LitReview Agent">
+      <main class="deck-stage" id="deckStage">
+        <!-- === SLIDE 1: TITLE — short promise, product context, one clear thesis === -->
+        <section class="slide cover active visible" aria-label="Mở đầu">
+          <div class="cover-grid"></div>
+          <div class="cover-content">
+            <div class="cover-meta reveal"><span>EDU-09 · LitReview Agent</span><span>Trình bày sản phẩm</span></div>
+            <div class="cover-copy">
+              <p class="section-kicker reveal">Từ câu hỏi nghiên cứu đến bản nháp có nguồn</p>
+              <h1 class="reveal" data-editable>Đọc ít thao tác.<br /><span>Kiểm chứng</span> nhiều hơn.</h1>
+              <p class="cover-deck reveal" data-editable>Trợ lý literature review giúp tìm, sàng lọc và tổng hợp bài báo — trong khi người nghiên cứu vẫn nắm quyền quyết định.</p>
+            </div>
+            <div class="cover-bottom reveal"><span>Lê Sỹ Long Nhật</span><span>Demo có kiểm soát · 2026</span></div>
+          </div>
+          <div class="cover-stamp reveal">AI hỗ trợ<br />Người duyệt<br />Nguồn truy vết</div>
+        </section>
+
+        <!-- === SLIDE 2: PROBLEM — the repeated work and the estimated time cost === -->
+        <section class="slide paper" aria-label="Bài toán">
+          <div class="slide-inner">
+            <div class="topline"><span>01 / Vấn đề</span><span>Quy trình review nhỏ · 20 bài</span></div>
+            <div class="problem-layout">
+              <div>
+                <p class="section-kicker reveal">Nút thắt không chỉ là tìm bài</p>
+                <h2 class="problem-quote reveal" data-editable>Việc tốn công nhất là <em>đọc lại, ghi lại, đối chiếu lại.</em></h2>
+                <div class="pain-list">
+                  <div class="pain-item reveal"><span class="pain-index">01</span><span>Đọc abstract và ghi chú từng paper</span></div>
+                  <div class="pain-item reveal"><span class="pain-index">02</span><span>So sánh phương pháp, kết quả, giới hạn</span></div>
+                  <div class="pain-item reveal"><span class="pain-index">03</span><span>Kiểm tra claim có đúng nguồn không</span></div>
+                </div>
+              </div>
+              <aside class="time-card reveal">
+                <div class="time-num">10–16</div>
+                <div class="time-label">giờ thao tác thủ công cho một review 20 bài</div>
+                <div class="time-track"></div>
+                <p class="time-note">Ước tính từ quy trình phân rã trong tài liệu dự án; chưa phải kết quả pilot người dùng.</p>
+              </aside>
+            </div>
+            <div class="footer"><span>Nguồn: docs/value_quantification.md · mục 1</span><span class="folio">02</span></div>
+          </div>
+        </section>
+
+        <!-- === SLIDE 3: SOLUTION — end-to-end workflow in five readable steps === -->
+        <section class="slide paper" aria-label="Cách sản phẩm hoạt động">
+          <div class="slide-inner">
+            <div class="topline"><span>02 / Sản phẩm</span><span>Literature review có human-in-the-loop</span></div>
+            <p class="section-kicker reveal" style="margin-top:54px">Một workspace cho cả hành trình</p>
+            <h2 class="reveal" style="margin-top:14px">Từ câu hỏi đến bản nháp có thể rà soát.</h2>
+            <div class="workflow">
+              <article class="step reveal"><div class="step-mark">01</div><h3>Tìm</h3><p>Metadata và abstract từ OpenAlex</p></article>
+              <article class="step reveal"><div class="step-mark">02</div><h3>Xếp</h3><p>Điểm liên quan để ưu tiên đọc</p></article>
+              <article class="step reveal"><div class="step-mark">03</div><h3>Sàng lọc</h3><p>AI nêu nhãn, lý do, evidence</p></article>
+              <article class="step reveal"><div class="step-mark">04</div><h3>Tổng hợp</h3><p>Tóm tắt, hỏi đáp, ma trận, draft</p></article>
+              <article class="step reveal"><div class="step-mark">05</div><h3>Duyệt & xuất</h3><p>Phê duyệt rồi mới tải DOCX</p></article>
+            </div>
+            <div class="human-rail reveal"><strong>NGƯỜI NGHIÊN CỨU</strong><span>chọn corpus → sửa nội dung → duyệt bản cuối</span></div>
+            <div class="footer"><span>AI đề xuất · con người chịu trách nhiệm học thuật</span><span class="folio">03</span></div>
+          </div>
+        </section>
+
+        <!-- === SLIDE 4: PRODUCT TRIAL — actual successful mock-mode search === -->
+        <section class="slide paper" aria-label="Dùng thử sản phẩm">
+          <div class="slide-inner">
+            <div class="topline"><span>03 / Dùng thử</span><span>Luồng search đã chạy trên backend cục bộ</span></div>
+            <div class="demo-layout">
+              <div>
+                <p class="section-kicker reveal">Câu hỏi thử</p>
+                <h2 class="demo-prompt reveal" data-editable>“retrieval augmented generation <span>hallucination</span>”</h2>
+                <p class="demo-detail reveal">Em đã tạo tài khoản demo, mở một research session và gọi API tìm kiếm với 3 kết quả mẫu.</p>
+                <p class="demo-detail reveal">Bước này cho thấy sản phẩm bắt đầu bằng corpus paper cụ thể — không phải chat tự do.</p>
+                <span class="demo-stamp reveal">Đã thử · OpenAlex mock</span>
+              </div>
+              <div class="console reveal" aria-label="Kết quả mẫu từ search">
+                <div class="console-head"><span>ACADEMIC SEARCH</span><span>3 kết quả</span></div>
+                <div class="console-query"><span class="query-tag">⌕</span> retrieval augmented generation hallucination</div>
+                <div class="result"><span class="result-id">W1000…</span><div><div class="result-title">Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks</div><div class="result-meta">Paper mẫu · OpenAlex mock</div></div><span class="score">01</span></div>
+                <div class="result"><span class="result-id">W1000…</span><div><div class="result-title">A Survey of Hallucination in Large Language Models</div><div class="result-meta">Paper mẫu · OpenAlex mock</div></div><span class="score">02</span></div>
+                <div class="result"><span class="result-id">W1000…</span><div><div class="result-title">Systematic Literature Review Methodology</div><div class="result-meta">Paper mẫu · OpenAlex mock</div></div><span class="score">03</span></div>
+                <div class="mock-warning">Minh bạch: môi trường thử dùng dữ liệu mock; không đại diện kết quả tìm kiếm live.</div>
+              </div>
+            </div>
+            <div class="footer"><span>Thử thật: /health → mock · POST /sessions → POST /search · response 3 results</span><span class="folio">04</span></div>
+          </div>
+        </section>
+
+        <!-- === SLIDE 5: OUTPUTS — evidence-linked artifacts, not an unbounded chatbot === -->
+        <section class="slide paper" aria-label="Đầu ra của sản phẩm">
+          <div class="slide-inner">
+            <div class="topline"><span>04 / Đầu ra</span><span>Thông tin vẫn gắn với nguồn</span></div>
+            <p class="section-kicker reveal" style="margin-top:55px">Đi xa hơn danh sách kết quả</p>
+            <h2 class="reveal" style="margin-top:12px">Mỗi bước tạo thứ người nghiên cứu có thể kiểm tra.</h2>
+            <div class="evidence-grid">
+              <article class="evidence-card reveal"><span class="card-index">01 · PAPER</span><h3>Tóm tắt 5 trường</h3><p>Mục tiêu, phương pháp, dữ liệu, kết quả, giới hạn. Thiếu thông tin thì đánh dấu “Not mentioned”.</p><div class="mini-lines"><i></i><i></i><i></i></div><span class="mini-citation">Nguồn: abstract</span></article>
+              <article class="evidence-card reveal"><span class="card-index">02 · CORPUS</span><h3>Hỏi đáp có evidence</h3><p>Trả lời dựa trên confirmed corpus, kèm citation; ngoài corpus thì báo thiếu căn cứ.</p><div class="mini-lines"><i></i><i></i><i></i></div><span class="mini-citation">Citation → paper</span></article>
+              <article class="evidence-card reveal"><span class="card-index">03 · REVIEW</span><h3>Draft & DOCX</h3><p>Comparison matrix và bản nháp để sửa. Chỉ export sau khi approve hợp lệ.</p><div class="mini-lines"><i></i><i></i><i></i></div><span class="mini-citation">Approval snapshot</span></article>
+            </div>
+            <div class="guard-line reveal">Không có evidence đủ mạnh → abstain hoặc chặn approve claim unsupported.</div>
+            <div class="footer"><span>Phạm vi nguồn hiện tại: OpenAlex metadata và abstract, không xử lý toàn văn PDF</span><span class="folio">05</span></div>
+          </div>
+        </section>
+
+        <!-- === SLIDE 6: HUMAN CONTROL — AI proposes, researcher makes decisions === -->
+        <section class="slide sage-bg" aria-label="Con người kiểm soát">
+          <div class="slide-inner">
+            <div class="topline"><span>05 / Kiểm soát</span><span>Human-in-the-loop ở các điểm quyết định</span></div>
+            <p class="section-kicker reveal" style="margin-top:55px">AI làm việc lặp lại</p>
+            <h2 class="reveal" style="margin-top:12px">Người nghiên cứu giữ quyền tác giả và quyền duyệt.</h2>
+            <div class="control-layout">
+              <article class="control-panel ai reveal"><h3>AI đề xuất</h3><ul><li>Điểm liên quan và nhãn sàng lọc</li><li>Lý do kèm evidence nguyên văn</li><li>Tóm tắt và tổng hợp có citation</li></ul></article>
+              <div class="handoff reveal">→</div>
+              <article class="control-panel person reveal"><h3>Người quyết định</h3><ul><li>Include / exclude từng paper</li><li>Chỉnh sửa summary và draft</li><li>Approve trước khi xuất DOCX</li></ul></article>
+            </div>
+            <p class="control-caption reveal">“AI giúp làm nhanh phần nền; kết luận cuối vẫn là của người nghiên cứu.”</p>
+            <div class="footer"><span>Không thay thế đọc phản biện hay trách nhiệm trích dẫn</span><span class="folio">06</span></div>
+          </div>
+        </section>
+
+        <!-- === SLIDE 7: MEASURED QUALITY — exact metrics with evaluation sample sizes === -->
+        <section class="slide dark" aria-label="Kết quả đánh giá">
+          <div class="slide-inner">
+            <div class="topline"><span>06 / Bằng chứng</span><span>Đánh giá nội bộ · không phải pilot</span></div>
+            <p class="section-kicker reveal" style="margin-top:48px">Đo được, nhưng cần đọc đúng cỡ mẫu</p>
+            <h2 class="reveal" style="margin-top:10px">Chất lượng đã có tín hiệu tốt — sàng lọc còn cần cải thiện.</h2>
+            <div class="metrics">
+              <article class="metric reveal"><div class="metric-value">0.746</div><div class="metric-name">Screening Macro-F1</div><div class="metric-sample">15/15 paper hoàn tất · dưới target 0.80</div></article>
+              <article class="metric reveal"><div class="metric-value">23/23</div><div class="metric-name">Summary faithfulness</div><div class="metric-sample">6 paper · trường tóm tắt đối chiếu đúng</div></article>
+              <article class="metric reveal"><div class="metric-value">6/6</div><div class="metric-name">Citation traceability</div><div class="metric-sample">Claim resolve về paper trong corpus</div></article>
+              <article class="metric reveal"><div class="metric-value">14/14</div><div class="metric-name">E2E scenarios</div><div class="metric-sample">Kịch bản workflow và nhánh chặn</div></article>
+            </div>
+            <p class="metric-caveat reveal"><strong>Cần nói rõ:</strong> mẫu eval còn nhỏ; nhãn screening tham chiếu là heuristic. Pilot ≥5 người dùng thật chưa chạy. RAG abstention hiện đạt 2/2 kịch bản.</p>
+            <div class="footer"><span>Nguồn: docs/gate-3.md · eval/results · thời điểm ghi trong báo cáo</span><span class="folio">07</span></div>
+          </div>
+        </section>
+
+        <!-- === SLIDE 8: PRACTICAL FIT — who benefits and the estimated time reduction === -->
+        <section class="slide paper" aria-label="Tính ứng dụng">
+          <div class="slide-inner">
+            <div class="topline"><span>07 / Ứng dụng</span><span>Ứng dụng phù hợp nhất ở pha review nền</span></div>
+            <h2 class="reveal" style="margin-top:50px">Có ích khi cần biến nhiều abstract thành một corpus có cấu trúc.</h2>
+            <div class="use-layout">
+              <div>
+                <article class="use-case reveal"><span class="use-icon">A</span><div><h3>Sinh viên & học viên cao học</h3><p>Khảo sát nhanh tài liệu ban đầu, lập bảng so sánh trước khi viết.</p></div></article>
+                <article class="use-case reveal"><span class="use-icon">B</span><div><h3>Nhóm nghiên cứu</h3><p>Chuẩn hóa ghi chú và chia sẻ một corpus cho cả nhóm.</p></div></article>
+                <article class="use-case reveal"><span class="use-icon">C</span><div><h3>Người hướng dẫn</h3><p>Rà citation và trạng thái duyệt của bản nháp.</p></div></article>
+                <div class="application-band reveal">Hợp nhất với review quy mô nhỏ đến vừa, có câu hỏi nghiên cứu và tiêu chí chọn paper rõ.</div>
+              </div>
+              <aside class="before-after reveal">
+                <div class="ba-row"><span class="ba-label">20 paper · thủ công</span><span class="ba-old">10–16 giờ</span></div>
+                <div class="ba-row"><span class="ba-label">Có LitReview Agent</span><span class="ba-new">45–75 phút</span></div>
+                <div class="estimate-note">Ước lượng theo latency đã đo cộng thời gian duyệt ước tính; chưa được xác nhận qua pilot. Không nên hiểu là cam kết cho mọi đề tài.</div>
+              </aside>
+            </div>
+            <div class="footer"><span>Nguồn: docs/value_quantification.md · mục 2 (ước tính)</span><span class="folio">08</span></div>
+          </div>
+        </section>
+
+        <!-- === SLIDE 9: LIMITS — make current product boundaries explicit === -->
+        <section class="slide dark" aria-label="Giới hạn hiện tại">
+          <div class="slide-inner">
+            <div class="topline"><span>08 / Giới hạn</span><span>MVP chưa phải hệ thống review toàn diện</span></div>
+            <div class="boundary-layout">
+              <div>
+                <p class="section-kicker reveal">Tính ứng dụng có điều kiện</p>
+                <h2 class="reveal" style="margin-top:13px">Dùng để tăng tốc review — không dùng để giao phó kết luận.</h2>
+                <div class="boundary-list">
+                  <div class="boundary reveal"><span class="boundary-mark">01</span><p>Search dựa trên OpenAlex; độ bao phủ tùy lĩnh vực và metadata.</p></div>
+                  <div class="boundary reveal"><span class="boundary-mark">02</span><p>Đọc metadata/abstract; chưa phân tích toàn văn, bảng hay hình trong PDF.</p></div>
+                  <div class="boundary reveal"><span class="boundary-mark">03</span><p>Không tự phát hiện research gap toàn ngành, không thay systematic review protocol.</p></div>
+                  <div class="boundary reveal"><span class="boundary-mark">04</span><p>Chưa deploy public và chưa có pilot độc lập với người dùng thật.</p></div>
+                </div>
+              </div>
+              <aside class="scope-card reveal"><h3>Phạm vi MVP</h3><div class="scope-stat">≤50</div><p>paper mỗi session theo thiết kế hiện tại. Người dùng vẫn phải kiểm tra nguồn và tự quyết định nội dung học thuật.</p></aside>
+            </div>
+            <div class="footer"><span>Minh bạch giới hạn là một phần của khả năng ứng dụng</span><span class="folio">09</span></div>
+          </div>
+        </section>
+
+        <!-- === SLIDE 10: CLOSE — concrete next action to validate the value claim === -->
+        <section class="slide closing" aria-label="Bước tiếp theo">
+          <div class="slide-inner">
+            <div class="topline"><span>09 / Bước tiếp theo</span><span>Đề xuất triển khai thử có kiểm soát</span></div>
+            <p class="section-kicker reveal" style="margin-top:59px">Câu trả lời ngắn</p>
+            <h2 class="closing-title reveal" data-editable>Đây là trợ lý làm <em>phần việc lặp lại</em> của literature review.</h2>
+            <div class="pilot-row">
+              <article class="pilot-step reveal"><b>01 · Pilot</b><p>Chạy với ≥5 người dùng thật trên review nhỏ.</p></article>
+              <article class="pilot-step reveal"><b>02 · Đo</b><p>Thời gian, lỗi sàng lọc, citation và mức can thiệp.</p></article>
+              <article class="pilot-step reveal"><b>03 · Cải thiện</b><p>Nâng chất lượng screening trước khi mở rộng.</p></article>
+            </div>
+            <p class="closing-cta reveal">Mục tiêu không phải để AI viết thay — mà để người nghiên cứu dành thời gian cho phần cần tư duy.</p>
+            <div class="footer"><span>Lê Sỹ Long Nhật · LitReview Agent · EDU-09</span><span class="folio">10</span></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Accessible controls are outside the fixed slide stage. -->
+    <nav class="chrome" aria-label="Điều khiển slide">
+      <button id="prev" aria-label="Slide trước" title="Slide trước (←)">‹</button>
+      <span id="counter" aria-live="polite">01 / 10</span>
+      <div id="progress" aria-hidden="true"><div id="progressFill"></div></div>
+      <button id="next" aria-label="Slide tiếp" title="Slide tiếp (→ hoặc Space)">›</button>
+      <button id="full" aria-label="Toàn màn hình" title="Toàn màn hình (F)">⛶</button>
+    </nav>
+    <div class="edit-hotzone" aria-hidden="true"></div>
+    <button class="edit-toggle" id="editToggle" title="Bật sửa nội dung (E)">✎ Sửa nội dung</button>
+    <div class="save-toast" id="saveToast" role="status">Đã lưu chỉnh sửa trong trình duyệt</div>
+
+    <script>
+      /* === DECK CONTROLLER: fixed-stage scaling and accessible navigation === */
+      class SlidePresentation {
+        constructor() {
+          this.slides = [...document.querySelectorAll(".slide")];
+          this.stage = document.getElementById("deckStage");
+          this.current = 0;
+          this.lastWheel = 0;
+          this.setupScale();
+          this.setupNavigation();
+          this.restoreEdits();
+          this.show(0);
+        }
+
+        setupScale() {
+          const resize = () => {
+            const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+            const x = (window.innerWidth - 1920 * scale) / 2;
+            const y = (window.innerHeight - 1080 * scale) / 2;
+            this.stage.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+          };
+          resize();
+          window.addEventListener("resize", resize);
+        }
+
+        setupNavigation() {
+          document.getElementById("prev").addEventListener("click", () => this.show(this.current - 1));
+          document.getElementById("next").addEventListener("click", () => this.show(this.current + 1));
+          document.getElementById("full").addEventListener("click", () => this.toggleFullscreen());
+          document.addEventListener("keydown", (event) => {
+            if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === "s") { event.preventDefault(); editor.save(); return; }
+            if (event.target.isContentEditable || ["INPUT", "TEXTAREA"].includes(event.target.tagName)) return;
+            if (["ArrowRight", " ", "PageDown", "Enter"].includes(event.key)) { event.preventDefault(); this.show(this.current + 1); }
+            if (["ArrowLeft", "PageUp", "Backspace"].includes(event.key)) { event.preventDefault(); this.show(this.current - 1); }
+            if (event.key.toLowerCase() === "f") this.toggleFullscreen();
+            if (event.key.toLowerCase() === "e") editor.toggle();
+            if (event.key === "Escape" && editor.active) editor.toggle(false);
+          });
+          document.addEventListener("wheel", (event) => {
+            if (editor.active || Math.abs(event.deltaY) < 25) return;
+            const now = Date.now();
+            if (now - this.lastWheel < 750) return;
+            this.lastWheel = now;
+            this.show(this.current + Math.sign(event.deltaY));
+          }, { passive: true });
+          let touchStart = null;
+          document.addEventListener("touchstart", (event) => { touchStart = event.changedTouches[0].clientX; }, { passive: true });
+          document.addEventListener("touchend", (event) => {
+            if (touchStart === null) return;
+            const delta = event.changedTouches[0].clientX - touchStart;
+            if (Math.abs(delta) > 50) this.show(this.current + (delta < 0 ? 1 : -1));
+            touchStart = null;
+          }, { passive: true });
+        }
+
+        show(index) {
+          this.current = Math.max(0, Math.min(index, this.slides.length - 1));
+          this.slides.forEach((slide, i) => {
+            slide.classList.toggle("active", i === this.current);
+            slide.classList.toggle("visible", i === this.current);
+          });
+          document.getElementById("counter").textContent = `${String(this.current + 1).padStart(2, "0")} / ${String(this.slides.length).padStart(2, "0")}`;
+          document.getElementById("progressFill").style.width = `${((this.current + 1) / this.slides.length) * 100}%`;
+        }
+
+        toggleFullscreen() {
+          if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+          else document.exitFullscreen?.();
+        }
+
+        restoreEdits() {
+          const saved = localStorage.getItem("litreview-agent-deck-edits-v1");
+          if (!saved) return;
+          try { this.stage.innerHTML = saved; this.slides = [...this.stage.querySelectorAll(".slide")]; }
+          catch { localStorage.removeItem("litreview-agent-deck-edits-v1"); }
+        }
+      }
+
+      /* === INLINE EDITOR: E toggles, Ctrl/Cmd+S saves, Ctrl/Cmd+Shift+S exports === */
+      const editor = {
+        active: false,
+        toggle(force) {
+          this.active = typeof force === "boolean" ? force : !this.active;
+          document.body.classList.toggle("editing", this.active);
+          document.getElementById("editToggle").classList.toggle("active", this.active);
+          document.querySelectorAll("[data-editable]").forEach((node) => { node.contentEditable = this.active ? "true" : "false"; });
+          if (!this.active) this.save();
+        },
+        save() {
+          localStorage.setItem("litreview-agent-deck-edits-v1", document.getElementById("deckStage").innerHTML);
+          const toast = document.getElementById("saveToast");
+          toast.classList.add("show");
+          window.setTimeout(() => toast.classList.remove("show"), 1500);
+        },
+        exportHtml() {
+          const clone = document.documentElement.cloneNode(true);
+          clone.querySelectorAll("[contenteditable]").forEach((node) => node.removeAttribute("contenteditable"));
+          clone.querySelector("body")?.classList.remove("editing");
+          const blob = new Blob(["<!doctype html>\n" + clone.outerHTML], { type: "text/html;charset=utf-8" });
+          const link = document.createElement("a");
+          link.href = URL.createObjectURL(blob);
+          link.download = "LitReview-Agent-edited.html";
+          link.click();
+          URL.revokeObjectURL(link.href);
+        }
+      };
+
+      /* === EDIT ACCESS: hover the top-left corner or click the button === */
+      const hotzone = document.querySelector(".edit-hotzone");
+      const editToggle = document.getElementById("editToggle");
+      let hideTimer;
+      hotzone.addEventListener("mouseenter", () => { clearTimeout(hideTimer); editToggle.classList.add("show"); });
+      hotzone.addEventListener("mouseleave", () => { hideTimer = setTimeout(() => { if (!editor.active) editToggle.classList.remove("show"); }, 400); });
+      editToggle.addEventListener("mouseenter", () => clearTimeout(hideTimer));
+      editToggle.addEventListener("mouseleave", () => { hideTimer = setTimeout(() => { if (!editor.active) editToggle.classList.remove("show"); }, 400); });
+      hotzone.addEventListener("click", () => editor.toggle());
+      editToggle.addEventListener("click", () => editor.toggle());
+      document.addEventListener("keydown", (event) => {
+        if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "s") { event.preventDefault(); editor.exportHtml(); }
+      });
+
+      /* === BOOT: restore saved text before showing the initial slide === */
+      const deck = new SlidePresentation();
+      const requestedSlide = Number(new URLSearchParams(window.location.search).get("slide"));
+      if (Number.isInteger(requestedSlide) && requestedSlide > 0) deck.show(requestedSlide - 1);
+    </script>
+  </body>
+</html>
