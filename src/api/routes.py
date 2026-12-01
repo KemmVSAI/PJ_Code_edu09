@@ -316,6 +316,7 @@ from src.models.schemas import (  # noqa: E402 — import cùng khối route m�
     SearchResponse,
     SessionCreateRequest,
     SessionOut,
+    SessionUpdateRequest,
 )
 from src.services import openalex as openalex_service  # noqa: E402
 from src.services import session_store  # noqa: E402
@@ -349,6 +350,20 @@ async def get_session(session_id: str, http: Request):
     """Lấy session — session restore sau restart (FR-SES-02). Ownership check."""
     session = _session_or_404(session_id, http)
     return SessionOut(**session)
+
+
+@router.patch("/sessions/{session_id}", response_model=SessionOut)
+async def update_session(session_id: str, request: SessionUpdateRequest, http: Request):
+    """Sửa research_question của session (sync search query — feedback 01/12).
+
+    Ownership check đầy đủ: chỉ chủ session đổi được. Question dùng để rank
+    (TF-IDF/BM25 theo RQ) nên đổi question hợp lệ — ranking lần sau tính theo
+    question mới."""
+    _session_or_404(session_id, http)
+    updated = session_store.update_session_question(session_id, request.research_question)
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Session does not exist")
+    return SessionOut(**updated)
 
 
 @router.delete("/sessions/{session_id}", status_code=204)

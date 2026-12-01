@@ -27,6 +27,7 @@ from fastapi import HTTPException, Request, status
 # spam: hàng chục request/giây.
 BUCKET_LIMITS: dict[str, tuple[int, float]] = {
     "auth": (10, 60.0),  # login/register: 10 phút/phút đủ người thật, chặn brute-force
+    "session": (10, 60.0),  # tạo/sửa session: reuse ở FE chặn spam; lưới dưới chống kẻ xấu
     "search": (30, 60.0),  # search không tốn LLM nhưng chặn scrape
     "screen": (6, 60.0),  # screen = LLM calls đắt (10 paper/batch)
     "rag": (12, 60.0),
@@ -40,8 +41,26 @@ def bucket_for(path: str) -> str | None:
     """Path → bucket name; None = không rate limit (health, static)."""
     if path.startswith("/api/v1/auth/"):
         return "auth"
-    if path.endswith("/search") or path.startswith("/api/v1/search"):
+    if path.startswith("/api/v1/sessions") and (
+        path == "/api/v1/sessions"
+        or (path.count("/") == 4 and path != "/api/v1/sessions/papers")
+    ):
+        # POST /sessions (tạo) + PATCH /sessions/{id} (đổi question) — chống
+        # spam tạo session rác (feedback 01/12). /sessions/papers (thêm paper)
+        # KHÔNG tính bucket session. GET/DELETE cũng rơi vào đây (đếm theo
+        # path, không phân biệt method) — user thật thao tác đọc ≤10/phút,
+        # quá thì 429 + Retry-After, chấp nhận được.
+        return "session"
+    if path.endswith("/search") or path in ("/api/v1/search", "/api/v1/rank", "/api/v1/sessions/papers"):
+        # /rank + /sessions/papers: không LLM nhưng spam add paper → working
+        # set rác + mỗi paper sau này = 1 LLM screening call — giới hạn như
+        # search (cùng nhịp user: add sau khi search).
         return "search"
+    if path == "/api/v1/translate":
+        # Translate GỌI LLM THẬT (route /translate → get_llm("generate")) —
+        # audit spam 01/12: trước đây KHÔNG rate limit → đốt quota free-tier.
+        # Nhịp như summary (LLM tiện ích theo thao tác đọc).
+        return "summary"
     if path.endswith("/screen") or path.endswith("/screen/review"):
         return "screen"
     if path.endswith("/rag"):
