@@ -20,7 +20,7 @@
     "dashboard": "Bảng điều khiển",
     "researchChat": "Research Chat",
     "draftEditor": "Soạn thảo",
-    "reviewExport": "Duyệt & Xuất",
+    "reviewExport": "Review & Export",
     "openNavigation": "Mở điều hướng",
     "showSidebar": "Hiện thanh bên",
     "hideSidebar": "Ẩn thanh bên",
@@ -209,7 +209,8 @@
     "screeningTab": "Sàng lọc thông minh",
     "summariesTab": "Tóm tắt bài báo",
     "evidenceTab": "Evidence RAG",
-    "matrixTab": "Ma trận so sánh"
+    "matrixTab": "Ma trận so sánh",
+    "pendingReplyNote": "⚠️ Phản hồi cho câu hỏi này có thể vẫn đang được xử lý hoặc đã bị gián đoạn khi bạn rời trang. Gửi lại câu hỏi nếu chưa nhận được câu trả lời."
   },
   "toolsPanel": {
     "researchTools": "Công cụ nghiên cứu",
@@ -341,7 +342,8 @@
     "componentKeyword": "Từ khóa (BM25)",
     "componentMethodology": "Phương pháp",
     "componentRecency": "Tính mới",
-    "weightAria": "Trọng số {{component}}"
+    "weightAria": "Trọng số {{component}}",
+    "screenFirstWarning": "Bạn đã chọn quyết định nhưng CHƯA chạy AI Screening — quyết định sẽ không được lưu. Bấm nút bên phải để chạy screening trước."
   },
   "summaries": {
     "noPapers": "Chưa có bài trong Confirmed Corpus",
@@ -477,7 +479,12 @@
     "emptyState": "Session này chưa có draft. Cần một Confirmed Corpus (sàng lọc + duyệt bài), rồi nhấn Generate ở trang Duyệt & Xuất.",
     "failedLoad": "Tải draft thất bại",
     "savedMessage": "Đã lưu draft — hash mới, status về Chờ duyệt",
-    "saveFailed": "Lưu thất bại"
+    "saveFailed": "Lưu thất bại",
+    "editContent": "Sửa nội dung",
+    "cancelEdit": "Hủy sửa",
+    "saveContent": "Lưu nội dung",
+    "lockedAfterApproval": "Đã phê duyệt — hủy Approve (sửa draft) để chỉnh nội dung",
+    "editTooltip": "Sửa nội dung draft — sau khi lưu, approval cũ sẽ hết hiệu lực"
   },
   "reviewExport": {
     "title": "Duyệt & Xuất",
@@ -519,7 +526,16 @@
     "approveToExport": "Duyệt draft để bật xuất file cuối",
     "verified": "Đã xác minh",
     "needsReview": "Cần xem lại",
-    "unsupported": "Chưa có căn cứ"
+    "unsupported": "Chưa có căn cứ",
+    "preconditionCorpus": "Confirmed Corpus đang trống — hãy chạy AI Screening ở Research Chat rồi chọn Include cho các bài liên quan trước khi Generate.",
+    "generating": "Đang tạo…",
+    "generateBlockedHint": "Confirmed Corpus trống — cần Include ít nhất 1 bài trước khi Generate",
+    "goToScreening": "Đến Research Chat",
+    "stepChecklist": "Các bước Review & Export",
+    "stepCorpus": "Corpus",
+    "stepDraft": "Draft",
+    "stepApprove": "Duyệt",
+    "stepExport": "Xuất"
   },
   "claimStatus": {
     "supported": "supported",

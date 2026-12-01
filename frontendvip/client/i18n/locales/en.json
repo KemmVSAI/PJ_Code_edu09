@@ -209,7 +209,8 @@
     "screeningTab": "Smart screening",
     "summariesTab": "Paper summaries",
     "evidenceTab": "Evidence RAG",
-    "matrixTab": "Comparison matrix"
+    "matrixTab": "Comparison matrix",
+    "pendingReplyNote": "⚠️ The response for this question may still be processing, or was interrupted when you left the page. Re-send the question if you have not received an answer."
   },
   "toolsPanel": {
     "researchTools": "Research tools",
@@ -341,7 +342,8 @@
     "componentKeyword": "Keyword (BM25)",
     "componentMethodology": "Methodology",
     "componentRecency": "Recency",
-    "weightAria": "{{component}} weight"
+    "weightAria": "{{component}} weight",
+    "screenFirstWarning": "You made decisions but AI Screening has NOT run yet — decisions will not be saved. Click the button to run screening first."
   },
   "summaries": {
     "noPapers": "No papers in Confirmed Corpus",
@@ -477,7 +479,12 @@
     "emptyState": "No draft for this session yet. You need a Confirmed Corpus (screening + review papers), then click Generate in Review & Export.",
     "failedLoad": "Failed to load draft",
     "savedMessage": "Draft saved — new hash, status back to Pending Review",
-    "saveFailed": "Save failed"
+    "saveFailed": "Save failed",
+    "editContent": "Edit content",
+    "cancelEdit": "Cancel editing",
+    "saveContent": "Save content",
+    "lockedAfterApproval": "Approved — discard approval (edit draft) to modify content",
+    "editTooltip": "Edit draft content — saving invalidates the existing approval"
   },
   "reviewExport": {
     "title": "Review & Export",
@@ -519,7 +526,16 @@
     "approveToExport": "Approve the draft to enable final export",
     "verified": "Verified",
     "needsReview": "Needs Review",
-    "unsupported": "Unsupported"
+    "unsupported": "Unsupported",
+    "preconditionCorpus": "Confirmed Corpus is empty — run AI Screening in Research Chat and Include relevant papers before Generate.",
+    "generating": "Generating…",
+    "generateBlockedHint": "Confirmed Corpus is empty — Include at least one paper before Generate",
+    "goToScreening": "Go to Research Chat",
+    "stepChecklist": "Review & Export steps",
+    "stepCorpus": "Corpus",
+    "stepDraft": "Draft",
+    "stepApprove": "Approve",
+    "stepExport": "Export"
   },
   "claimStatus": {
     "supported": "supported",

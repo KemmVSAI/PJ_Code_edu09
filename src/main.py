@@ -32,6 +32,9 @@ app.add_middleware(
 )
 
 
+# Lưu ý thứ tự (review PR #41): FastAPI middleware đăng ký SAU chạy TRƯỚC —
+# limit_request_body (đăng ký sau) là lớp ngoài cùng, chặn payload lớn trước
+# khi https_redirect xử lý. Đừng hoán đổi theo thứ tự khai báo.
 @app.middleware("http")
 async def https_redirect_in_production(request: Request, call_next):
     """HTTPS enforcement khi production — localhost/dev không ép (health check
