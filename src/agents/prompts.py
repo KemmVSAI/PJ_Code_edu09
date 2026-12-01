@@ -31,7 +31,7 @@ def load_prompt(name: str) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def build_system_prompt() -> str:
+def build_system_prompt(language: str = "en") -> str:
     """Render system_prompt.md với placeholder substituted."""
     safeguards = load_prompt("safeguards.md")
     # Bọc citation_rules vào shared block
@@ -41,4 +41,11 @@ def build_system_prompt() -> str:
     except FileNotFoundError:
         shared = SHARED_RULES
 
-    return load_prompt("system_prompt.md").replace("{{shared_rules}}", shared).replace("{{safeguards}}", safeguards)
+    if language == "vi":
+        shared = shared.replace("Write the answer in English.", "Write the answer in Vietnamese.")
+
+    prompt = load_prompt("system_prompt.md").replace("{{shared_rules}}", shared).replace("{{safeguards}}", safeguards)
+    if language == "vi":
+        prompt = prompt.replace("WRITE THE ANSWER IN ENGLISH.", "WRITE THE ANSWER IN VIETNAMESE.")
+        prompt = prompt.replace("the answer in English", "the answer in Vietnamese")
+    return prompt

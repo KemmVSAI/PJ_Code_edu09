@@ -23,7 +23,7 @@ async def synthesize_node(state: AgentState) -> dict:
     iteration = state.get("iteration", 0)
     query = state.get("query", "")
     context = state.get("context", "")
-    system_prompt = build_system_prompt()
+    system_prompt = build_system_prompt(state.get("language", "en"))
 
     user_msg = (
         f"Question: {query}\n\n"

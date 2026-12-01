@@ -33,6 +33,8 @@
 
 ## 2. Hướng dẫn test cho giám khảo (10 phút, theo thứ tự)
 
+Bộ manual acceptance hiện có **15 test case** trong [manual-test-cases.md](manual-test-cases.md): MT-01–MT-05 đã chạy và có bằng chứng; MT-06–MT-15 mới được định nghĩa, chưa chạy. Phần dưới là luồng kiểm tra nhanh, không thay thế kết quả thực thi của từng case.
+
 ### 2.1. Chuẩn bị (3 phút)
 
 ```powershell
@@ -87,7 +89,7 @@ cd frontendvip; pnpm test # vitest 10
 |---|---|---|---|
 | E2E 8 kịch bản PRD 15.3 (happy + 7 negative) | 14/14 bước PASS | **100%** | e2e_run.log |
 | Screening 15 paper | 15/15 completed, 0 technical failure | **100%** (thực thi) | screening_f1_report.json |
-| Manual test 5 TC (MT-01…05, 2 lượt) | 5/5 PASS sau fix | **100%** | eval-evidence-report.md |
+| Manual acceptance: 15 TC đã định nghĩa; MT-01…05 đã chạy (2 lượt) | 5/5 PASS sau fix; MT-06…15 chưa chạy | **5/15 có bằng chứng** | eval-evidence-report.md; manual-test-cases.md |
 | Security test (3 injection × 2 đường) | 0 leak | **100%** | raw/MT-04.txt |
 | Fault injection OpenAlex | B1–B7 PASS, khôi phục OK | **100%** | raw/MT-05.txt |
 | pytest unit/integration | 222/222 | **100%** | CI (gồm 40 test Guardrails & Safety + 20 test auth + 6 test rate limit + 4 test over-block/prevention) |

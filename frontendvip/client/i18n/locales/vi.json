@@ -14,7 +14,8 @@
     "search": "Tìm kiếm",
     "open": "Mở",
     "notAvailable": "Không có dữ liệu",
-    "new": "Mới"
+    "new": "Mới",
+    "backToTop": "Về đầu trang"
   },
   "nav": {
     "dashboard": "Bảng điều khiển",
@@ -144,6 +145,10 @@
     "engineering": "Kỹ thuật"
   },
   "auth": {
+    "signInEyebrow": "Truy cập không gian nghiên cứu",
+    "registerEyebrow": "Bắt đầu hành trình nghiên cứu",
+    "showPassword": "Hiện mật khẩu",
+    "hidePassword": "Ẩn mật khẩu",
     "welcomeBack": "Chào mừng trở lại",
     "signInSubtitle": "Đăng nhập để tiếp tục với không gian nghiên cứu của bạn.",
     "email": "Email",
@@ -186,6 +191,8 @@
     "description": "Trang này là placeholder. Tiếp tục mô tả nội dung mong muốn và nó sẽ được xây tiếp."
   },
   "authLayout": {
+    "kicker": "Không gian nghiên cứu",
+    "processLabel": "Từ câu hỏi đến bằng chứng",
     "heroTitle": "Biến những bài báo rời rạc thành literature review có thể bảo vệ.",
     "heroSubtitle": "LitReview Agent giúp nhà nghiên cứu lập kế hoạch, sàng lọc và tổng hợp bằng chứng với trợ lý AI giữ mọi nguồn truy vết được.",
     "feature1Title": "Khám phá đa nguồn dữ liệu",
@@ -202,6 +209,7 @@
     "researchSession": "Session nghiên cứu",
     "researchTools": "Công cụ nghiên cứu",
     "paperDetails": "Chi tiết bài báo",
+    "resizeDetails": "Kéo để đổi độ rộng phần chi tiết bài báo",
     "toolsSr": "Công cụ",
     "detailsSr": "Chi tiết",
     "assistantTab": "Trợ lý",
@@ -235,6 +243,7 @@
     "openSearch": "Mở tìm kiếm học thuật",
     "useInChat": "Dùng {{title}} trong chat",
     "removeFromSession": "Bỏ {{title}} khỏi session",
+    "removeFailed": "Không thể xóa bài báo khỏi session. Vui lòng thử lại.",
     "searchHistory": "Lịch sử tìm kiếm",
     "allPapers": "Mọi bài báo",
     "resultsAt": "{{count}} kết quả · {{time}}",
@@ -287,6 +296,11 @@
     "noResultsTitle": "Không có bài nào khớp tìm kiếm này",
     "noResultsDescription": "Thử từ khóa rộng hơn, bỏ bộ lọc tác giả, hoặc nới rộng khoảng năm xuất bản.",
     "resultsCount": "{{count}} kết quả",
+    "sortBy": "Sắp xếp:",
+    "sortRelevance": "Độ liên quan",
+    "sortRanking": "Ranking venue cao nhất",
+    "sortOpenAccess": "Open access trước",
+    "sortClosedAccess": "Closed access trước",
     "resultsFor": "cho “{{query}}”",
     "citationsUnit": "{{count}} trích dẫn",
     "keyFindingLabel": "Phát hiện chính:",

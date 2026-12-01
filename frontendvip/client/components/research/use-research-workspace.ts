@@ -4,6 +4,7 @@
  * nguồn dữ liệu: API client (`./api` + `paper-adapter`).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { translate } from "@/i18n";
 import { authHeaders } from "@/lib/api";
@@ -14,6 +15,7 @@ import {
   getChatHistory,
   getScreeningResults,
   rankPapers,
+  removePaperFromSession,
   searchPapers,
   type Paper as ApiPaper,
   type RankResponse,
@@ -83,6 +85,8 @@ export function useResearchWorkspace(sessionId: string) {
   });
   const [decisions, setDecisions] = useState<Record<string, PaperDecision>>({});
   const [activePaperId, setActivePaperId] = useState<string | null>(null);
+  const pendingAdds = useRef(new Map<string, Promise<boolean>>());
+  const pendingRemovals = useRef(new Set<string>());
 
   useEffect(() => {
     try {
@@ -108,7 +112,7 @@ export function useResearchWorkspace(sessionId: string) {
       review_status: string;
       classification_status?: string;
     }[]
-  >([]);  // shape khớp ScreeningItem (api.ts) — giữ draft-local cho nhẹ dependency
+  >([]); // shape khớp ScreeningItem (api.ts) — giữ draft-local cho nhẹ dependency
 
   const screenByPaper = useMemo(() => {
     const map = new Map<string, (typeof screeningItems)[number]>();
@@ -118,9 +122,9 @@ export function useResearchWorkspace(sessionId: string) {
 
   // ── Paper Ranking state (tách biệt với screening — chỉ điểm + thứ tự) ──
   const [ranking, setRanking] = useState<RankResponse | null>(null);
-  const [rankingStatus, setRankingStatus] = useState<"idle" | "loading" | "success" | "error">(
-    "idle",
-  );
+  const [rankingStatus, setRankingStatus] = useState<
+    "idle" | "loading" | "success" | "error"
+  >("idle");
   const [rankingError, setRankingError] = useState<string | null>(null);
   const [customWeights, setCustomWeights] = useState<
     Partial<Record<"semantic" | "keyword" | "methodology" | "recency", number>>
@@ -137,13 +141,19 @@ export function useResearchWorkspace(sessionId: string) {
       try {
         const w = weights ?? customWeights;
         const hasCustom = Object.keys(w).length > 0;
-        const resp = await rankPapers(sessionId, undefined, hasCustom ? w : undefined);
+        const resp = await rankPapers(
+          sessionId,
+          undefined,
+          hasCustom ? w : undefined,
+        );
         if (requestId !== rankingRequestId.current) return;
         setRanking(resp);
         setRankingStatus("success");
       } catch (err) {
         if (requestId !== rankingRequestId.current) return;
-        setRankingError(err instanceof Error ? err.message : "Ranking thất bại");
+        setRankingError(
+          err instanceof Error ? err.message : "Ranking thất bại",
+        );
         setRankingStatus("error");
       }
     },
@@ -153,7 +163,11 @@ export function useResearchWorkspace(sessionId: string) {
   refreshRankingRef.current = () => void refreshRanking();
 
   const setWeights = useCallback(
-    (next: Partial<Record<"semantic" | "keyword" | "methodology" | "recency", number>>) => {
+    (
+      next: Partial<
+        Record<"semantic" | "keyword" | "methodology" | "recency", number>
+      >,
+    ) => {
       setCustomWeights(next);
       void refreshRanking(next);
     },
@@ -170,58 +184,61 @@ export function useResearchWorkspace(sessionId: string) {
   // Refresh data KHÔNG đụng chat/view/decisions — dùng sau screening/addPapers
   // (bug vòng 3 audit 29/11: runAIScreening gọi reloadSessionData làm MẤT CHAT
   // vì reload reset messages + getChatHistory đè).
-  const refreshSessionData = useCallback(
-    async (sid: string) => {
-      try {
-        const resp = await fetch(
-          `${import.meta.env.VITE_API_URL ?? "http://localhost:8000"}/api/v1/sessions/${sid}/papers`,
-          { headers: authHeaders() },
+  const refreshSessionData = useCallback(async (sid: string) => {
+    try {
+      const resp = await fetch(
+        `${import.meta.env.VITE_API_URL ?? "http://localhost:8000"}/api/v1/sessions/${sid}/papers`,
+        { headers: authHeaders() },
+      );
+      if (!resp.ok) return;
+      const papers = (await resp.json()) as ApiPaper[];
+      // Dọn selection: bỏ ID không còn trong working set (paper bị remove)
+      setSelectedIds((prev) => {
+        const valid = new Set(papers.map((p) => p.paper_id));
+        const cleaned = prev.filter((pid) => valid.has(pid));
+        return cleaned.length === prev.length ? prev : cleaned;
+      });
+      const screening = await getScreeningResults(sid).catch(() => []);
+      setScreeningItems(screening);
+      collectedPapersRegistry.clear();
+      const uiPapers = papers.map((p) => {
+        const item = screening.find((s) => s.paper_id === p.paper_id);
+        const ui = mapApiPaper(
+          p,
+          item
+            ? {
+                ai_classification: item.ai_classification,
+                reason: item.reason,
+                review_status: item.review_status,
+              }
+            : undefined,
         );
-        if (!resp.ok) return;
-        const papers = (await resp.json()) as ApiPaper[];
-        // Dọn selection: bỏ ID không còn trong working set (paper bị remove)
-        setSelectedIds((prev) => {
-          const valid = new Set(papers.map((p) => p.paper_id));
-          const cleaned = prev.filter((pid) => valid.has(pid));
-          return cleaned.length === prev.length ? prev : cleaned;
-        });
-        const screening = await getScreeningResults(sid).catch(() => []);
-        setScreeningItems(screening);
-        collectedPapersRegistry.clear();
-        const uiPapers = papers.map((p) => {
-          const item = screening.find((s) => s.paper_id === p.paper_id);
-          const ui = mapApiPaper(
-            p,
-            item
-              ? {
-                  ai_classification: item.ai_classification,
-                  reason: item.reason,
-                  review_status: item.review_status,
-                }
-              : undefined,
-          );
-          collectedPapersRegistry.set(ui.id, ui);
-          return ui;
-        });
-        setCollectedPapers(uiPapers);
-        // decisions rebuild từ BE (review_status) — KHÔNG merge với state cũ,
-        // nhưng đây là refresh trong cùng session nên BE là nguồn chuẩn.
-        setDecisions(() => {
-          const next: Record<string, PaperDecision> = {};
-          for (const item of screening) {
-            if (item.review_status === "Accepted" || item.review_status === "Overridden")
-              next[item.paper_id] = "include";
-            else if (item.review_status === "Rejected") next[item.paper_id] = "exclude";
-          }
-          return next;
-        });
-        void refreshRankingRef.current?.();
-      } catch {
-        /* silent — giữ state hiện tại */
-      }
-    },
-    [],
-  );
+        collectedPapersRegistry.set(ui.id, ui);
+        return ui;
+      });
+      setCollectedPapers(
+        uiPapers.filter((paper) => !pendingRemovals.current.has(paper.id)),
+      );
+      // decisions rebuild từ BE (review_status) — KHÔNG merge với state cũ,
+      // nhưng đây là refresh trong cùng session nên BE là nguồn chuẩn.
+      setDecisions(() => {
+        const next: Record<string, PaperDecision> = {};
+        for (const item of screening) {
+          if (
+            item.review_status === "Accepted" ||
+            item.review_status === "Overridden"
+          )
+            next[item.paper_id] = "include";
+          else if (item.review_status === "Rejected")
+            next[item.paper_id] = "exclude";
+        }
+        return next;
+      });
+      void refreshRankingRef.current?.();
+    } catch {
+      /* silent — giữ state hiện tại */
+    }
+  }, []);
 
   // Load Working Set + screening khi ĐỔI SESSION — reset toàn bộ state phiên cũ
   // + restore chat log. KHÔNG gọi hàm này sau screening/addPapers (dùng
@@ -256,7 +273,8 @@ export function useResearchWorkspace(sessionId: string) {
           if (sessionIdRef.current !== sid) return;
           const restored: ChatMessage[] = history.map((m) => ({
             id: `saved-${m.message_id}`,
-            role: m.role === "user" ? ("user" as const) : ("assistant" as const),
+            role:
+              m.role === "user" ? ("user" as const) : ("assistant" as const),
             content: m.content,
             citations: [],
             status:
@@ -267,7 +285,10 @@ export function useResearchWorkspace(sessionId: string) {
           // K5 (audit 30/11): nếu message cuối là USER (không có assistant reply)
           // → agent có thể vẫn đang chạy BE hoặc bị gián đoạn. Hiện note để
           // user không đợi mòn mỏi một phản hồi sẽ không tự xuất hiện.
-          if (restored.length > 0 && restored[restored.length - 1].role === "user") {
+          if (
+            restored.length > 0 &&
+            restored[restored.length - 1].role === "user"
+          ) {
             restored.push({
               id: `pending-note-${Date.now()}`,
               role: "assistant",
@@ -314,7 +335,9 @@ export function useResearchWorkspace(sessionId: string) {
       await refreshSessionData(sessionId);
       setScreeningStatus("success");
     } catch (err) {
-      setScreeningError(err instanceof Error ? err.message : "AI screening thất bại");
+      setScreeningError(
+        err instanceof Error ? err.message : "AI screening thất bại",
+      );
       setScreeningStatus("error");
     }
   }, [sessionId, collectedPapers, refreshSessionData]);
@@ -327,11 +350,60 @@ export function useResearchWorkspace(sessionId: string) {
   // populate — fix View Details, audit 29/11). Panel tự xử lý inSession.
   const activePaper = activePaperId
     ? (collectedPapers.find((p) => p.id === activePaperId) ??
-       collectedPapersRegistry.get(activePaperId) ??
-       null)
+      collectedPapersRegistry.get(activePaperId) ??
+      null)
     : null;
 
   const selectPaper = useCallback((id: string) => setActivePaperId(id), []);
+
+  const removeFromSession = useCallback(
+    (id: string) => {
+      if (pendingRemovals.current.has(id)) return;
+      pendingRemovals.current.add(id);
+      const removedPaper = collectedPapers.find((paper) => paper.id === id);
+      const wasSelected = selectedIds.includes(id);
+      setCollectedPapers((current) =>
+        current.filter((paper) => paper.id !== id),
+      );
+      setSelectedIds((current) => current.filter((paperId) => paperId !== id));
+
+      void (async () => {
+        try {
+          const addSucceeded = await pendingAdds.current.get(id);
+          if (addSucceeded === false) return;
+          await removePaperFromSession(sessionId, id);
+          collectedPapersRegistry.delete(id);
+          setActivePaperId((current) => (current === id ? null : current));
+          setScreeningItems((current) =>
+            current.filter((item) => item.paper_id !== id),
+          );
+          setDecisions((current) => {
+            const next = { ...current };
+            delete next[id];
+            return next;
+          });
+          await refreshSessionData(sessionId);
+        } catch (error) {
+          if (removedPaper) {
+            setCollectedPapers((current) =>
+              current.some((paper) => paper.id === id)
+                ? current
+                : [...current, removedPaper],
+            );
+          }
+          if (wasSelected)
+            setSelectedIds((current) =>
+              current.includes(id) ? current : [...current, id],
+            );
+          toast.error(translate("toolsPanel.removeFailed"));
+          console.error("Remove from session failed:", error);
+        } finally {
+          pendingRemovals.current.delete(id);
+        }
+      })();
+    },
+    [collectedPapers, selectedIds, sessionId, refreshSessionData],
+  );
 
   const toggleCollected = useCallback(
     (id: string) => {
@@ -340,11 +412,7 @@ export function useResearchWorkspace(sessionId: string) {
       // (BUG-A, user report 22/11).
       const alreadyIn = collectedPapers.some((p) => p.id === id);
       if (alreadyIn) {
-        // Remove path: MVP chưa có endpoint remove (FR-SRCH-03) — UI-only,
-        // ghi rõ chứ không giả vờ xoá backend
-        setCollectedPapers((prev) => prev.filter((p) => p.id !== id));
-        setSelectedIds((prev) => prev.filter((item) => item !== id));
-        console.warn("remove from session: UI-only (MVP không có endpoint remove)");
+        removeFromSession(id);
         return;
       }
 
@@ -352,43 +420,49 @@ export function useResearchWorkspace(sessionId: string) {
       // từ registry (paper session đã load)
       const apiPaper =
         search.results.find((p) => p.id === id) ??
-        collectedPapersRegistry.get(id) ?? null;
+        collectedPapersRegistry.get(id) ??
+        null;
       if (!apiPaper) {
         console.warn("toggleCollected: không tìm thấy paper", id);
         return;
       }
 
       // Optimistic update
-      setCollectedPapers((prev) => (prev.some((p) => p.id === id) ? prev : [...prev, apiPaper]));
+      setCollectedPapers((prev) =>
+        prev.some((p) => p.id === id) ? prev : [...prev, apiPaper],
+      );
       setSelectedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
 
-      void addPapers(sessionId, [id])
+      const addRequest = addPapers(sessionId, [id])
         .then(() =>
           fetch(
             `${import.meta.env.VITE_API_URL ?? "http://localhost:8000"}/api/v1/sessions/${sessionId}/papers`,
             { headers: authHeaders() },
-          ).then((resp) => (resp.ok ? (resp.json() as Promise<ApiPaper[]>) : [])),
+          ).then((resp) =>
+            resp.ok ? (resp.json() as Promise<ApiPaper[]>) : [],
+          ),
         )
         .then((papers: ApiPaper[]) => {
           // Đồng bộ lại từ backend — dedupe/session isolation là nguồn chuẩn
           collectedPapersRegistry.clear();
           const uiPapers = papers.map((p) => mapApiPaper(p));
-          setCollectedPapers(uiPapers);
+          setCollectedPapers(
+            uiPapers.filter((paper) => !pendingRemovals.current.has(paper.id)),
+          );
+          return true;
         })
         .catch((err: unknown) => {
           console.error("Add to session failed:", err);
           // Rollback optimistic update — không để UI ảo
           setCollectedPapers((prev) => prev.filter((p) => p.id !== id));
           setSelectedIds((prev) => prev.filter((item) => item !== id));
+          return false;
         });
+      pendingAdds.current.set(id, addRequest);
+      void addRequest.finally(() => pendingAdds.current.delete(id));
     },
-    [sessionId, search.results, collectedPapers],
+    [sessionId, search.results, collectedPapers, removeFromSession],
   );
-
-  const removeFromSession = useCallback((id: string) => {
-    setCollectedPapers((prev) => prev.filter((p) => p.id !== id));
-    setSelectedIds((prev) => prev.filter((item) => item !== id));
-  }, []);
 
   const toggleSelected = useCallback((id: string) => {
     setSelectedIds((prev) =>
@@ -406,7 +480,11 @@ export function useResearchWorkspace(sessionId: string) {
         // Đọc state mới nhất — mismatch → user đã đổi ý, bỏ áp decision cũ
         if (current[id] !== decision) return current;
         const backendDecision =
-          decision === "include" ? "accept" : decision === "exclude" ? "reject" : null;
+          decision === "include"
+            ? "accept"
+            : decision === "exclude"
+              ? "reject"
+              : null;
         if (!backendDecision) return current;
         void submitReviewDecisionSafe(
           sessionId,
@@ -465,7 +543,11 @@ export function useResearchWorkspace(sessionId: string) {
       });
       if (!sessionId) return;
       const backendDecision =
-        decision === "include" ? "accept" : decision === "exclude" ? "reject" : null;
+        decision === "include"
+          ? "accept"
+          : decision === "exclude"
+            ? "reject"
+            : null;
       if (!backendDecision) return; // "maybe" → không có endpoint tương ứng, giữ UI-only
 
       const screened = screeningItems.some(
@@ -517,7 +599,11 @@ export function useResearchWorkspace(sessionId: string) {
       const requestId = ++searchRequestId.current;
       setSearchForm(form);
       setView("search");
-      setSearch((previous) => ({ ...previous, status: "loading", error: null }));
+      setSearch((previous) => ({
+        ...previous,
+        status: "loading",
+        error: null,
+      }));
 
       const effectiveQuery =
         form.domain !== "all" ? `${form.query} ${form.domain}` : form.query;
@@ -529,7 +615,12 @@ export function useResearchWorkspace(sessionId: string) {
         .then((resp) => {
           if (requestId !== searchRequestId.current) return;
           if (resp.error) {
-            setSearch({ status: "error", results: [], ranForm: form, error: resp.error });
+            setSearch({
+              status: "error",
+              results: [],
+              ranForm: form,
+              error: resp.error,
+            });
             return;
           }
           setSearch({
@@ -607,7 +698,9 @@ export function useResearchWorkspace(sessionId: string) {
         .catch(() => {
           setMessages((previous) =>
             previous.map((message) =>
-              message.id === assistantId ? { ...message, status: "error" } : message,
+              message.id === assistantId
+                ? { ...message, status: "error" }
+                : message,
             ),
           );
         })
@@ -646,7 +739,9 @@ export function useResearchWorkspace(sessionId: string) {
           .catch(() => {
             setMessages((previous) =>
               previous.map((message) =>
-                message.id === assistantId ? { ...message, status: "error" } : message,
+                message.id === assistantId
+                  ? { ...message, status: "error" }
+                  : message,
               ),
             );
           })
