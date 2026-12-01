@@ -240,11 +240,16 @@ function ResearchWorkspace({
         </div>
 
         <TabsContent value="chat" className={TAB_CONTENT_CLASS}>
-          <ChatView workspace={workspace} onSelectPaper={handleSelectPaper} />
+          <ChatView
+            workspace={workspace}
+            sessionTopic={session.topic}
+            onSelectPaper={handleSelectPaper}
+          />
         </TabsContent>
         <TabsContent value="search" className={TAB_CONTENT_CLASS}>
           <AcademicSearch
             workspace={workspace}
+            sessionTopic={session.topic}
             onSelectPaper={handleSelectPaper}
             onPreviewPdf={handlePreviewPdf}
           />
@@ -275,6 +280,7 @@ function ResearchWorkspace({
         <TabsContent value="evidence" className={TAB_CONTENT_CLASS}>
           <EvidenceRag
             review={review}
+            sessionTopic={session.topic}
             selectedPapers={workspace.selectedPapers}
             onSelectPaper={handleSelectPaper}
           />

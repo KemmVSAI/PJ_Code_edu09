@@ -89,7 +89,15 @@ export function SmartScreening({
   const [filter, setFilter] = useState<ScreeningFilter>("all");
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const backToTopVisible = useRef(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
+
+  const handleScroll = (scrollTop: number) => {
+    const visible = scrollTop > 240;
+    if (backToTopVisible.current === visible) return;
+    backToTopVisible.current = visible;
+    setShowBackToTop(visible);
+  };
 
   // Sắp xếp theo Ranking Engine thật (total_score từ /rank), không theo mock
   const ranked = useMemo(() => {
@@ -217,9 +225,7 @@ export function SmartScreening({
     <div className="@container relative min-h-0 min-w-0 flex-1">
       <div
         ref={scrollRef}
-        onScroll={(event) =>
-          setShowBackToTop(event.currentTarget.scrollTop > 240)
-        }
+        onScroll={(event) => handleScroll(event.currentTarget.scrollTop)}
         className="h-full min-w-0 overflow-y-auto overscroll-contain"
       >
         <div className="space-y-4 border-b border-border bg-card p-5">

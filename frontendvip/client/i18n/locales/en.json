@@ -145,6 +145,10 @@
     "engineering": "Engineering"
   },
   "auth": {
+    "signInEyebrow": "Enter your research workspace",
+    "registerEyebrow": "Begin your research journey",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
     "welcomeBack": "Welcome back",
     "signInSubtitle": "Sign in to continue to your research workspace.",
     "email": "Email",
@@ -187,6 +191,8 @@
     "description": "This page is a placeholder. Keep prompting to describe what it should contain and it will be built out next."
   },
   "authLayout": {
+    "kicker": "Research workspace",
+    "processLabel": "From question to evidence",
     "heroTitle": "Turn scattered papers into a defensible literature review.",
     "heroSubtitle": "LitReview Agent helps researchers plan, screen, and synthesize evidence with an AI assistant that keeps every source traceable.",
     "feature1Title": "Discover across databases",

@@ -1,6 +1,6 @@
 import "./global.css";
 
-import type { ReactElement } from "react";
+import { lazy, Suspense, type ReactElement } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { createRoot } from "react-dom/client";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -16,17 +16,33 @@ import {
 import { AppLayout } from "@/components/layout/AppLayout";
 import { AuthLayout } from "@/components/layout/AuthLayout";
 import { AuthProvider, useAuth } from "@/lib/auth";
-import { I18nProvider } from "@/i18n";
+import { I18nProvider, useTranslation } from "@/i18n";
 import { ThemeProvider } from "@/lib/theme";
-import ForgotPassword from "./pages/ForgotPassword";
-import Index from "./pages/Index";
-import Login from "./pages/Login";
-import NotFound from "./pages/NotFound";
-import Register from "./pages/Register";
-import ResearchChat from "./pages/ResearchChat";
-import ReviewExport from "./pages/ReviewExport";
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+const Index = lazy(() => import("./pages/Index"));
+const Login = lazy(() => import("./pages/Login"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const Register = lazy(() => import("./pages/Register"));
+const ResearchChat = lazy(() => import("./pages/ResearchChat"));
+const ReviewExport = lazy(() => import("./pages/ReviewExport"));
 
 const queryClient = new QueryClient();
+
+function PageLoading() {
+  const { t } = useTranslation();
+  return (
+    <div
+      className="flex min-h-[50vh] items-center justify-center text-sm text-muted-foreground"
+      role="status"
+    >
+      {t("common.loading")}
+    </div>
+  );
+}
+
+function Page({ children }: { children: ReactElement }) {
+  return <Suspense fallback={<PageLoading />}>{children}</Suspense>;
+}
 
 /** Guard: chưa đăng nhập → đá về /login (giữ `from` location để login xong quay về đúng trang). */
 function RequireAuth({ children }: { children: ReactElement }) {
@@ -68,9 +84,30 @@ const App = () => (
               <Routes>
                 {/* Auth pages — không cần đăng nhập */}
                 <Route element={<AuthLayout />}>
-                  <Route path="/login" element={<Login />} />
-                  <Route path="/register" element={<Register />} />
-                  <Route path="/forgot-password" element={<ForgotPassword />} />
+                  <Route
+                    path="/login"
+                    element={
+                      <Page>
+                        <Login />
+                      </Page>
+                    }
+                  />
+                  <Route
+                    path="/register"
+                    element={
+                      <Page>
+                        <Register />
+                      </Page>
+                    }
+                  />
+                  <Route
+                    path="/forgot-password"
+                    element={
+                      <Page>
+                        <ForgotPassword />
+                      </Page>
+                    }
+                  />
                 </Route>
                 {/* App pages — bắt buộc đăng nhập */}
                 <Route
@@ -80,15 +117,43 @@ const App = () => (
                     </RequireAuth>
                   }
                 >
-                  <Route path="/" element={<Index />} />
-                  <Route path="/research-chat" element={<ResearchChat />} />
+                  <Route
+                    path="/"
+                    element={
+                      <Page>
+                        <Index />
+                      </Page>
+                    }
+                  />
+                  <Route
+                    path="/research-chat"
+                    element={
+                      <Page>
+                        <ResearchChat />
+                      </Page>
+                    }
+                  />
                   <Route
                     path="/draft-editor"
                     element={<Navigate to="/review-export" replace />}
                   />
-                  <Route path="/review-export" element={<ReviewExport />} />
+                  <Route
+                    path="/review-export"
+                    element={
+                      <Page>
+                        <ReviewExport />
+                      </Page>
+                    }
+                  />
                 </Route>
-                <Route path="*" element={<NotFound />} />
+                <Route
+                  path="*"
+                  element={
+                    <Page>
+                      <NotFound />
+                    </Page>
+                  }
+                />
               </Routes>
             </BrowserRouter>
           </AuthProvider>
