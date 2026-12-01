@@ -22,6 +22,15 @@ import {
 import { SessionsTable } from "@/components/dashboard/SessionsTable";
 import { type StatItem, StatCards } from "@/components/dashboard/StatCards";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { formatDate, useTranslation } from "@/i18n";
 import type { ResearchSession } from "@/lib/research-data";
 import { useSessions } from "@/lib/use-api";
@@ -35,9 +44,12 @@ function getGreetingKey(hour: number) {
 export default function Index() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { sessions, loading, error, refresh, createNew } = useSessions();
+  const { sessions, loading, error, refresh, createNew, removeSession } =
+    useSessions();
   const { searchQuery } = useOutletContext<{ searchQuery: string }>();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [sessionToDelete, setSessionToDelete] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   // Stale-dashboard fix (audit 28/11): SPA không unmount khi navigate — quay về
   // Dashboard từ ResearchChat sau khi add/screen/generate phải refetch, không
@@ -153,9 +165,25 @@ export default function Index() {
     }
   }
 
-  function handleDelete(id: string) {
-    toast.info(t("dashboard.deleteNotImplemented"));
+  async function confirmDelete() {
+    if (!sessionToDelete || deleting) return;
+    setDeleting(true);
+    try {
+      await removeSession(sessionToDelete);
+      setSessionToDelete(null);
+      toast.success(t("dashboard.deleteSuccess"));
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : t("dashboard.deleteFailed"),
+      );
+    } finally {
+      setDeleting(false);
+    }
   }
+
+  const deleteTarget = sessions.find(
+    (session) => session.id === sessionToDelete,
+  );
 
   return (
     <div className="space-y-6 p-6">
@@ -213,7 +241,7 @@ export default function Index() {
             <SessionsTable
               sessions={tableSessions}
               isFiltered={isFiltered}
-              onDelete={handleDelete}
+              onDelete={setSessionToDelete}
             />
           )}
         </section>
@@ -233,6 +261,37 @@ export default function Index() {
         onOpenChange={setDialogOpen}
         onCreate={handleCreate}
       />
+      <AlertDialog
+        open={sessionToDelete !== null}
+        onOpenChange={(open) => {
+          if (!open && !deleting) setSessionToDelete(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("dashboard.deleteTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("dashboard.deleteDescription", {
+                topic: deleteTarget?.topic ?? "",
+              })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>
+              {t("dashboard.deleteCancel")}
+            </AlertDialogCancel>
+            <Button
+              variant="destructive"
+              disabled={deleting}
+              onClick={() => void confirmDelete()}
+            >
+              {deleting
+                ? t("dashboard.deleting")
+                : t("sessionsTable.deleteSession")}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

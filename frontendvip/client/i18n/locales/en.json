@@ -83,7 +83,12 @@
     "statPendingReview": "Pending review",
     "statPendingHint": "drafts awaiting approval",
     "failedCreate": "Failed to create session",
-    "deleteNotImplemented": "Session delete is a Should-have (FR-SES-06) — not implemented in the MVP.",
+    "deleteTitle": "Delete research session?",
+    "deleteDescription": "Session “{{topic}}” and all its papers, screening results, summaries, conversations, drafts, and export history will be permanently deleted.",
+    "deleteCancel": "Keep session",
+    "deleting": "Deleting…",
+    "deleteSuccess": "Session deleted.",
+    "deleteFailed": "Could not delete the session. Please try again.",
     "noSearchResult": "No sessions match your search"
   },
   "sessionsTable": {

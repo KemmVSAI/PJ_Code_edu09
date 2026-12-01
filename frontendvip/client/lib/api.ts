@@ -195,6 +195,14 @@ export async function getSession(sessionId: string): Promise<SessionInfo> {
   );
 }
 
+export async function deleteSession(sessionId: string): Promise<void> {
+  const resp = await fetch(
+    `${API_BASE}/api/v1/sessions/${encodeURIComponent(sessionId)}`,
+    { method: "DELETE", headers: authHeaders() },
+  );
+  if (!resp.ok) await handle<never>(resp);
+}
+
 // ── Search + Working Set ──
 
 export interface Paper {

@@ -316,6 +316,35 @@ def get_session(session_id: str, user_id: str | None = None) -> dict | None:
     }
 
 
+def delete_session(session_id: str, user_id: str) -> bool:
+    """Delete an owned session and all persisted research data atomically."""
+    conn = _conn()
+    with conn:
+        owned = conn.execute(
+            "SELECT 1 FROM research_session WHERE session_id = ? AND user_id = ?",
+            (session_id, user_id),
+        ).fetchone()
+        if owned is None:
+            return False
+        conn.execute(
+            "DELETE FROM export_record WHERE approval_id IN "
+            "(SELECT approval_id FROM approval_snapshot WHERE session_id = ?)",
+            (session_id,),
+        )
+        for table in (
+            "approval_snapshot",
+            "review_draft",
+            "rag_exchange",
+            "chat_message",
+            "paper_summary",
+            "screening_result",
+            "paper",
+            "research_session",
+        ):
+            conn.execute(f"DELETE FROM {table} WHERE session_id = ?", (session_id,))
+    return True
+
+
 def list_sessions(limit: int = 20, user_id: str | None = None) -> list[dict]:
     """Danh sách session + số liệu tiến độ cho Dashboard.
 

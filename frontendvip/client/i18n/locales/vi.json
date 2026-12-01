@@ -83,7 +83,12 @@
     "statPendingReview": "Chờ duyệt",
     "statPendingHint": "draft chờ phê duyệt",
     "failedCreate": "Tạo session thất bại",
-    "deleteNotImplemented": "Xóa session là Should-have (FR-SES-06) — chưa triển khai trong MVP.",
+    "deleteTitle": "Xóa session nghiên cứu?",
+    "deleteDescription": "Session “{{topic}}” cùng toàn bộ bài báo, kết quả sàng lọc, tóm tắt, hội thoại, bản nháp và lịch sử xuất sẽ bị xóa vĩnh viễn.",
+    "deleteCancel": "Giữ session",
+    "deleting": "Đang xóa…",
+    "deleteSuccess": "Đã xóa session.",
+    "deleteFailed": "Không thể xóa session. Vui lòng thử lại.",
     "noSearchResult": "Không có session nào khớp từ khóa"
   },
   "sessionsTable": {

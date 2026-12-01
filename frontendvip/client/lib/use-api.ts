@@ -8,6 +8,7 @@ import {
   addPapers,
   approveDraft,
   createSession,
+  deleteSession,
   exportDocx,
   generateDraft,
   getCorpus,
@@ -95,7 +96,20 @@ export function useSessions() {
     [],
   );
 
-  return { sessions, loading, error, refresh, createNew };
+  const removeSession = useCallback(async (sessionId: string) => {
+    await deleteSession(sessionId);
+    setSessions((previous) =>
+      previous.filter((session) => session.id !== sessionId),
+    );
+    try {
+      localStorage.removeItem(`litreview.selected.${sessionId}`);
+      localStorage.removeItem(`litreview.matrix.columns.${sessionId}`);
+    } catch {
+      // The API deletion succeeded even if browser storage is unavailable.
+    }
+  }, []);
+
+  return { sessions, loading, error, refresh, createNew, removeSession };
 }
 
 export function useSessionDetail(sessionId: string | null) {
@@ -111,22 +125,30 @@ export function useSessionDetail(sessionId: string | null) {
     if (!sessionId) return;
     setLoading(true);
     try {
-      const [detail, papers, screeningItems, summaryItems, corpusPapers, draftInfo] =
-        await Promise.all([
-          getSession(sessionId),
-          getWorkingSet(sessionId),
-          getScreeningResults(sessionId).catch(() => []),
-          getSummaries(sessionId).catch(() => []),
-          getCorpus(sessionId).catch(() => []),
-          getDraft(sessionId).catch(() => null),
-        ]);
+      const [
+        detail,
+        papers,
+        screeningItems,
+        summaryItems,
+        corpusPapers,
+        draftInfo,
+      ] = await Promise.all([
+        getSession(sessionId),
+        getWorkingSet(sessionId),
+        getScreeningResults(sessionId).catch(() => []),
+        getSummaries(sessionId).catch(() => []),
+        getCorpus(sessionId).catch(() => []),
+        getDraft(sessionId).catch(() => null),
+      ]);
       setSession(mapSession(detail));
       setWorkingSet(papers);
       setScreening(screeningItems);
       setSummaries(summaryItems);
       setCorpus(corpusPapers);
       setDraft(
-        draftInfo && draftInfo.generation_status !== "no_draft" ? draftInfo : null,
+        draftInfo && draftInfo.generation_status !== "no_draft"
+          ? draftInfo
+          : null,
       );
     } finally {
       setLoading(false);
@@ -152,4 +174,10 @@ export function useSessionDetail(sessionId: string | null) {
   };
 }
 
-export { approveDraft, exportDocx, generateDraft, screenPapers, submitReviewDecision };
+export {
+  approveDraft,
+  exportDocx,
+  generateDraft,
+  screenPapers,
+  submitReviewDecision,
+};
