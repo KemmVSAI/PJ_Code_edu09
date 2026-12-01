@@ -11,7 +11,8 @@ if ($LASTEXITCODE -ne 0 -or -not $HookFile) {
 # Git on Windows runs hooks via Git Bash, so the hook body must be bash.
 $HookBody = @'
 #!/usr/bin/env bash
-# Pre-push: sweep recent Antigravity / Gemini prompts, then submit AI logs.
+# Pre-push: recover Codex and Antigravity prompts, then submit AI logs.
+bash scripts/_pyrun.sh scripts/log_codex.py || true
 bash scripts/_pyrun.sh scripts/log_antigravity.py --auto || true
 bash scripts/_pyrun.sh scripts/submit_log.py || true
 exit 0
