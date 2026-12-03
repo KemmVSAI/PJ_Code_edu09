@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections import OrderedDict
 
 from src.services.llm import get_llm, limited_ainvoke
 
@@ -121,7 +122,7 @@ JSON:"""
 
 # Cache rewrite theo query chuẩn hóa (bound 256) — search lại cùng câu không
 # đốt LLM quota. In-process (MVP single-worker — nhất quán với rate_limit.py).
-_REWRITE_CACHE: dict[str, dict[str, str]] = {}
+_REWRITE_CACHE: OrderedDict[str, dict[str, str]] = OrderedDict()
 
 
 async def rewrite_query_llm(query: str) -> str | None:
@@ -172,8 +173,10 @@ async def rewrite_query_variations(query: str) -> dict[str, str] | None:
         for name, value in (("broader", broader), ("adjacent", adjacent)):
             if value and 1 <= len(value.split()) <= 12:
                 result[name] = value
-        if len(_REWRITE_CACHE) < 256:  # bound — không phình vô hạn
-            _REWRITE_CACHE[cache_key] = result
+        # LRU bound 256 (review PR #50): đầy → xóa entry cũ nhất (FIFO)
+        if len(_REWRITE_CACHE) >= 256:
+            _REWRITE_CACHE.popitem(last=False)
+        _REWRITE_CACHE[cache_key] = result
         return result
     except Exception:  # noqa: BLE001 — LLM fail → caller dùng heuristic kết quả
         return None
