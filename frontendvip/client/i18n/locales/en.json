@@ -158,7 +158,7 @@
     "welcomeBack": "Welcome back",
     "signInSubtitle": "Sign in to continue to your research workspace.",
     "email": "Email",
-    "emailPlaceholder": "you@university.edu",
+    "emailPlaceholder": "name@example.com",
     "emailInvalid": "Enter a valid email address",
     "password": "Password",
     "passwordPlaceholder": "Enter your password",
@@ -197,16 +197,8 @@
     "description": "This page is a placeholder. Keep prompting to describe what it should contain and it will be built out next."
   },
   "authLayout": {
-    "kicker": "Research workspace",
-    "processLabel": "From question to evidence",
-    "heroTitle": "Turn scattered papers into a defensible literature review.",
-    "heroSubtitle": "LitReview Agent helps researchers plan, screen, and synthesize evidence with an AI assistant that keeps every source traceable.",
-    "feature1Title": "Discover across databases",
-    "feature1Description": "Search, deduplicate, and screen papers in one structured workspace.",
-    "feature2Title": "Synthesize with AI",
-    "feature2Description": "Get summaries where every claim links back to its source paper.",
-    "feature3Title": "Export review-ready output",
-    "feature3Description": "Generate bibliographies and evidence tables for your manuscript.",
+    "heroTitle": "Research, made clearer.",
+    "heroSubtitle": "Find, screen, and synthesize papers in one place, with sources you can verify.",
     "copyright": "© {{year}} LitReview Agent"
   },
   "researchChat": {

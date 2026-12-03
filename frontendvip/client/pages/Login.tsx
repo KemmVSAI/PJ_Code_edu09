@@ -57,12 +57,12 @@ export default function Login() {
 
   return (
     <div>
-      <div className="mb-6 flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.2em] text-primary">
+      <div className="mb-6 flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.2em] text-primary [@media(max-height:780px)]:mb-3">
         <span className="size-2 rounded-full bg-primary shadow-[0_0_0_5px_hsl(var(--primary)/0.12)]" />
         {t("auth.signInEyebrow")}
       </div>
 
-      <div className="relative overflow-hidden rounded-[1.75rem] border border-border bg-card p-6 shadow-[0_24px_80px_-40px_hsl(var(--navy)/0.38)] sm:p-9">
+      <div className="relative overflow-hidden rounded-[1.75rem] border border-border bg-card p-6 shadow-[0_24px_80px_-40px_hsl(var(--navy)/0.38)] sm:p-9 [@media(max-height:780px)]:p-5 sm:[@media(max-height:780px)]:p-6">
         <div
           aria-hidden="true"
           className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-indigo-400 to-transparent"
@@ -71,10 +71,10 @@ export default function Login() {
           <p className="font-mono text-xs tracking-[0.18em] text-muted-foreground">
             LRA / ACCESS
           </p>
-          <h1 className="mt-5 font-sans text-[clamp(2rem,2.5vw,2.5rem)] font-bold leading-[1.08] tracking-tight text-foreground">
+          <h1 className="mt-5 font-sans text-[clamp(2rem,2.5vw,2.5rem)] font-bold leading-[1.08] tracking-tight text-foreground [@media(max-height:780px)]:mt-3">
             {t("auth.welcomeBack")}
           </h1>
-          <p className="mt-4 max-w-sm text-sm leading-6 text-muted-foreground">
+          <p className="mt-4 max-w-sm text-sm leading-6 text-muted-foreground [@media(max-height:780px)]:mt-2">
             {t("auth.signInSubtitle")}
           </p>
         </div>
@@ -82,7 +82,7 @@ export default function Login() {
         <form
           noValidate
           onSubmit={handleSubmit(onSubmit)}
-          className="mt-8 space-y-5"
+          className="mt-8 space-y-5 [@media(max-height:780px)]:mt-5 [@media(max-height:780px)]:space-y-4"
         >
           <div className="space-y-2">
             <Label htmlFor="email" className="font-semibold text-foreground">
@@ -197,7 +197,7 @@ export default function Login() {
         </form>
       </div>
 
-      <p className="mt-7 text-center text-sm text-muted-foreground">
+      <p className="mt-7 text-center text-sm text-muted-foreground [@media(max-height:780px)]:mt-4">
         {t("auth.newToApp")}{" "}
         <Link
           to="/register"

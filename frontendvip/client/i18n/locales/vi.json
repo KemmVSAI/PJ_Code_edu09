@@ -158,7 +158,7 @@
     "welcomeBack": "Chào mừng trở lại",
     "signInSubtitle": "Đăng nhập để tiếp tục với không gian nghiên cứu của bạn.",
     "email": "Email",
-    "emailPlaceholder": "you@university.edu",
+    "emailPlaceholder": "name@example.com",
     "emailInvalid": "Nhập địa chỉ email hợp lệ",
     "password": "Mật khẩu",
     "passwordPlaceholder": "Nhập mật khẩu",
@@ -197,16 +197,8 @@
     "description": "Trang này là placeholder. Tiếp tục mô tả nội dung mong muốn và nó sẽ được xây tiếp."
   },
   "authLayout": {
-    "kicker": "Không gian nghiên cứu",
-    "processLabel": "Từ câu hỏi đến bằng chứng",
-    "heroTitle": "Biến những bài báo rời rạc thành literature review có thể bảo vệ.",
-    "heroSubtitle": "LitReview Agent giúp nhà nghiên cứu lập kế hoạch, sàng lọc và tổng hợp bằng chứng với trợ lý AI giữ mọi nguồn truy vết được.",
-    "feature1Title": "Khám phá đa nguồn dữ liệu",
-    "feature1Description": "Tìm kiếm, khử trùng lặp và sàng lọc bài báo trong một workspace có cấu trúc.",
-    "feature2Title": "Tổng hợp bằng AI",
-    "feature2Description": "Nhận tóm tắt mà mọi claim đều liên kết về bài báo nguồn.",
-    "feature3Title": "Xuất bản sẵn sàng review",
-    "feature3Description": "Sinh thư mục và bảng bằng chứng cho bản thảo của bạn.",
+    "heroTitle": "Nghiên cứu rõ ràng hơn.",
+    "heroSubtitle": "Tìm, sàng lọc và tổng hợp tài liệu trong một nơi, có nguồn để kiểm chứng.",
     "copyright": "© {{year}} LitReview Agent"
   },
   "researchChat": {
