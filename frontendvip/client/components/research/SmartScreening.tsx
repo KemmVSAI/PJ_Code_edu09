@@ -223,6 +223,10 @@ export function SmartScreening({
 
   return (
     <div className="@container relative min-h-0 min-w-0 flex-1">
+      {/* Vai trò tab (FB-04): Screening = quyết định Include/Exclude trên toàn tập */}
+      <p className="border-b border-border bg-muted/40 px-5 py-1.5 text-xs text-muted-foreground">
+        {t("screening.roleNote")}
+      </p>
       <div
         ref={scrollRef}
         onScroll={(event) => handleScroll(event.currentTarget.scrollTop)}

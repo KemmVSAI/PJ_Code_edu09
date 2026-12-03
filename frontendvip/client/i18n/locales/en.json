@@ -309,7 +309,8 @@
     "suggestLoading": "AI reading...",
     "suggestError": "AI lacks evidence or an error occurred — try again",
     "suggestLabel": "AI suggestion:",
-    "suggestAutoAdded": "Added to session so AI can read it — click Remove if you don’t want to keep it."
+    "suggestAutoAdded": "Added to session so AI can read it — click Remove if you don’t want to keep it.",
+    "roleNote": "This tab finds NEW papers (OpenAlex) and gives a quick AI suggestion — final Include/Exclude decisions live in the Screening tab."
   },
   "screening": {
     "title": "Smart screening",
@@ -350,7 +351,8 @@
     "componentMethodology": "Methodology",
     "componentRecency": "Recency",
     "weightAria": "{{component}} weight",
-    "screenFirstWarning": "You made decisions but AI Screening has NOT run yet — decisions will not be saved. Click the button to run screening first."
+    "screenFirstWarning": "You made decisions but AI Screening has NOT run yet — decisions will not be saved. Click the button to run screening first.",
+    "roleNote": "This tab manages Include/Exclude decisions across all collected papers (AI already scored the ones you hit \"⚡ AI suggestion\" on in the Search tab)."
   },
   "summaries": {
     "noPapers": "No papers in Confirmed Corpus",

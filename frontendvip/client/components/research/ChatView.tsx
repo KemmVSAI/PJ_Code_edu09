@@ -1,5 +1,7 @@
 import { AlertCircle, Search, Send, Sparkles, TriangleAlert } from "lucide-react";
-import { useEffect, useRef, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, type KeyboardEvent } from "react";
+
+import { getChatSuggestions, getPerspectiveQuestions } from "@/lib/research-suggestions";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -202,7 +204,11 @@ export function ChatView({
   sessionTopic,
   onSelectPaper,
 }: ChatViewProps) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const perspectiveQuestions = useMemo(
+    () => getPerspectiveQuestions(sessionTopic, language),
+    [sessionTopic, language],
+  );
   const {
     messages,
     draft,
@@ -260,9 +266,26 @@ export function ChatView({
               </h3>
               <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
                 {t("chat.emptyDescription")}
-              </p>
-            </div>
-          )}
+            </p>
+            {/* STORM-style perspective questions (feedback 02/12): gợi ý 4 góc
+                nhìn khi user bí — chỉ hiện khi corpus có paper. */}
+            {collectedCount > 0 && (
+              <div className="mt-5 flex flex-wrap justify-center gap-2">
+                {perspectiveQuestions.map((question) => (
+                  <button
+                    key={question}
+                    type="button"
+                    disabled={isAnswering}
+                    onClick={() => sendMessage(question)}
+                    className="max-w-[min(80vw,28rem)] break-words rounded-full border border-border bg-card px-3 py-1.5 text-left text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-accent hover:text-primary disabled:pointer-events-none disabled:opacity-50"
+                  >
+                    {question}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
           {messages.map((message) =>
             message.role === "user" ? (
