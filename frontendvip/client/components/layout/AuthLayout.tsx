@@ -1,39 +1,12 @@
-import { Effect, Effects } from "@animate-ui/react/primitives/effects/effect";
 import { toCssTiming, transition } from "@animate-ui/react/utils/motion";
-import {
-  ArrowUpRight,
-  FileDown,
-  Search,
-  Sparkles,
-  type LucideIcon,
-} from "lucide-react";
 import { Outlet, useLocation } from "react-router-dom";
 
 import { useTranslation } from "@/i18n";
 
+import { LanguageSwitcher } from "./LanguageSwitcher";
 import { Logo } from "./Logo";
+import { ThemeToggle } from "./ThemeToggle";
 
-const FEATURES: {
-  icon: LucideIcon;
-  titleKey: string;
-  descriptionKey: string;
-}[] = [
-  {
-    icon: Search,
-    titleKey: "authLayout.feature1Title",
-    descriptionKey: "authLayout.feature1Description",
-  },
-  {
-    icon: Sparkles,
-    titleKey: "authLayout.feature2Title",
-    descriptionKey: "authLayout.feature2Description",
-  },
-  {
-    icon: FileDown,
-    titleKey: "authLayout.feature3Title",
-    descriptionKey: "authLayout.feature3Description",
-  },
-];
 const SWAP_TIMING = toCssTiming(transition.panelHeight);
 
 export function AuthLayout() {
@@ -74,85 +47,44 @@ export function AuthLayout() {
           className="pointer-events-none absolute -bottom-64 -left-40 size-[36rem] rounded-full bg-indigo-500/15"
         />
 
-        <div className="relative flex items-center justify-between gap-6">
+        <div className="relative">
           <Logo className="text-white" />
-          <span className="flex items-center gap-2 border-b border-white/25 pb-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-white/65">
-            {t("authLayout.kicker")}
-            <ArrowUpRight className="size-3.5" aria-hidden="true" />
-          </span>
         </div>
 
-        <div className="relative my-auto max-w-[42rem] py-6">
-          <div className="mb-6 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.28em] text-indigo-200">
-            <span className="h-px w-10 bg-indigo-300" />
-            {t("authLayout.processLabel")}
-          </div>
+        <div className="relative my-auto max-w-[34rem] py-6">
           <h2 className="max-w-[14ch] font-sans text-[clamp(2.75rem,4.3vw,4.6rem)] font-bold leading-[1.04] tracking-[-0.055em] text-white [@media(max-height:780px)]:text-4xl">
             {t("authLayout.heroTitle")}
           </h2>
-          <Effect asChild fade slide={{ offset: 14 }} blur={{ initialBlur: 2 }}>
-            <p className="mt-5 max-w-[34rem] text-base leading-6 text-slate-200/80 xl:text-lg [@media(max-height:780px)]:line-clamp-2">
-              {t("authLayout.heroSubtitle")}
-            </p>
-          </Effect>
-
-          <div className="relative mt-7 max-w-[34rem] border-l border-white/20 pl-5 xl:mt-9 [@media(max-height:780px)]:mt-4">
-            <Effects
-              asChild
-              fade
-              slide={{ offset: 16 }}
-              blur={{ initialBlur: 3 }}
-              holdDelay={75}
-            >
-              {FEATURES.map(
-                ({ icon: Icon, titleKey, descriptionKey }, index) => (
-                  <div
-                    key={titleKey}
-                    className="group relative mb-3 flex items-start gap-4 rounded-2xl border border-white/10 bg-white/[0.06] px-5 py-3.5 backdrop-blur-sm transition-colors hover:bg-white/[0.1] last:mb-0 [@media(max-height:780px)]:py-2.5"
-                  >
-                    <span className="absolute -left-[1.44rem] top-6 size-2 rounded-full border border-indigo-200 bg-[#101b3b]" />
-                    <span className="pt-1 font-mono text-xs text-indigo-200/75">
-                      0{index + 1}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-white xl:text-base">
-                        {t(titleKey)}
-                      </p>
-                      <p className="mt-1 text-xs leading-5 text-slate-200/65 xl:text-sm [@media(max-height:780px)]:hidden">
-                        {t(descriptionKey)}
-                      </p>
-                    </div>
-                    <Icon
-                      className="mt-0.5 size-4 shrink-0 text-indigo-200/80"
-                      aria-hidden="true"
-                    />
-                  </div>
-                ),
-              )}
-            </Effects>
-          </div>
+          <p className="mt-5 max-w-[28rem] text-base leading-7 text-slate-200 xl:text-lg">
+            {t("authLayout.heroSubtitle")}
+          </p>
         </div>
 
-        <div className="relative flex items-center justify-between gap-4 border-t border-white/15 pt-6 text-xs text-white/50">
+        <div className="relative border-t border-white/15 pt-6 text-xs text-white/50">
           <span>
             {t("authLayout.copyright", { year: new Date().getFullYear() })}
           </span>
-          <span className="font-mono tracking-[0.16em]">LRA / 001</span>
         </div>
       </aside>
 
       <main
         style={panelMotion}
-        className={`relative flex h-full min-h-0 w-full flex-col overflow-x-hidden overflow-y-auto overscroll-contain bg-background px-5 py-5 transition-transform motion-reduce:transition-none sm:px-10 lg:absolute lg:inset-y-0 lg:right-0 lg:w-1/2 lg:px-10 xl:px-14 ${isRegister ? "lg:-translate-x-full" : "lg:translate-x-0"}`}
+        className={`relative flex h-full min-h-0 w-full flex-col overflow-x-hidden overflow-y-auto overscroll-contain bg-background px-5 py-5 transition-transform motion-reduce:transition-none sm:px-10 lg:absolute lg:inset-y-0 lg:right-0 lg:w-1/2 lg:px-10 xl:px-14 [@media(max-height:780px)]:py-3 ${isRegister ? "lg:-translate-x-full" : "lg:translate-x-0"}`}
       >
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-40 -top-40 size-[34rem] rounded-full border border-primary/10 bg-primary/[0.035]"
         />
-        <div className="relative lg:hidden">
-          <Logo className="text-foreground" />
+        <div className="relative flex items-center justify-between gap-4">
+          <div className="lg:hidden">
+            <Logo className="text-foreground" />
+          </div>
+          <div className="ml-auto flex items-center gap-2">
+            <ThemeToggle />
+            <LanguageSwitcher />
+          </div>
         </div>
-        <div className="relative flex flex-1 items-center justify-center py-5 lg:py-8">
+        <div className="relative flex flex-1 items-center justify-center py-5 lg:py-8 [@media(max-height:780px)]:py-2">
           <div className="w-full max-w-[29rem]">
             <div key={pathname} className="auth-form-enter">
               <Outlet />
