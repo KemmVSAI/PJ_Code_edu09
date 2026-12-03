@@ -129,6 +129,69 @@ def _papers_block(papers: list[PaperOut], summaries: dict[str, dict]) -> str:
     return "\n".join(blocks)
 
 
+# ---------------------------------------------------------------------------
+# NLI check (FB-10 — LLM-judge song song: "evidence có thực sự hỗ trợ claim?")
+# Chạy SAU khi resolve citations, TRƯỚC khi return. Claim bị hạ grade nếu
+# judge kết luận weak/contradicted → approval gate tự chặn (tận dụng FR-APR-09).
+# Lỗi judge → bỏ qua (không hạ) — NLI là lớp tăng cường, không phải bắt buộc.
+# ---------------------------------------------------------------------------
+
+_NLI_PROMPT = """You are a strict Natural Language Inference judge for academic writing.
+Given a CLAIM and EVIDENCE passages from the same papers, decide whether the
+evidence actually SUPPORTS the claim.
+
+CLAIM: {claim}
+EVIDENCE:
+{evidence}
+
+Verdict rules:
+- "supported": evidence directly states what the claim asserts.
+- "weak": evidence is related but does NOT directly support the claim (overreach,
+  extrapolation, or missing specifics).
+- "contradicted": evidence conflicts with the claim.
+
+Return EXACTLY one JSON: {{"verdict": "supported"|"weak"|"contradicted", "reason": "<one sentence>"}}
+"""
+
+
+async def nli_check_claims(claims: list[dict]) -> list[dict]:
+    """LLM-judge song song từng claim (có citation) vs evidence. Fail-safe:
+    lỗi judge → giữ nguyên grade. Claim weak → partially_supported;
+    contradicted → unsupported (approval gate chặn theo FR-APR-09)."""
+    import asyncio
+    import json as _json
+
+    to_check = [c for c in claims if c["support_status"] != "unsupported" and c["evidence_snippets"]]
+    if not to_check:
+        return claims
+
+    async def judge_one(claim: dict) -> None:
+        sep = chr(10) + "---" + chr(10)
+        evidence = sep.join(f"- {s[:400]}" for s in claim["evidence_snippets"][:3])
+        prompt = _NLI_PROMPT.format(claim=claim["claim_text"][:500], evidence=evidence)
+        try:
+            llm = get_llm("judge")  # cascade router: judge ≠ generate (anti self-preference)
+            resp = await limited_ainvoke(llm, prompt)
+            content = resp.content if hasattr(resp, "content") else str(resp)
+            text = content.strip()
+            if text.startswith("```"):
+                text = text.split("```")[1].removeprefix("json").strip()
+            verdict = _json.loads(text).get("verdict", "")
+            if verdict == "weak" and claim["support_status"] == "supported":
+                claim["support_status"] = "partially_supported"
+                claim["nli_note"] = "NLI judge: evidence related but not directly supporting (weak)"
+            elif verdict == "contradicted":
+                claim["support_status"] = "unsupported"
+                claim["nli_note"] = "NLI judge: evidence contradicts the claim"
+        except Exception as exc:  # noqa: BLE001 — judge fail-safe
+            logger.warning("NLI judge fail-safe (claim giữ nguyên grade): %s", str(exc)[:80])
+
+    await asyncio.gather(*(judge_one(c) for c in to_check))
+    return claims
+
+
+
+
 def _resolve_claim_citations(
     claims: list[GeneratedClaim], papers: list[PaperOut], summaries: dict[str, dict]
 ) -> list[dict]:
@@ -267,6 +330,8 @@ async def generate_draft(
                 text = text.split("```")[1].removeprefix("json").strip()
             out = SynthesisDraft.model_validate_json(text)
             claims = _resolve_claim_citations(out.claims, papers, summaries)
+            # NLI judge song song (FB-10): hạ grade claim evidence không hỗ trợ
+            claims = await nli_check_claims(claims)
             unsupported = [c for c in claims if c["support_status"] == "unsupported"]
             return {
                 "generation_status": "completed",

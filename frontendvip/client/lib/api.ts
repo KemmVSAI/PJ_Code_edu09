@@ -773,6 +773,77 @@ export interface ChatHistoryMessage {
   created_at: string;
 }
 
+/** Streaming chat — SSE progress theo node agent + response cuối
+ *  (feedback 03/12: cho user thấy agent đang làm gì thay vì spinner tĩnh).
+ *  onProgress nhận label tiếng Việt từ BE. Trả câu trả lời cuối. */
+export async function chatAgentStream(
+  message: string,
+  sessionId: string,
+  onProgress: (stage: string, label: string) => void,
+): Promise<ChatResponse> {
+  const token = localStorage.getItem("litreview.token");
+  const resp = await fetch(`${API_BASE}/api/v1/chat/stream`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Accept": "text/event-stream",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ message, session_id: sessionId }),
+  });
+  if (!resp.ok) {
+    const body = (await resp.json().catch(() => ({}))) as { detail?: string };
+    if (resp.status === 401 && !resp.url.includes("/auth/login")) {
+      localStorage.removeItem("litreview.token");
+      window.location.href = "/login";
+      throw new Error("Phiên đăng nhập đã hết hạn — vui lòng đăng nhập lại");
+    }
+    if (resp.status === 429) {
+      const retryAfter = resp.headers.get("Retry-After");
+      const wait = retryAfter ? ` Vui lòng thử lại sau ~${retryAfter}s.` : "";
+      throw new Error(`${body.detail ?? "Quá nhiều yêu cầu"}${wait}`);
+    }
+    throw new Error(body.detail ?? `Lỗi ${resp.status} từ API`);
+  }
+
+  const reader = resp.body?.getReader();
+  if (!reader) throw new Error("Streaming không được hỗ trợ");
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let final: ChatResponse | null = null;
+
+  // Đọc SSE frames — tách theo newline kép (chuẩn text/event-stream)
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const frames = buffer.split("\n\n");
+    buffer = frames.pop() ?? "";
+    for (const frame of frames) {
+      const line = frame.trim();
+      if (!line.startsWith("data: ")) continue;
+      const event = JSON.parse(line.slice(6)) as {
+        type: string; response?: string; analysis?: string;
+        openalex_query?: string; stage?: string; label?: string; message?: string;
+      };
+      if (event.type === "progress") {
+        onProgress(event.stage ?? "", event.label ?? "");
+      } else if (event.type === "done") {
+        final = {
+          response: event.response ?? "",
+          analysis: event.analysis ?? "",
+          session_id: sessionId,
+          openalex_query: event.openalex_query ?? "",
+        };
+      } else if (event.type === "error") {
+        throw new Error(event.message ?? "AI service error");
+      }
+    }
+  }
+  if (!final) throw new Error("Không nhận được câu trả lời từ AI");
+  return final;
+}
+
 export async function chatAgent(
   message: string,
   sessionId: string,

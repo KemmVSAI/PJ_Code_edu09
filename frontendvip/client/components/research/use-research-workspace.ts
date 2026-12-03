@@ -12,6 +12,7 @@ import {
   addPapers,
   askRAG,
   chatAgent,
+  chatAgentStream,
   getChatHistory,
   getScreeningResults,
   rankPapers,
@@ -765,7 +766,21 @@ export function useResearchWorkspace(sessionId: string) {
         ),
       );
 
-      chatAgent(question, sessionId)
+      chatAgentStream(
+        question,
+        sessionId,
+        // Streaming progress (feedback 03/12): label từ BE node — "AI đang đọc
+        // corpus..." hiện trong bubble loading thay spinner tĩnh
+        (label) => {
+          setMessages((previous) =>
+            previous.map((message) =>
+              message.id === assistantId
+                ? { ...message, progressLabel: label }
+                : message,
+            ),
+          );
+        },
+      )
         .then((answer) => {
           // HITL: backend trả "[CẦN PHÊ DUYỆT] ..." khi agent muốn chạy risky tool
           const isHitl = answer.response.startsWith("[CẦN PHÊ DUYỆT]");
@@ -778,6 +793,7 @@ export function useResearchWorkspace(sessionId: string) {
                     content: answer.response,
                     citations: [],
                     question,
+                    progressLabel: undefined,
                     // Cầu nối Trợ lý → Search: agent vừa search OpenAlex →
                     // hiện nút prefill (feedback 02/12)
                     openalexQuery: answer.openalex_query ?? "",
