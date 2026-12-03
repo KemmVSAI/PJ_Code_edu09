@@ -68,6 +68,8 @@ export interface ChatMessage {
    *  Search" (cầu nối Trợ lý → Search, feedback 02/12). Không persist qua
    *  history — nút chỉ hiện ở lượt vừa trả lời. */
   openalexQuery?: string;
+  /** Streaming progress label (feedback 03/12) — "AI đang đọc corpus..." */
+  progressLabel?: string;
 }
 
 export const SEARCH_YEARS = [

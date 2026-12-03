@@ -94,7 +94,7 @@ function AssistantMessage({
       >
         <p className="flex items-center gap-2 text-xs font-semibold text-primary">
           <Sparkles className="size-3.5" />
-          {t("chat.synthesizing")}
+          {message.progressLabel ?? t("chat.synthesizing")}
         </p>
         <div className="mt-4 space-y-2.5">
           <Skeleton className="h-3 w-full" />

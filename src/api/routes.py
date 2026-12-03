@@ -98,6 +98,88 @@ def _to_chat_response(result: dict, session_id: str) -> ChatResponse:
     )
 
 
+# Node progress labels cho SSE streaming (feedback 03/12 — cảm giác nhanh
+# bằng cách cho user thấy agent đang làm gì thay vì spinner tĩnh 5-15s).
+_NODE_PROGRESS_LABELS = {
+    "guardrail_check": "Đang kiểm tra an toàn...",
+    "reason": "AI đang suy luận chiến lược...",
+    "act": "Đang đọc corpus / tìm kiếm...",
+    "assess": "Đang đánh giá dữ kiện...",
+    "finalize": "Đang viết câu trả lời...",
+    "finalize_with_partial": "Đang viết câu trả lời (một phần)...",
+    "human_review": "Cần bạn phê duyệt hành động...",
+}
+
+
+@router.post("/chat/stream")
+async def chat_stream(request: ChatRequest, http: Request):
+    """SSE streaming — progress theo node + response cuối (feedback 03/12).
+
+    Cùng logic ownership + guardrail + persistence như /chat; khác biệt: trả
+    text/event-stream với events:
+      {"type": "progress", "stage": "...", "label": "..."}
+      {"type": "done", "response": "...", "analysis": "...", "openalex_query": "..."}
+      {"type": "error", "message": "..."}
+    Token-level streaming KHÔNG làm được với structured output (Pydantic
+    validation phải xong trước khi trả — fail-loudly invariant), nên streaming
+    ở mức STAGE — user thấy agent đang làm gì, tổng thời gian không đổi.
+    """
+    # Ownership + guardrail + persist — same as /chat (tái dùng logic)
+    if request.session_id:
+        user = _current_user(http)
+        if user is not None:
+            existing_any = session_store.get_session(request.session_id)
+            if existing_any is not None and existing_any["user_id"] not in ("", user["user_id"]):
+                raise HTTPException(status_code=404, detail="Session does not exist")
+
+    def _sse(payload: dict) -> str:
+        """SSE frame — data: JSON + 2 newline (chuẩn text/event-stream)."""
+        return "data: " + json.dumps(payload, ensure_ascii=False) + chr(10) + chr(10)
+
+    async def event_stream():
+        try:
+            if request.session_id:
+                session_store.save_chat_message(request.session_id, "user", request.message)
+            final_result: dict = {}
+            config = _config(request.session_id)
+            async for chunk in agent.astream(
+                {"query": request.message, "session_id": request.session_id,
+                 "language": _output_language(http)},
+                config=config,
+                stream_mode="updates",
+            ):
+                for node_name, update in (chunk.items() if isinstance(chunk, dict) else []):
+                    label = _NODE_PROGRESS_LABELS.get(node_name)
+                    if label:
+                        yield _sse({'type': 'progress', 'stage': node_name, 'label': label})
+                    if node_name in ("finalize", "finalize_with_partial", "human_review"):
+                        final_result = update or {}
+                    if node_name == "human_review" and update and update.get("pending_action"):
+                        # HITL interrupt — trả message + hướng dẫn resume
+                        payload = update.get("pending_action", {})
+                        msg = f"[CẦN PHÊ DUYỆT] {payload}. POST /chat/resume với resume='approve' hoặc 'reject'."
+                        if request.session_id:
+                            session_store.save_chat_message(request.session_id, "assistant", msg)
+                        yield _sse({'type': 'done', 'response': msg, 'analysis': 'HITL interrupt', 'openalex_query': ''})
+                        return
+            response = _to_chat_response(final_result, request.session_id) if final_result else ChatResponse(
+                response="(không có kết quả)", analysis="", session_id=request.session_id)
+            if request.session_id:
+                session_store.save_chat_message(request.session_id, "assistant", response.response)
+            yield _sse({'type': 'done', 'response': response.response, 'analysis': response.analysis, 'openalex_query': response.openalex_query})
+        except Exception as exc:
+            logger.error("FAILED /chat/stream — %s", exc)
+            yield _sse({'type': 'error', 'message': 'The AI service is temporarily unavailable. Please try again shortly.'})
+
+    from fastapi.responses import StreamingResponse
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
 @router.post("/chat", response_model=ChatResponse)
 async def chat(request: ChatRequest, http: Request) -> ChatResponse:
     """Chat với AI agent. Nếu agent đang chờ human review, response chứa hướng dẫn resume."""
