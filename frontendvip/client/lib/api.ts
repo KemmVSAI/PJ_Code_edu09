@@ -1,5 +1,6 @@
 /**
- * API client — điểm DUY NHẤT gọi backend FastAPI (mặc định http://localhost:8000).
+ * API client — điểm DUY NHẤT gọi backend FastAPI.
+ * Dev dùng Vite proxy cùng origin để không phụ thuộc hostname/CORS của trình duyệt.
  *
  * Thay thế mock data (research-data.ts / research-service.ts) bằng API thật
  * khớp src/api/routes.py:
@@ -22,7 +23,16 @@
  * - POST   /api/v1/export              — DOCX từ snapshot (FR-APR-05)
  */
 
-export const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+export const API_BASE =
+  import.meta.env.VITE_API_URL ??
+  (import.meta.env.DEV ? "" : "http://localhost:8000");
+
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
 
 async function handle<T>(resp: Response): Promise<T> {
   if (!resp.ok) {
@@ -45,7 +55,7 @@ async function handle<T>(resp: Response): Promise<T> {
       const wait = retryAfter ? ` Vui lòng thử lại sau ~${retryAfter}s.` : "";
       throw new Error(`${body.detail ?? "Quá nhiều yêu cầu"}${wait}`);
     }
-    throw new Error(body.detail ?? `Lỗi ${resp.status} từ API`);
+    throw new ApiError(body.detail ?? `Lỗi ${resp.status} từ API`, resp.status);
   }
   return (await resp.json()) as T;
 }

@@ -8,6 +8,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/lib/auth";
+import { ApiError } from "@/lib/api";
 import { useTranslation } from "@/i18n";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,9 +49,13 @@ export default function Login() {
       setError("password", {
         type: "server",
         message:
-          err instanceof Error
-            ? err.message
-            : "Đăng nhập thất bại — kiểm tra lại email/mật khẩu",
+          err instanceof TypeError
+            ? t("auth.networkError")
+            : err instanceof ApiError && err.status === 401
+              ? t("auth.invalidCredentials")
+              : err instanceof Error
+                ? err.message
+                : t("auth.signInFailed"),
       });
     }
   }
