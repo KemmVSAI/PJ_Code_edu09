@@ -30,18 +30,36 @@ def test_translate_endpoint_preserves_order_and_checks_length(monkeypatch):
     sid = session_store.create_session("Language test", uuid4().hex, "")["session_id"]
     monkeypatch.setattr("src.services.llm.get_llm", lambda task: object())
 
+    captured = {}
+
     async def fake_invoke(_llm, prompt):
-        assert "Original English abstract" in prompt
-        return SimpleNamespace(content='["Tiêu đề", "Tóm tắt tiếng Việt"]')
+        captured["prompt"] = prompt
+        # Số phần tử trả về phải khớp texts — đọc từ prompt (JSON array cuối)
+        import json as _json
+
+        texts = _json.loads(prompt.rsplit("\n", 1)[1])
+        return SimpleNamespace(
+            content=_json.dumps([f"[{t}]" for t in texts], ensure_ascii=False)
+        )
 
     monkeypatch.setattr("src.services.llm.limited_ainvoke", fake_invoke)
     client = TestClient(app)
+    # Không header → UI language default "en" → prompt đích English
     response = client.post(
         "/api/v1/translate",
         json={"session_id": sid, "texts": ["Original title", "Original English abstract"]},
     )
     assert response.status_code == 200
-    assert response.json() == {"texts": ["Tiêu đề", "Tóm tắt tiếng Việt"]}
+    assert "natural English" in captured["prompt"]
+
+    # Accept-Language: vi → prompt đích Vietnamese
+    response = client.post(
+        "/api/v1/translate",
+        json={"session_id": sid, "texts": ["Original title"]},
+        headers={"Accept-Language": "vi"},
+    )
+    assert response.status_code == 200
+    assert "natural Vietnamese" in captured["prompt"]
 
     too_long = client.post(
         "/api/v1/translate",

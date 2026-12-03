@@ -254,6 +254,10 @@ export interface SearchResponse {
   total_results: number;
   truncated: boolean;
   error: string;
+  /** Keywords AI đã dịch từ câu tự nhiên — FE hiện "AI đã hiểu: ..." */
+  interpreted_query?: string;
+  /** primary/broader/adjacent — chip gợi ý biến thể (quyết định 1) */
+  query_variations?: { primary?: string; broader?: string; adjacent?: string };
 }
 
 export async function searchPapers(
@@ -755,6 +759,8 @@ export interface ChatResponse {
   response: string;
   analysis: string;
   session_id: string;
+  /** Keywords search_openalex vừa chạy — FE hiện nút "Mở trong Academic Search" */
+  openalex_query?: string;
 }
 
 export interface ChatHistoryMessage {

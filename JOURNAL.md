@@ -92,6 +92,20 @@
 
 ## Week 3: 2026-12-01 → — Demo Day (kế hoạch)
 
+### Đã hoàn thành (01-02/12)
+- 2 quyết định UX từ user test: bỏ form New Session (vào thẳng workspace +
+  prefill AI); hợp nhất tab Q&A (1 chat, agent tự routing RAG/Assistant/openalex)
+  + tab So sánh & Tóm tắt (Summary + Matrix cùng view, nối dữ liệu thẳng)
+- AI-assisted Academic Search: câu tiếng Việt tự nhiên → LLM rewrite thành
+  keywords EN + tách năm + cache (feedback "kết quả chưa tốt" — thử nghiệm
+  câu VN trả rác, keywords EN 5/5 đúng)
+- Observability stack theo mentor: Prometheus /metrics + custom LLM metrics,
+  Grafana + Jaeger (docker-compose), LangSmith env-only, global 500 handler,
+  load test locust 20 users (207 req, 0 lỗi 5xx, p50 5ms)
+- Key rotation API keys (429/402 cooldown đến 00:00 UTC) + agent nodes rotate
+- Anti-spam: tái sử dụng session trống + rate limit bucket session; GET exempt
+  (chuyển tab không còn 429)
+
 ### Mục tiêu tuần này
 - [ ] Deploy URL + điền vào [docs/gate-3.md](docs/gate-3.md) mục 1 + kiểm tra pre-Demo Day (test_report.md mục 4)
 - [ ] Pilot 5 user (kit: value_quantification.md mục 6.1) + điền số thật vào gate-3.md mục 6 + bảng phản hồi → thay đổi

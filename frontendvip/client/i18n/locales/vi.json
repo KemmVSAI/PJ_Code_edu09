@@ -223,7 +223,8 @@
     "summariesTab": "Tóm tắt bài báo",
     "matrixTab": "Ma trận so sánh",
     "pendingReplyNote": "⚠️ Phản hồi cho câu hỏi này có thể vẫn đang được xử lý hoặc đã bị gián đoạn khi bạn rời trang. Gửi lại câu hỏi nếu chưa nhận được câu trả lời.",
-    "qaTab": "Hỏi đáp"
+    "qaTab": "Hỏi đáp",
+    "compareTab": "So sánh & Tóm tắt"
   },
   "toolsPanel": {
     "reviewExport": "Duyệt & Xuất",
@@ -306,7 +307,16 @@
     "maxResultsLabel": "Số kết quả",
     "prefilledFromSession": "Điền sẵn từ câu hỏi nghiên cứu của session",
     "resultsUnit": "kết quả",
-    "loadMore": "Xem thêm {{count}} bài"
+    "loadMore": "Xem thêm {{count}} bài",
+    "aiUnderstood": "AI đã hiểu:",
+    "tryVariations": "Thử biến thể",
+    "variationPrimary": "Gần nhất với câu hỏi của bạn",
+    "variationBroader": "Mở rộng phạm vi",
+    "variationAdjacent": "Góc nhìn khác",
+    "suggestButton": "⚡ Đề xuất AI",
+    "suggestLoading": "AI đang đọc...",
+    "suggestError": "AI chưa đủ căn cứ hoặc có lỗi — thử lại",
+    "suggestLabel": "Đề xuất của AI:"
   },
   "screening": {
     "title": "Sàng lọc thông minh",
@@ -473,7 +483,8 @@
     "askAria": "Câu hỏi nghiên cứu",
     "workingSetCount": "{{count}} bài trong Working Set",
     "answering": "Đang trả lời…",
-    "ask": "Hỏi"
+    "ask": "Hỏi",
+    "openInSearch": "Mở trong Academic Search"
   },
   "draftEditor": {
     "title": "Soạn thảo",
@@ -559,5 +570,11 @@
     "openExternal": "Mở nguồn bên ngoài",
     "noPdfTitle": "Bài báo này không có PDF công khai",
     "noPdfHint": "OpenAlex không cung cấp bản PDF xác minh được cho bài này. Bạn vẫn xem metadata, abstract và mở trang nguồn/DOI bên dưới."
+  },
+  "compare": {
+    "status": "{ready}/{total} bài đã có tóm tắt — Ma trận đọc từ tóm tắt",
+    "missing": "còn {count} bài chưa tạo",
+    "summariesTab": "Tóm tắt",
+    "matrixTab": "Ma trận"
   }
 }

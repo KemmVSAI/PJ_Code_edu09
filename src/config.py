@@ -28,7 +28,25 @@ class Settings(BaseSettings):
     llm_provider: Literal["openai", "openrouter"] = "openai"
     openai_api_key: str = ""
     openrouter_api_key: str = ""
+    # Key rotation (feedback 02/12: hết free request key này → chuyển key khác).
+    # Danh sách key cách nhau bằng dấu phẩy trong .env:
+    #   OPENROUTER_API_KEYS="sk-or-v1-aaa...,sk-or-v1-bbb...,sk-or-v1-ccc..."
+    # Key đơn (OPENROUTER_API_KEY) vẫn hoạt động — tương thích ngược, become
+    # phần tử duy nhất của danh sách. Key bị 429 cooldown → xoay vòng key khác.
+    # Lưu ý: field là str (KHÔNG list) — pydantic-settings 2.6 parse list từ
+    # env bằng json.loads, CSV string của user gây SettingsError khi khởi động.
+    openrouter_api_keys: str = ""
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
+
+    # Observability (mentor requirement 02/12 — Reliability)
+    otel_enabled: bool = False  # OpenTelemetry → Jaeger; bật qua OTEL_ENABLED=true
+    otel_exporter_otlp_endpoint: str = "http://localhost:4318/v1/traces"
+
+    @property
+    def openrouter_api_keys_list(self) -> list[str]:
+        """Keys đã split từ CSV — dùng qua llm.py (_KeyRotator._resolve_keys)."""
+        raw = self.openrouter_api_keys.strip().strip('"').strip("'")
+        return [k.strip() for k in raw.split(",") if k.strip()]
     model_name: str = "gpt-4o"  # legacy alias cho model_generate
     model_classify: str = "gpt-4o-mini"  # cheap: classify / route / quyết định tool
     model_generate: str = "gpt-4o"  # strong: sinh câu trả lời cuối

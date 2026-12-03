@@ -1,12 +1,14 @@
 import {
   AlertCircle,
   Check,
+  Loader2,
   ChevronDown,
   ExternalLink,
   FileText,
   Plus,
   Search,
   SlidersHorizontal,
+  Sparkles,
 } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 
@@ -29,7 +31,6 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RESEARCH_DOMAINS } from "@/lib/research-data";
-import { getSearchSuggestions } from "@/lib/research-suggestions";
 import {
   EMPTY_SEARCH_FORM,
   SEARCH_YEARS,
@@ -146,12 +147,19 @@ function ResultCard({
   onToggle,
   onDetails,
   onPreviewPdf,
+  suggestState,
+  suggestLabel,
+  onSuggest,
 }: {
   paper: Paper;
   inSession: boolean;
   onToggle: () => void;
   onDetails: () => void;
   onPreviewPdf: (paper: Paper) => void;
+  /** Trạng thái "⚡ Đề xuất AI" cho card này (feedback 02/12): idle | loading | done | error */
+  suggestState?: "idle" | "loading" | "done" | "error";
+  suggestLabel?: string | null;
+  onSuggest?: () => void;
 }) {
   const { t } = useTranslation();
   return (
@@ -185,6 +193,43 @@ function ResultCard({
       <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
         {paper.abstract}
       </p>
+
+      {/* "⚡ Đề xuất AI" (feedback 02/12): screen-on-demand ngay card — user
+          không phải biết tab Screening. Nhãn = ĐỀ XUẤT, quyết định vẫn là
+          nút Chọn/Loại (HITL). */}
+      {onSuggest && suggestState !== "done" && (
+        <div className="mt-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={suggestState === "loading"}
+            onClick={onSuggest}
+          >
+            {suggestState === "loading" ? (
+              <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
+            ) : (
+              <Sparkles className="size-4" />
+            )}
+            {suggestState === "loading"
+              ? t("search.suggestLoading")
+              : t("search.suggestButton")}
+          </Button>
+          {suggestState === "error" && (
+            <p role="alert" className="mt-1 text-xs text-destructive">
+              {t("search.suggestError")}
+            </p>
+          )}
+        </div>
+      )}
+      {suggestState === "done" && suggestLabel && (
+        <p className="mt-2 flex items-start gap-2 rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-xs leading-relaxed text-foreground">
+          <Sparkles className="mt-0.5 size-3.5 shrink-0 text-primary" />
+          <span>
+            <span className="font-semibold">{t("search.suggestLabel")} </span>
+            {suggestLabel}
+          </span>
+        </p>
+      )}
 
       {/* Nguồn toàn văn (yêu cầu PDF 29/11): chỉ hiện nút khi OpenAlex cung cấp —
           không tự tạo URL PDF. Preview PDF = lazy load khi bấm (PdfViewerModal). */}
@@ -276,7 +321,7 @@ export function AcademicSearch({
   onSelectPaper,
   onPreviewPdf,
 }: AcademicSearchProps) {
-  const { t, language } = useTranslation();
+  const { t } = useTranslation();
   const {
     searchForm,
     setSearchForm,
@@ -284,6 +329,8 @@ export function AcademicSearch({
     runSearch,
     collectedPapers,
     toggleCollected,
+    suggestScreening,
+    screenByPaper,
   } = workspace;
   const [advancedOpen, setAdvancedOpen] = useState(false);
   // Số kết quả (feedback 01/12: trước đây FE hardcode 10 — BE schema cho 1–50,
@@ -294,10 +341,6 @@ export function AcademicSearch({
   >("relevance");
   const isLoading = search.status === "loading";
   const activeFilters = countActiveFilters(searchForm);
-  const suggestions = useMemo(
-    () => getSearchSuggestions(sessionTopic, language),
-    [sessionTopic, language],
-  );
 
   const updateForm = (patch: Partial<SearchForm>) =>
     setSearchForm({ ...searchForm, ...patch });
@@ -353,6 +396,10 @@ export function AcademicSearch({
   // thị theo lô 10, nút Load more tăng dần. Reset về 10 khi kết quả đổi
   // (search mới / sort đổi không reset — sort trong 50 cái đã có).
   const [visibleCount, setVisibleCount] = useState(10);
+  // "⚡ Đề xuất AI" per-card state (feedback 02/12)
+  const [suggestStates, setSuggestStates] = useState<
+    Record<string, "idle" | "loading" | "done" | "error">
+  >({});
   useEffect(() => {
     setVisibleCount(10); // search mới → hiện 10 đầu
   }, [search.results]);
@@ -543,20 +590,6 @@ export function AcademicSearch({
             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
               {t("search.idleDescription")}
             </p>
-            <div className="mt-6 flex flex-wrap justify-center gap-2">
-              {suggestions.map((suggestion) => (
-                <button
-                  key={suggestion}
-                  type="button"
-                  onClick={() =>
-                    runSearch({ ...searchForm, query: suggestion }, maxResults)
-                  }
-                  className="max-w-full break-words rounded-full border border-border bg-card px-3 py-1.5 text-left text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
-                >
-                  {suggestion}
-                </button>
-              ))}
-            </div>
           </div>
         )}
 
@@ -630,6 +663,45 @@ export function AcademicSearch({
 
         {search.status === "success" && search.results.length > 0 && (
           <div className="mx-auto max-w-4xl space-y-4">
+            {/* AI-assisted search (quyết định 1): hiện keywords AI đã dịch để
+                user kiểm chứng + chips biến thể bấm 1-click search lại. */}
+            {(search.interpretedQuery || (search.variations && Object.keys(search.variations).length > 0)) && (
+              <div className="rounded-xl border border-primary/25 bg-primary/5 p-3">
+                {search.interpretedQuery && (
+                  <p className="text-xs text-muted-foreground">
+                    <Sparkles className="mr-1 inline size-3.5 text-primary" />
+                    {t("search.aiUnderstood")}{" "}
+                    <span className="font-medium text-foreground">
+                      {search.interpretedQuery}
+                    </span>
+                  </p>
+                )}
+                {search.variations && Object.keys(search.variations).length > 0 && (
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <span className="text-xs text-muted-foreground">
+                      {t("search.tryVariations")}:
+                    </span>
+                    {(["primary", "broader", "adjacent"] as const).map((key) => {
+                      const value = search.variations?.[key];
+                      if (!value || value === search.interpretedQuery) return null;
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() =>
+                            runSearch({ ...searchForm, query: value }, maxResults)
+                          }
+                          title={t(`search.variation${key[0].toUpperCase()}${key.slice(1)}`)}
+                          className="max-w-full break-words rounded-full border border-border bg-card px-3 py-1.5 text-left text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-accent hover:text-primary"
+                        >
+                          {value}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-muted-foreground">
                 {t("search.resultsCount", { count: search.results.length })}
@@ -676,16 +748,37 @@ export function AcademicSearch({
                 </Select>
               </div>
             </div>
-            {visibleResults.map((paper) => (
-              <ResultCard
-                key={paper.id}
-                paper={paper}
-                inSession={sessionIds.has(paper.id)}
-                onToggle={() => toggleCollected(paper.id)}
-                onDetails={() => onSelectPaper(paper.id)}
-                onPreviewPdf={onPreviewPdf}
-              />
-            ))}
+            {visibleResults.map((paper) => {
+              const screened = workspace.screenByPaper.get(paper.id);
+              const suggestState =
+                suggestStates[paper.id] ??
+                (screened?.classification_status === "completed" ? "done" : "idle");
+              return (
+                <ResultCard
+                  key={paper.id}
+                  paper={paper}
+                  inSession={sessionIds.has(paper.id)}
+                  onToggle={() => toggleCollected(paper.id)}
+                  onDetails={() => onSelectPaper(paper.id)}
+                  onPreviewPdf={onPreviewPdf}
+                  suggestState={suggestState}
+                  suggestLabel={
+                    screened?.classification_status === "completed"
+                      ? `${screened.ai_classification ?? "—"} — ${screened.reason}`
+                      : null
+                  }
+                  onSuggest={() => {
+                    setSuggestStates((prev) => ({ ...prev, [paper.id]: "loading" }));
+                    void suggestScreening(paper.id).then((res) => {
+                      setSuggestStates((prev) => ({
+                        ...prev,
+                        [paper.id]: res.ok ? "done" : "error",
+                      }));
+                    });
+                  }}
+                />
+              );
+            })}
             {hiddenCount > 0 && (
               <div className="flex justify-center pt-2">
                 <Button

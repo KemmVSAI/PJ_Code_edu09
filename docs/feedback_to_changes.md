@@ -41,6 +41,32 @@
 | 19 | Kiểm tra thấy login nhưng "tất cả dùng chung session" | Thêm session ownership theo user (22 endpoints + migration) — PR #26 |
 | 20 | BTC hướng dẫn CI fail do billing | Chuyển `runs-on: self-hosted` — `66dab11` |
 
+## 4. Phản hồi user test 01–02/12 → thay đổi (chi tiết đầy đủ: [product_feedback.md](product_feedback.md))
+
+15 feedback (FB-01…15) thu thập sau Gate 3 — đối chiếu trạng thái từng FB truy
+được code. Thay đổi đã commit/có trong working tree:
+
+| FB | Phản hồi (tóm tắt) | Thay đổi thiết kế/code | Trạng thái |
+|---|---|---|---|
+| FB-01 | Matrix trống khi chưa có Summary, phải quay tab Summary thủ công | Gộp "So sánh & Tóm tắt": Summary + Matrix cùng view, status bar "X/Y bài đã có tóm tắt", generate → cell tự đầy | ✅ Done (02/12) |
+| FB-02 | Search không đủ thông tin để chọn paper | Nút "⚡ Đề xuất AI" trên card: add + screen 1 bài + nhãn AI + lý do ngay card | ✅ Done (02/12) |
+| FB-03 | Quá nhiều tab, không biết thứ tự | 6 tab + 1 trang → 4 tab; hướng dẫn thiếu dữ liệu + nút điều hướng | ✅ Đầy đủ (stepper là hướng tiếp) |
+| FB-04 | Search vs Screening trùng chức năng | Suggest-on-card = đánh giá sơ bộ; Screening = quản lý quyết định toàn tập (ghi trong README) | 🟡 Một phần |
+| FB-05 | Relevance score chưa giải thích mức phù hợp | Tooltip FR-RAG-09 đã có; "⚡ Đề xuất AI" phủ phần lớn nhu cầu | ⏳ Defer (score là của OpenAlex) |
+| FB-06 | Screening thiếu bằng chứng | `Insufficient Evidence` + reason + evidence verbatim + chặn Accept 422 | ✅ Có từ trước (PRD) |
+| FB-07 | Summary thiếu provenance | Provenance từng trường + not_mentioned + user duyệt | ✅ Có từ trước (PRD) |
+| FB-08 | Q&A 2 chế độ khó hiểu | Hợp nhất 1 chat — agent tự routing 3 nhánh (evidence/tổng hợp/abstain) | ✅ Done (02/12) |
+| FB-09 | Phân biệt corpus vs external discovery | search_knowledge chỉ corpus; search_openalex trả danh sách + hướng dẫn Add, không tự thành evidence | ✅ Đầy đủ (02/12) |
+| FB-10 | Citation ≠ claim chứng minh | citation_rules cấm bịa; claim resolve paper+chunk; unsupported chặn Approve/Export (FR-APR-09); judge eval faithfulness | 🟡 Một phần (giới hạn MVP) |
+| FB-11 | Multi-turn mất ngữ cảnh | prev_query + pronoun rewrite + checkpointer | ✅ Có từ trước |
+| FB-12 | Không giải thích khi không trả lời được | 3 answer_status + NO_DIRECT_MATCH trả chunks gần nhất + prompt dạy nêu giới hạn | ✅ Done |
+| FB-13 | Generate ghi đè nội dung đã edit/approve | Approval Snapshot bất biến + hash + chặn export lệch corpus_version (FR-APR) | ✅ Có từ trước (PRD) |
+| FB-14 | Lỗi hiển thị như kết quả thường | failed/timeout tách nhãn; Loading/Retry UI; 429 Retry-After; global 500 JSON + trace_id | ✅ Done (01–02/12) |
+| FB-15 | Thiếu observability AI agent | Prometheus /metrics + 4 custom LLM metrics; Grafana + Jaeger; LangSmith env; load test 20 users 0 lỗi 5xx | ✅ Done (02/12) |
+
+Tỷ lệ: **13/15 đã giải quyết hoặc có sẵn** · 2 một phần (FB-04 ghi chú UI, FB-10
+giới hạn LLM mức MVP) · 1 defer có lý do (FB-05 — score thuộc OpenAlex).
+
 ## Kết luận
 
 Mỗi thay đổi lớn của hệ thống đều truy được về một phản hồi cụ thể (người
