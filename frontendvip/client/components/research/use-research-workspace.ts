@@ -31,7 +31,7 @@ import {
 } from "@/lib/research-papers";
 
 export type WorkspaceView =
-  "qa" | "search" | "screening" | "summary" | "matrix";
+  "qa" | "search" | "screening" | "compare";
 // "chat" + "evidence" đã GỘP thành tab "qa" (audit UI 01/12) — gỡ khỏi type
 // để tsc chặn mọi setView("chat"/"evidence") gây màn hình trống (Tabs không có
 // TabsContent khớp). Mode RAG/Assistant là local state của QaView.
@@ -48,6 +48,10 @@ export interface SearchState {
   results: Paper[];
   ranForm: SearchForm | null;
   error: string | null;
+  /** Keywords AI đã dịch từ câu tự nhiên (quyết định 1) — rỗng khi câu gốc là keywords */
+  interpretedQuery?: string;
+  /** primary/broader/adjacent chip gợi ý — chỉ có khi AI rewrite */
+  variations?: { primary?: string; broader?: string; adjacent?: string };
 }
 
 const formatTime = (date: Date) =>
@@ -115,6 +119,7 @@ export function useResearchWorkspace(sessionId: string) {
       reason: string;
       review_status: string;
       classification_status?: string;
+      classification_error?: string;
     }[]
   >([]); // shape khớp ScreeningItem (api.ts) — giữ draft-local cho nhẹ dependency
 
@@ -164,7 +169,18 @@ export function useResearchWorkspace(sessionId: string) {
     [sessionId, customWeights],
   );
 
-  refreshRankingRef.current = () => void refreshRanking();
+  // Rank cache theo (sessionId, count) — refreshSessionData gọi mỗi lần
+  // reload/screening/add; chuyển tab về session đã load (count same) KHÔNG
+  // cần POST /rank lại (deterministic — cùng papers cho cùng điểm). Tránh
+  // cộng dồn bucket search khi user chuyển tab nhanh (feedback 02/12).
+  const rankedKeyRef = useRef<string>("");
+
+  refreshRankingRef.current = () => {
+    const key = `${sessionId}:${collectedPapers.length}`;
+    if (key === rankedKeyRef.current) return; // đã rank cho tập này
+    rankedKeyRef.current = key;
+    void refreshRanking();
+  };
 
   const setWeights = useCallback(
     (
@@ -597,6 +613,55 @@ export function useResearchWorkspace(sessionId: string) {
     [sessionId, screeningItems, refreshSessionData, applyDecision],
   );
 
+  /** suggestScreening (feedback 02/12 — "⚡ Đề xuất AI" trên search card):
+   *  paper chưa Add → add trước (cần Working Set cho /screen), rồi screen 1
+   *  bài — nhãn đọc TỪ RESPONSE của screenPapers (không stale closure). HITL giữ nguyên: nhãn chỉ là ĐỀ XUẤT, user vẫn bấm
+   *  quyết định (auto-screen + rollback + toast Insufficient Evidence đã có
+   *  trong setDecision path). */
+  const suggestScreening = useCallback(
+    async (id: string): Promise<{ ok: boolean; error?: string }> => {
+      if (!sessionId) return { ok: false, error: "no session" };
+      const inSession = collectedPapers.some((p) => p.id === id);
+      try {
+        if (!inSession) {
+          await addPapers(sessionId, [id]);
+          await refreshSessionData(sessionId);
+        }
+        const screened = screeningItems.some(
+          (item) => item.paper_id === id && item.classification_status === "completed",
+        );
+        if (!screened) {
+          const { screenPapers } = await import("@/lib/api");
+          // Đọc kết quả TỪ RESPONSE (fix bug 02/12: screenByPaper là closure
+          // cũ — refreshSessionData set state mới nhưng callback này vẫn thấy
+          // giá trị lúc render → "screening failed" oan, nhãn chỉ hiện sau
+          // khi chuyển tab).
+          const resp = await screenPapers(sessionId, [id]);
+          const item = resp.results.find((r) => r.paper_id === id);
+          if (!item || item.classification_status !== "completed") {
+            const errText =
+              item?.classification_error ||
+              (item ? `status: ${item.classification_status}` : "screening failed");
+            return { ok: false, error: errText };
+          }
+          // Merge item mới vào state cục bộ — card render lại thấy nhãn ngay
+          setScreeningItems((prev) => {
+            const others = prev.filter((p) => p.paper_id !== id);
+            return [...others, item];
+          });
+          await refreshSessionData(sessionId);
+        }
+        return { ok: true };
+      } catch (err: unknown) {
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message : "AI screening thất bại",
+        };
+      }
+    },
+    [sessionId, collectedPapers, screeningItems, refreshSessionData],
+  );
+
   /** runSearch → POST /search (OpenAlex) — kết quả map sang UiPaper.
    *  maxResults do UI chọn (feedback 01/12: trước đây hardcode 10; BE schema
    *  cho 1–50, PRD scope 50 paper/session). */
@@ -649,6 +714,8 @@ export function useResearchWorkspace(sessionId: string) {
             results: resp.results.map((p) => mapApiPaper(p)),
             ranForm: form,
             error: null,
+            interpretedQuery: resp.interpreted_query ?? "",
+            variations: resp.query_variations,
           });
           // Populate registry với search results (fix View Details, audit
           // 29/11): trước đây registry chỉ có working set → View Details trên
@@ -711,6 +778,9 @@ export function useResearchWorkspace(sessionId: string) {
                     content: answer.response,
                     citations: [],
                     question,
+                    // Cầu nối Trợ lý → Search: agent vừa search OpenAlex →
+                    // hiện nút prefill (feedback 02/12)
+                    openalexQuery: answer.openalex_query ?? "",
                   }
                 : message,
             ),
@@ -863,6 +933,7 @@ export function useResearchWorkspace(sessionId: string) {
     screeningStatus,
     screeningError,
     screenByPaper,
+    suggestScreening,
     resumeAnswer,
   };
 }

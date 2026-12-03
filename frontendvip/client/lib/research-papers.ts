@@ -64,6 +64,10 @@ export interface ChatMessage {
   citations: string[];
   status: "complete" | "loading" | "error" | "pending_approval";
   question?: string;
+  /** Keywords search_openalex của lượt này — hiện nút "Mở trong Academic
+   *  Search" (cầu nối Trợ lý → Search, feedback 02/12). Không persist qua
+   *  history — nút chỉ hiện ở lượt vừa trả lời. */
+  openalexQuery?: string;
 }
 
 export const SEARCH_YEARS = [

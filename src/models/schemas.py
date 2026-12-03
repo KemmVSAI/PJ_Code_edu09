@@ -25,6 +25,10 @@ class ChatResponse(BaseModel):
     response: str = Field(..., description="Phản hồi từ agent")
     analysis: str = Field(default="", description="Phân tích nội bộ (tool trace tóm tắt)")
     session_id: str = Field(default="", description="Thread ID để gửi lại khi resume / chat tiếp")
+    # Cầu nối Trợ lý → Academic Search (feedback 02/12): agent vừa dùng tool
+    # search_openalex → keywords đã dùng, FE hiện nút "Mở trong Academic
+    # Search" prefill ô search. Rỗng = lượt chat không search OpenAlex.
+    openalex_query: str = Field(default="", description="Keywords search_openalex vừa chạy (nếu có)")
 
 
 class ChatMessageOut(BaseModel):
@@ -189,6 +193,10 @@ class SearchResponse(BaseModel):
     total_results: int = Field(0, description="Tổng số kết quả OpenAlex báo về")
     truncated: bool = Field(False, description="True nếu OpenAlex lỗi một phần / kết quả tải dở")
     error: str = Field("", description="Thông báo lỗi nếu OpenAlex không khả dụng (FR-SRCH-05)")
+    # AI-assisted search (quyết định 1 — feedback 02/12): keywords AI đã dịch
+    # từ câu tự nhiên + biến thể gợi ý — FE hiện "AI đã hiểu: ..." + chips.
+    interpreted_query: str = Field("", description="Keywords AI dùng để search (rỗng = câu gốc dùng trực tiếp)")
+    query_variations: dict[str, str] = Field(default_factory=dict, description="primary/broader/adjacent — chip gợi ý")
 
 
 # ---------------------------------------------------------------------------

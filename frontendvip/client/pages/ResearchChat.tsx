@@ -12,11 +12,10 @@ import { useSearchParams } from "react-router-dom";
 
 import { AcademicSearch } from "@/components/research/AcademicSearch";
 import { CollapsiblePanel } from "@/components/research/CollapsiblePanel";
-import { ComparisonMatrix } from "@/components/research/ComparisonMatrix";
 import { EvidenceSheet } from "@/components/research/EvidenceSheet";
 import { PaperDetailsPanel } from "@/components/research/PaperDetailsPanel";
 import { PdfViewerModal } from "@/components/research/PdfViewerModal";
-import { PaperSummaries } from "@/components/research/PaperSummaries";
+import { CompareView } from "@/components/research/CompareView";
 import { QaView } from "@/components/research/QaView";
 import { ResearchToolsPanel } from "@/components/research/ResearchToolsPanel";
 import { SmartScreening } from "@/components/research/SmartScreening";
@@ -241,17 +240,13 @@ function ResearchWorkspace({
                 </span>
               )}
             </TabsTrigger>
-            <TabsTrigger value="summary" className="gap-2">
-              <FileText className="size-4" />
-              {t("researchChat.summariesTab")}
+            <TabsTrigger value="compare" className="gap-2">
+              <Table2 className="size-4" />
+              {t("researchChat.compareTab")}
             </TabsTrigger>
             <TabsTrigger value="qa" className="gap-2">
               <Quote className="size-4" />
               {t("researchChat.qaTab")}
-            </TabsTrigger>
-            <TabsTrigger value="matrix" className="gap-2">
-              <Table2 className="size-4" />
-              {t("researchChat.matrixTab")}
             </TabsTrigger>
           </TabsList>
         </div>
@@ -259,9 +254,7 @@ function ResearchWorkspace({
         <TabsContent value="qa" className={TAB_CONTENT_CLASS}>
           <QaView
             workspace={workspace}
-            review={review}
             sessionTopic={session.topic}
-            selectedPapers={workspace.selectedPapers}
             onSelectPaper={handleSelectPaper}
           />
         </TabsContent>
@@ -281,25 +274,14 @@ function ResearchWorkspace({
             onGoToSearch={() => workspace.setView("search")}
           />
         </TabsContent>
-        <TabsContent
-          value="summary"
-          className={`${TAB_CONTENT_CLASS} @container`}
-        >
-          <PaperSummaries
+        <TabsContent value="compare" className={TAB_CONTENT_CLASS}>
+          <CompareView
             review={review}
             sessionId={session.id}
-            // PRD flow: Confirmed Corpus → Summary — chỉ paper đã Include
-            // (gap #20 audit 28/11: BE giờ chặn 404 paper ngoài corpus)
+            // PRD flow: Confirmed Corpus → Summary/Matrix — chỉ paper đã Include
             papers={workspace.collectedPapers.filter(
               (paper) => workspace.decisions[paper.id] === "include",
             )}
-            onGoToSearch={() => workspace.setView("search")}
-          />
-        </TabsContent>
-        <TabsContent value="matrix" className={TAB_CONTENT_CLASS}>
-          <ComparisonMatrix
-            review={review}
-            papers={workspace.collectedPapers}
             onGoToSearch={() => workspace.setView("search")}
           />
         </TabsContent>
