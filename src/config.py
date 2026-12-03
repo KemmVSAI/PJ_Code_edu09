@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     # LLM — cascade router: mỗi task type một model (bài học cost-management:
     # không đốt model mạnh cho việc classify). Judge PHẢI khác model generator
     # để tránh self-preference bias (bài học team 002 — eval judge riêng).
-    llm_provider: Literal["openai", "openrouter"] = "openai"
+    llm_provider: Literal["openai", "openrouter", "gemini"] = "openai"
     openai_api_key: str = ""
     openrouter_api_key: str = ""
     # Key rotation (feedback 02/12: hết free request key này → chuyển key khác).
@@ -37,6 +37,12 @@ class Settings(BaseSettings):
     # env bằng json.loads, CSV string của user gây SettingsError khi khởi động.
     openrouter_api_keys: str = ""
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
+    # Gemini provider (feedback 03/12): Google AI Studio — endpoint chuẩn
+    # OpenAI-compatible, ChatOpenAI chạy được không cần package riêng.
+    # GEMINI_API_KEYS: CSV tương tự OPENROUTER_API_KEYS (rotation dùng chung
+    # _KeyRotator). Model names: gemini-2.0-flash, gemini-2.5-flash...
+    gemini_api_keys: str = ""
+    gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai"
 
     # Observability (mentor requirement 02/12 — Reliability)
     otel_enabled: bool = False  # OpenTelemetry → Jaeger; bật qua OTEL_ENABLED=true
@@ -46,6 +52,12 @@ class Settings(BaseSettings):
     def openrouter_api_keys_list(self) -> list[str]:
         """Keys đã split từ CSV — dùng qua llm.py (_KeyRotator._resolve_keys)."""
         raw = self.openrouter_api_keys.strip().strip('"').strip("'")
+        return [k.strip() for k in raw.split(",") if k.strip()]
+
+    @property
+    def gemini_api_keys_list(self) -> list[str]:
+        """Gemini keys split từ CSV — cùng rotator với openrouter."""
+        raw = self.gemini_api_keys.strip().strip('"').strip("'")
         return [k.strip() for k in raw.split(",") if k.strip()]
     model_name: str = "gpt-4o"  # legacy alias cho model_generate
     model_classify: str = "gpt-4o-mini"  # cheap: classify / route / quyết định tool

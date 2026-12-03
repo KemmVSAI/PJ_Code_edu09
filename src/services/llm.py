@@ -60,9 +60,12 @@ class _KeyRotator:
 
     def _resolve_keys(self) -> list[str]:
         settings = get_settings()
-        keys = settings.openrouter_api_keys_list  # property split CSV (config.py)
-        if not keys and settings.openrouter_api_key.strip():
-            keys = [settings.openrouter_api_key.strip()]  # tương thích ngược
+        if settings.llm_provider == "gemini":
+            keys = settings.gemini_api_keys_list
+        else:
+            keys = settings.openrouter_api_keys_list  # property split CSV (config.py)
+            if not keys and settings.openrouter_api_key.strip():
+                keys = [settings.openrouter_api_key.strip()]  # tương thích ngược
         return keys
 
     def _reset_at(self, now: float) -> float:
@@ -158,6 +161,13 @@ def get_llm(task_type: TaskType = "generate") -> ChatOpenAI:
         )
 
     model_name = getattr(settings, _TASK_TO_SETTING[task_type])
+    # Provider gemini (feedback 03/12): model openrouter (particle/flint) không
+    # tồn tại trên Gemini API → fallback defaults gemini khi model name có dấu
+    # hiệu openrouter (chứa ":free" — quy ước đặt tên OpenRouter).
+    if settings.llm_provider == "gemini" and ":free" in model_name:
+        # Flash-lite cho cả 2 task: gemini-3.5-flash đang 503 capacity (03/12,
+        # model mới release). User override bằng MODEL_GENERATE khi cần mạnh hơn.
+        model_name = "gemini-3.5-flash-lite"
     # Judge cần temperature thấp để chấm điểm ổn định, không sáng tạo.
     temperature = 0.0 if task_type in ("classify", "judge") else settings.llm_temperature
 
@@ -167,6 +177,12 @@ def get_llm(task_type: TaskType = "generate") -> ChatOpenAI:
         # key đơn legacy (openrouter_api_key) — tương thích ngược.
         api_key = get_api_key_for_call()
         base_url = settings.openrouter_base_url
+    elif settings.llm_provider == "gemini":
+        # Gemini (feedback 03/12): Google AI Studio qua endpoint chuẩn
+        # OpenAI-compatible — ChatOpenAI chạy được, không cần package riêng.
+        # Rotation dùng chung _KeyRotator (GEMINI_API_KEYS CSV).
+        api_key = get_api_key_for_call()
+        base_url = settings.gemini_base_url
     else:
         api_key = settings.openai_api_key
         base_url = None
@@ -203,7 +219,9 @@ def get_llm(task_type: TaskType = "generate") -> ChatOpenAI:
         # Chỉ có tác dụng qua OpenRouter (provider OpenAI bỏ qua trường này).
         # ⚠️ Cost (review PR #11): fallback chạy SILENT — giữ danh sách này
         # toàn model :free, hoặc review chi phí trước khi thêm model trả phí.
-        extra_body={"models": settings.llm_fallback_models},
+        # Provider khác (gemini/openai) KHÔNG gửi — 400 (Gemini không nhận
+        # trường "models", bug 03/12).
+        **({"models": settings.llm_fallback_models} if settings.llm_provider == "openrouter" else {}),
     )
 
 
