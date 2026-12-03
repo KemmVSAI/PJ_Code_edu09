@@ -42,4 +42,4 @@ make eval-strict          # fail khi dưới threshold
 - Cohort 1: chỉ 2/12 teams có evaluation evidence → mất điểm BTC.
 - Eval thật = bằng chứng chất lượng cho Demo Day (F1 0.746, Faithfulness 1.0,
   Traceability 1.0 — xem gate-3.md); offline stub = regression safety khi đổi
-  prompt/model mà không đốt quota.
+  prompt/model mà không đốt quota. 
