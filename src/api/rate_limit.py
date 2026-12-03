@@ -77,7 +77,8 @@ def bucket_for(path: str, method: str = "GET") -> str | None:
         path.endswith("/draft/content") or path.endswith("/draft/status")
     ):
         return "draft"
-    if path in ("/api/v1/chat", "/api/v1/chat/resume"):
+    if path in ("/api/v1/chat", "/api/v1/chat/resume", "/api/v1/chat/stream"):
+        # /chat/stream (SSE, LLM thật) cùng bucket — tránh bypass qua endpoint mới
         return "chat"
     if path == "/api/v1/chat/history":
         # GET history là ĐỌC — reloadSessionData gọi mỗi lần vào ResearchChat
