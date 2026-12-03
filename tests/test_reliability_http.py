@@ -138,7 +138,13 @@ class TestFaultInjectionHTTP:
         settings = get_settings()
         assert configured.max_retries == settings.llm_max_retries <= 2
         assert configured.request_timeout == settings.llm_request_timeout_seconds == 60.0
-        assert configured.extra_body["models"] == settings.llm_fallback_models
+        # extra_body fallback chain chỉ có trên openrouter (gemini/openai
+        # không nhận trường "models" — bug 03/12)
+        extra = configured.extra_body or {}
+        if settings.llm_provider == "openrouter":
+            assert extra.get("models") == settings.llm_fallback_models
+        else:
+            assert "models" not in extra
 
     async def test_malformed_then_valid_json_succeeds_without_fake_data(self, isolated_http_db, monkeypatch):
         from src.services import screening
