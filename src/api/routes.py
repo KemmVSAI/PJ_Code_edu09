@@ -9,6 +9,7 @@ import json
 import logging
 
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import JSONResponse
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 
@@ -990,6 +991,37 @@ async def get_approval(session_id: str, draft_id: int, http: Request):
     if approval is None:
         return {"session_id": session_id, "draft_id": draft_id, "status": "no_approval"}
     return approval
+
+
+@router.get("/sessions/{session_id}/bibtex")
+async def export_bibtex(session_id: str, http: Request):
+    """Bibliography BibTeX từ Confirmed Corpus (feedback 02/12 — academic
+    user nạp vào Zotero/Mendeley/LaTeX). Không gọi LLM, deterministic."""
+    _session_or_404(session_id, http)
+    from src.services.bibtex_service import build_bibtex
+
+    corpus = session_store.get_corpus(session_id)
+    bibtex = build_bibtex(corpus)
+    return JSONResponse(
+        content=bibtex,
+        media_type="application/x-bibtex; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="litreview-{session_id[:8]}.bib"'},
+    )
+
+
+@router.get("/sessions/{session_id}/ris")
+async def export_ris(session_id: str, http: Request):
+    """Bibliography RIS từ Confirmed Corpus (Zotero/Mendeley/EndNote)."""
+    _session_or_404(session_id, http)
+    from src.services.bibtex_service import build_ris
+
+    corpus = session_store.get_corpus(session_id)
+    ris = build_ris(corpus)
+    return JSONResponse(
+        content=ris,
+        media_type="application/x-research-info-systems; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="litreview-{session_id[:8]}.ris"'},
+    )
 
 
 @router.get("/sessions/{session_id}/exports")

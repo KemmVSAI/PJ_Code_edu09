@@ -583,6 +583,12 @@ export function AcademicSearch({
         </Collapsible>
       </form>
 
+      {/* Vai trò tab (FB-04): phân biệt Search (tìm + đánh giá sơ bộ) với
+          Screening (quyết định Include/Exclude toàn tập) — 1 dòng ngắn. */}
+      <p className="shrink-0 border-b border-border bg-muted/40 px-5 py-1.5 text-xs text-muted-foreground">
+        {t("search.roleNote")}
+      </p>
+
       <div className="min-h-0 flex-1 overflow-y-auto bg-background/60 p-5">
         {search.status === "idle" && (
           <div className="mx-auto max-w-2xl rounded-xl border border-dashed border-border bg-card p-8 text-center">

@@ -81,3 +81,31 @@ export function getEvidenceSuggestions(
         `What are the limitations of the evidence about “${subject}”?`,
       ];
 }
+
+
+/**
+ * STORM-style perspective-guided questions (feedback 02/12 — gợi ý khi user
+ * bí không biết hỏi gì). 4 góc nhìn chuẩn của 1 literature review:
+ * methodology / findings / limitations / gaps. Dùng subject = paper titles
+ * hoặc research question của session.
+ */
+export function getPerspectiveQuestions(
+  topic: string,
+  language: SuggestionLanguage,
+): string[] {
+  const subject = usableSubject(topic);
+  if (!subject) return [];
+  return language === "vi"
+    ? [
+        `Các bài trong corpus dùng phương pháp nào để nghiên cứu "${subject}"?`,
+        `Kết quả chính của các bài về "${subject}" là gì?`,
+        `Các bài về "${subject}" còn hạn chế gì?`,
+        `Vẫn còn khoảng trống nghiên cứu nào về "${subject}"?`,
+      ]
+    : [
+        `What methodologies do the papers use to study "${subject}"?`,
+        `What are the key findings of papers on "${subject}"?`,
+        `What are the limitations of existing work on "${subject}"?`,
+        `What research gaps remain regarding "${subject}"?`,
+      ];
+}

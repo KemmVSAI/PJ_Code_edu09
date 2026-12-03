@@ -309,7 +309,8 @@
     "suggestLoading": "AI đang đọc...",
     "suggestError": "AI chưa đủ căn cứ hoặc có lỗi — thử lại",
     "suggestLabel": "Đề xuất của AI:",
-    "suggestAutoAdded": "Đã thêm bài này vào session để AI có thể đọc — bấm Remove nếu không muốn giữ."
+    "suggestAutoAdded": "Đã thêm bài này vào session để AI có thể đọc — bấm Remove nếu không muốn giữ.",
+    "roleNote": "Tab này để TÌM paper mới (OpenAlex) và đánh giá sơ bộ — dùng \"⚡ Đề xuất AI\" để có nhãn gợi ý. Quyết định Include/Exclude trên toàn tập ở tab Sàng lọc."
   },
   "screening": {
     "title": "Sàng lọc thông minh",
@@ -350,7 +351,8 @@
     "componentMethodology": "Phương pháp",
     "componentRecency": "Tính mới",
     "weightAria": "Trọng số {{component}}",
-    "screenFirstWarning": "Bạn đã chọn quyết định nhưng CHƯA chạy AI Screening — quyết định sẽ không được lưu. Bấm nút bên phải để chạy screening trước."
+    "screenFirstWarning": "Bạn đã chọn quyết định nhưng CHƯA chạy AI Screening — quyết định sẽ không được lưu. Bấm nút bên phải để chạy screening trước.",
+    "roleNote": "Tab này để QUYẾT ĐỊNH Include/Exclude trên toàn bộ tập paper đã thu thập (AI đã chấm xong các bài bạn bấm \"⚡ Đề xuất AI\" ở tab Tìm kiếm)."
   },
   "summaries": {
     "noPapers": "Chưa có bài trong Confirmed Corpus",
