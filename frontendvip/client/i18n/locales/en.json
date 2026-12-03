@@ -550,7 +550,10 @@
     "stepCorpus": "Corpus",
     "stepDraft": "Draft",
     "stepApprove": "Approve",
-    "stepExport": "Export"
+    "stepExport": "Export",
+    "exportBibtex": "BibTeX",
+    "exportRis": "RIS",
+    "bibliographyDownloaded": "Bibliography downloaded — import to Zotero/Mendeley/LaTeX"
   },
   "claimStatus": {
     "supported": "supported",

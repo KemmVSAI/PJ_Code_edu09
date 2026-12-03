@@ -245,7 +245,7 @@ src/
                      auth_service, llm, docx
   config.py          Pydantic Settings
   main.py            App entry point
-tests/               pytest suite (269 test, mock LLM)
+tests/               pytest suite (277 test, mock LLM)
 scripts/             Hook ghi log AI + eval/E2E scripts
 frontendvip/         Frontend React 18 + Vite + TS (pnpm)
   client/pages/      Route components
@@ -308,7 +308,7 @@ bằng bất kỳ markdown viewer nào.
 | Backend | FastAPI ≥0.141 + Uvicorn |
 | LLM | OpenRouter/OpenAI-compatible API, model cấu hình trong `.env` (cascade classify/generate/judge) |
 | Giao diện | React 18 + Vite + TypeScript + TailwindCSS (frontendvip/, pnpm) |
-| Lint / test | ruff + pytest (269 test) + vitest + tsc |
+| Lint / test | ruff + pytest (277 test) + vitest + tsc |
 | DevOps | Docker + GitHub Actions (self-hosted runner) |
 
 ## AI usage logging

@@ -190,6 +190,29 @@ export default function ReviewExport() {
     }
   }
 
+  async function downloadBibliography(format: "bibtex" | "ris") {
+    try {
+      const token = localStorage.getItem("litreview.token");
+      const resp = await fetch(
+        `${import.meta.env.VITE_API_URL ?? "http://localhost:8000"}/api/v1/sessions/${sessionId}/${format}`,
+        { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+      );
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `litreview-${sessionId.slice(0, 8)}.${format === "bibtex" ? "bib" : "ris"}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setMessage(t("reviewExport.bibliographyDownloaded"));
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Download failed");
+    }
+  }
+
   async function handleGenerate() {
     if (!sessionId) return;
     setBusy(true);
@@ -621,6 +644,22 @@ export default function ReviewExport() {
         </Button>
         <Button size="sm" onClick={handleExport} disabled={busy || !canExport}>
           <FileDown className="size-4" /> {t("reviewExport.exportDocx")}
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={busy || !sessionId}
+          onClick={() => void downloadBibliography("bibtex")}
+        >
+          {t("reviewExport.exportBibtex")}
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={busy || !sessionId}
+          onClick={() => void downloadBibliography("ris")}
+        >
+          {t("reviewExport.exportRis")}
         </Button>
       </div>
       {!canExport && (

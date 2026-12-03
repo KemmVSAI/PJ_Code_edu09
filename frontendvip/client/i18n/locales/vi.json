@@ -550,7 +550,10 @@
     "stepCorpus": "Corpus",
     "stepDraft": "Draft",
     "stepApprove": "Duyệt",
-    "stepExport": "Xuất"
+    "stepExport": "Xuất",
+    "exportBibtex": "BibTeX",
+    "exportRis": "RIS",
+    "bibliographyDownloaded": "Đã tải bibliography — nạp vào Zotero/Mendeley/LaTeX"
   },
   "claimStatus": {
     "supported": "supported",
