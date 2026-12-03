@@ -615,8 +615,7 @@ export function useResearchWorkspace(sessionId: string) {
 
   /** suggestScreening (feedback 02/12 — "⚡ Đề xuất AI" trên search card):
    *  paper chưa Add → add trước (cần Working Set cho /screen), rồi screen 1
-   *  bài, rồi refresh — nhãn đọc qua screenByPaper. Trả {ok, error} để card
-   *  hiển thị trạng thái. HITL giữ nguyên: nhãn chỉ là ĐỀ XUẤT, user vẫn bấm
+   *  bài — nhãn đọc TỪ RESPONSE của screenPapers (không stale closure). HITL giữ nguyên: nhãn chỉ là ĐỀ XUẤT, user vẫn bấm
    *  quyết định (auto-screen + rollback + toast Insufficient Evidence đã có
    *  trong setDecision path). */
   const suggestScreening = useCallback(
@@ -633,13 +632,24 @@ export function useResearchWorkspace(sessionId: string) {
         );
         if (!screened) {
           const { screenPapers } = await import("@/lib/api");
-          await screenPapers(sessionId, [id]);
+          // Đọc kết quả TỪ RESPONSE (fix bug 02/12: screenByPaper là closure
+          // cũ — refreshSessionData set state mới nhưng callback này vẫn thấy
+          // giá trị lúc render → "screening failed" oan, nhãn chỉ hiện sau
+          // khi chuyển tab).
+          const resp = await screenPapers(sessionId, [id]);
+          const item = resp.results.find((r) => r.paper_id === id);
+          if (!item || item.classification_status !== "completed") {
+            const errText =
+              item?.classification_error ||
+              (item ? `status: ${item.classification_status}` : "screening failed");
+            return { ok: false, error: errText };
+          }
+          // Merge item mới vào state cục bộ — card render lại thấy nhãn ngay
+          setScreeningItems((prev) => {
+            const others = prev.filter((p) => p.paper_id !== id);
+            return [...others, item];
+          });
           await refreshSessionData(sessionId);
-        }
-        const label = screenByPaper.get(id);
-        if (!label || label.classification_status !== "completed") {
-          const errText = label?.classification_error || "screening failed";
-          return { ok: false, error: errText };
         }
         return { ok: true };
       } catch (err: unknown) {
@@ -649,7 +659,7 @@ export function useResearchWorkspace(sessionId: string) {
         };
       }
     },
-    [sessionId, collectedPapers, screeningItems, screenByPaper, refreshSessionData],
+    [sessionId, collectedPapers, screeningItems, refreshSessionData],
   );
 
   /** runSearch → POST /search (OpenAlex) — kết quả map sang UiPaper.
