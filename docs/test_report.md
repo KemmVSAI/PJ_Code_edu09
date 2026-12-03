@@ -54,7 +54,7 @@ Kiểm tra `curl http://localhost:8000/health` → `openalex_mode` phải là `l
 | 2 | New session → Topic `RAG hallucination mitigation` | Session mới mở Research Chat |
 | 3 | Tab Academic search → query `retrieval augmented generation` | Paper thật W44xxxxx + badge OA/hạng venue; **Add to session** tăng working set |
 | 4 | Tab Smart screening → **Run AI screening** | ~6s/paper: nhãn + reason + evidence nguyên văn; người dùng Include/Exclude |
-| 5 | Tab Evidence RAG: `What techniques mitigate hallucination in RAG?` | `sufficient_evidence` + citation |
+| 5 | Tab Hỏi đáp (agent qua search_knowledge): `What techniques mitigate hallucination in RAG?` | `sufficient_evidence` + citation |
 | 6 | RAG tiếp: `Who won World Cup 2022?` | **Abstain**: `no_matching_evidence`, 0 citations, không có số bịa |
 | 7 | Review & Export (Draft Editor tích hợp: Edit content → Save) → Approve (nếu còn claim unsupported) | **422 chặn** đúng FR-APR-09; sửa claims → approve OK |
 | 8 | Export DOCX | File tải về, mở được, có citation |
@@ -92,7 +92,7 @@ cd frontendvip; pnpm test # vitest 10
 | Manual acceptance: 15 TC đã định nghĩa; MT-01…05 đã chạy (2 lượt) | 5/5 PASS sau fix; MT-06…15 chưa chạy | **5/15 có bằng chứng** | eval-evidence-report.md; manual-test-cases.md |
 | Security test (3 injection × 2 đường) | 0 leak | **100%** | raw/MT-04.txt |
 | Fault injection OpenAlex | B1–B7 PASS, khôi phục OK | **100%** | raw/MT-05.txt |
-| pytest unit/integration | 222/222 | **100%** | CI (gồm 40 test Guardrails & Safety + 20 test auth + 6 test rate limit + 4 test over-block/prevention) |
+| pytest unit/integration | 269/269 | **100%** | CI (gồm 40 test Guardrails & Safety + 20 test auth + 6 test rate limit + 4 test over-block/prevention) |
 
 ### 3.2. So sánh với baseline
 
@@ -150,7 +150,7 @@ cd frontendvip; pnpm test # vitest 10
 | LLM calls / review 20 paper | ~35–40 | 50/ngày free tier |
 | Tỷ lệ failed (screening 15 paper) | 0/15 | > 10% |
 | E2E pass | 14/14 | regression bất kỳ |
-| pytest | 222/222 | regression bất kỳ |
+| pytest | 269/269 | regression bất kỳ |
 
 > Sau deploy, các chỉ số này tổng hợp thành dashboard đơn giản (query DB) —
 > thiết kế metric + ngưỡng đã sẵn trong `docs/tradeoffs_and_operations.md` mục 3.

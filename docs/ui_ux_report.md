@@ -30,7 +30,7 @@
 | 1 | Đăng nhập → **New session** (1 dialog: topic + RQ) | Dashboard |
 | 2 | Gõ query → **Search** → bấm Add to session ×N | Tab Academic search |
 | 3 | **Run AI screening** → đọc reason/evidence → Include/Exclude | Tab Smart screening |
-| 4 | Gõ câu hỏi → **Ask** (có citation, abstain khi thiếu) | Tab Evidence RAG |
+| 4 | Gõ câu hỏi → chat Trợ lý tự lấy evidence (có citation, abstain khi thiếu) | Tab Hỏi đáp |
 | 5 | **Generate** → xem claims → sửa nếu cần → **Approve** | Tab Review & Export |
 | 6 | **Export DOCX** | Cùng tab |
 | | **≈ 9–12 thao tác, 1 ứng dụng, 3 tab chính** | |

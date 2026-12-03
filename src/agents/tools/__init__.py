@@ -5,12 +5,13 @@ của LLM (LLM bịa tên tool → fail loudly thay vì KeyError ở xa chỗ l�
 Tool rủi ro đánh dấu qua RISKY_TOOL_NAMES để graph route HITL.
 """
 
-from src.agents.tools.knowledge import calculate, search_knowledge
+from src.agents.tools.knowledge import calculate, search_knowledge, search_openalex
 from src.agents.tools.mcp_tool import mcp_knowledge_lookup
 from src.agents.tools.risky_tools import RISKY_TOOL_NAMES, send_email
 
 TOOL_REGISTRY: dict = {
     "search_knowledge": search_knowledge,
+    "search_openalex": search_openalex,
     "calculate": calculate,
     "mcp_knowledge_lookup": mcp_knowledge_lookup,
     "send_email": send_email,
@@ -20,6 +21,7 @@ __all__ = [
     "TOOL_REGISTRY",
     "RISKY_TOOL_NAMES",
     "search_knowledge",
+    "search_openalex",
     "calculate",
     "mcp_knowledge_lookup",
     "send_email",

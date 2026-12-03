@@ -111,10 +111,11 @@ Frontend gọi backend tại `VITE_API_URL` (mặc định `http://localhost:800
 | Đăng ký | `/register` | Email + tên + mật khẩu (≥8 ký tự) — tạo xong tự đăng nhập |
 | Đăng nhập | `/login` | Email + mật khẩu đã đăng ký |
 | Tạo session | Dashboard → New session | Topic: `RAG hallucination mitigation` · RQ: `Techniques for mitigating hallucination in retrieval-augmented generation systems` |
-| Search | Tab Academic search | `retrieval augmented generation hallucination` (bộ lọc năm/tác giả hoạt động) |
+| Search | Tab Academic search | Gõ câu tự nhiên ("Tìm giúp tôi các bài về giảm hallucination trong RAG") — AI dịch thành keywords; hoặc từ khóa truyền thống. Kết quả có nút "⚡ Đề xuất AI" cho nhãn ngay trên card |
 | Ranking | Tab Smart screening (header "Trọng số Ranking") | chỉnh slider Semantic/Keyword/Methodology/Recency — tổng backend chuẩn hoá về 100% |
 | Screening | Tab Smart screening → nút AI screen | đọc reason + evidence từng paper rồi Include/Exclude |
-| RAG | Tab Evidence RAG | `What techniques mitigate hallucination in RAG?` hoặc câu ngoài phạm vi `Who won World Cup 2022?` (hệ thống phải abstain) |
+| Hỏi đáp | Tab Hỏi đáp (1 ô chat) | hỏi về corpus (`Phương pháp nào hiệu quả nhất?` — agent tự lấy evidence verbatim có citation) hoặc tìm paper mới (`tìm giúp tôi các bài về X` — agent search OpenAlex); câu ngoài phạm vi → hệ thống abstain |
+| So sánh & Tóm tắt | Tab So sánh & Tóm tắt | trái: generate tóm tắt từng bài; phải: ma trận đọc từ tóm tắt (status bar báo X/Y bài sẵn sàng) |
 | Draft | Review & Export → Generate | cần Confirmed Corpus trước |
 | Export | Review & Export → Approve → Export DOCX | chặn nếu còn claim unsupported |
 
@@ -244,7 +245,7 @@ src/
                      auth_service, llm, docx
   config.py          Pydantic Settings
   main.py            App entry point
-tests/               pytest suite (222 test, mock LLM)
+tests/               pytest suite (269 test, mock LLM)
 scripts/             Hook ghi log AI + eval/E2E scripts
 frontendvip/         Frontend React 18 + Vite + TS (pnpm)
   client/pages/      Route components
@@ -307,7 +308,7 @@ bằng bất kỳ markdown viewer nào.
 | Backend | FastAPI ≥0.141 + Uvicorn |
 | LLM | OpenRouter/OpenAI-compatible API, model cấu hình trong `.env` (cascade classify/generate/judge) |
 | Giao diện | React 18 + Vite + TypeScript + TailwindCSS (frontendvip/, pnpm) |
-| Lint / test | ruff + pytest (222 test) + vitest + tsc |
+| Lint / test | ruff + pytest (269 test) + vitest + tsc |
 | DevOps | Docker + GitHub Actions (self-hosted runner) |
 
 ## AI usage logging

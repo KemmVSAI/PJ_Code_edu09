@@ -7,6 +7,7 @@ from src.agents.tools.mcp_tool import _mcp_call, mcp_knowledge_lookup
 def test_registry_lists_every_tool():
     assert set(TOOL_REGISTRY) == {
         "search_knowledge",
+        "search_openalex",
         "calculate",
         "mcp_knowledge_lookup",
         "send_email",

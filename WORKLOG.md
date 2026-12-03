@@ -65,3 +65,18 @@
 |--------|------|--------|
 | Việt (với Claude Code) | Audit 3 vòng FE/BE: session leak (chat/view/decisions/rag), chat persistence (chat_message + GET /chat/history), approval per-field persist (approvals_json + PATCH), summary corpus check (PRD flow), export ownership, register race 409, guardrails gaps (fake data EN, suicide over-block), i18n 2 key VI, Dashboard stale, RecentProjects session param, RAG race | 19 files, pytest 216→222/222 (sau security) |
 | — | Smoke test BE 12 endpoint CI-style (key giả — không đốt quota) | FAILS: 0 | |
+
+
+## 2026-12-01 → 2026-12-02 (UX consolidation + Observability — mentor requirements)
+
+| Member | Task | Output |
+|--------|------|--------|
+| Việt (với Claude Code) | Sửa 2 bug user report: remove paper không persist (DELETE endpoint + cascade), ranking 500 partial weights (merge DEFAULT) | routes.py + ranking_service.py, test mới |
+| Việt | Bỏ form New Session → vào thẳng workspace + prefill; anti-spam (reuse session trống + rate limit bucket session) | Index.tsx + rate_limit.py |
+| Việt | AI-assisted Academic Search: preprocess câu tự nhiên VN→keywords EN (tách năm + strip câu lệnh + LLM rewrite + cache); hiển thị "AI đã hiểu" + 3 chip biến thể | query_preprocess.py + AcademicSearch.tsx |
+| Việt | Gộp tab: Evidence RAG + Assistant → Hỏi đáp 1-chat (agent tự routing); Summary + Matrix → So sánh & Tóm tắt (2 cột, auto status bar); "⚡ Đề xuất AI" screen-on-demand trên search card | QaView/CompareView mới |
+| Việt | Key rotation: OPENROUTER_API_KEYS CSV + _KeyRotator (429/402 cooldown đến 00:00 UTC) + agent nodes rotate (gap audit) | llm.py + config.py, 14 test |
+| Việt | Observability stack: Prometheus /metrics + 4 custom LLM metrics; Grafana + Jaeger docker-compose; LangSmith env-only; global 500 handler + trace_id | observability.py + compose + configs |
+| Việt | Load test locust (shared login/session): 20 users × 30s = 207 req, 0 lỗi 5xx, p50 5ms — 429 là rate limit bảo vệ đúng | scripts/load_test.py |
+| Việt | Screening parallel asyncio.gather (20-70s → ~3x nhanh); Perf fix metrics label heuristic; rate limit GET exempt (chuyển tab không 429) | routes.py + llm.py + rate_limit.py |
+| Việt | Audit toàn hệ thống 3 vòng: auth guard 38/38, i18n 0 missing, secrets sạch, docs sync (222→269 test) | docs/test_report.md + gate-3 + README |

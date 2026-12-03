@@ -19,7 +19,7 @@ from src.agents.guardrails import guardrails
 from src.agents.state import AgentState
 from src.agents.tools import TOOL_REGISTRY
 from src.models.schemas import AgentDecision
-from src.services.llm import get_llm, structured_llm
+from src.services.llm import get_llm, invoke_with_key_rotation, structured_llm
 
 logger = logging.getLogger("ai20k.reason")
 
@@ -42,6 +42,22 @@ Set enough_data=true when you have enough to answer.
 IMPORTANT: if the tool trace is empty (no search performed in this turn) and the query asks
 about a topic or its attributes, you MUST pick action="tool" with tool_name="search_knowledge"
 first — never answer from zero data.
+Tool choice: search_knowledge answers from the session corpus (papers already collected);
+search_openalex finds NEW papers on OpenAlex — use it when the user asks to find/discover/
+search FOR papers ("tìm giúp tôi các bài về...", "find papers on..."), converting the
+request to concise English keywords in tool_args.query.
+ROUTING BY QUESTION TYPE (AI tự chọn cách xử lý — user không chọn workflow):
+- Specific-fact questions (numbers, dataset, methodology, findings, what a paper says)
+  → call search_knowledge with the concrete entity/topic; quote evidence VERBATIM
+  in the final answer with [cite:chunk_id] citations copied from the tool output.
+- Synthesis questions (compare papers, group methods, trends, research gaps)
+  → call search_knowledge for each aspect needed (multiple calls across
+  iterations), then SYNTHESIZE in the final answer — every claim must carry
+  [cite:chunk_id] of the chunk(s) it rests on.
+- Mixed questions → combine: retrieve evidence first, then synthesize with citations.
+- If search_knowledge returns NO_DIRECT_MATCH / NO_MATCHING / CORPUS_EMPTY (or the
+  trace lacks evidence for part of the answer): SAY SO explicitly in the final
+  answer — state the limitation, never fabricate facts or citations.
 Do NOT invent tool names outside the list. Do NOT invent facts absent from the tool trace.
 Multi-turn: the user's PREVIOUS query is in context as "Previous query". When the current
 query contains pronouns ("it", "its", "that paper"), REWRITE the search query using the
@@ -74,7 +90,7 @@ async def llm_reason(state: AgentState) -> AgentDecision:
     prompt = _build_prompt(state)
     try:
         llm = structured_llm("classify", AgentDecision)
-        result = await llm.ainvoke(prompt)
+        result = await invoke_with_key_rotation(llm, prompt)
         if result is not None:
             return result
         logger.warning("reason: structured output trả None — fallback JSON thuần")
@@ -82,7 +98,7 @@ async def llm_reason(state: AgentState) -> AgentDecision:
         logger.warning("reason: structured output lỗi (%s) — fallback JSON thuần", str(exc)[:80])
 
     raw_llm = get_llm("classify")
-    resp = await raw_llm.ainvoke(prompt + _RAW_JSON_SUFFIX)
+    resp = await invoke_with_key_rotation(raw_llm, prompt + _RAW_JSON_SUFFIX)
     content = resp.content if hasattr(resp, "content") else str(resp)
     text = content.strip()
     if text.startswith("```"):

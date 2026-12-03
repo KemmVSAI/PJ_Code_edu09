@@ -37,19 +37,25 @@ BUCKET_LIMITS: dict[str, tuple[int, float]] = {
 }
 
 
-def bucket_for(path: str) -> str | None:
-    """Path → bucket name; None = không rate limit (health, static)."""
+def bucket_for(path: str, method: str = "GET") -> str | None:
+    """(path, method) → bucket name; None = không rate limit (health, static).
+
+    method phân biệt ĐỌC vs GHI: GET/HEAD là thao tác đọc — không đếm bucket
+    "session" (feedback 02/12: Dashboard↔ResearchChat chuyển tab liên tục mỗi
+    lần refetch GET /sessions + GET /sessions/{id} → vượt 10/phút → 429 oan).
+    Các bucket khác (auth/search/screen/...) giữ nguyên hành vi: mọi method
+    đều đếm vì bản chất endpoint là tác vụ tốn tài nguyên."""
     if path.startswith("/api/v1/auth/"):
         return "auth"
     if path.startswith("/api/v1/sessions") and (
         path == "/api/v1/sessions"
         or (path.count("/") == 4 and path != "/api/v1/sessions/papers")
     ):
-        # POST /sessions (tạo) + PATCH /sessions/{id} (đổi question) — chống
-        # spam tạo session rác (feedback 01/12). /sessions/papers (thêm paper)
-        # KHÔNG tính bucket session. GET/DELETE cũng rơi vào đây (đếm theo
-        # path, không phân biệt method) — user thật thao tác đọc ≤10/phút,
-        # quá thì 429 + Retry-After, chấp nhận được.
+        # CHỈ GHI mới đếm: POST /sessions (tạo — anti-spam session rác),
+        # PATCH /sessions/{id} (đổi question). DELETE: dọn dẹp KHÔNG nên bị phạt.
+        # GET/HEAD (list, detail — chuyển tab refetch liên tục) → None.
+        if method.upper() in ("GET", "HEAD", "OPTIONS", "DELETE"):
+            return None
         return "session"
     if path.endswith("/search") or path in ("/api/v1/search", "/api/v1/rank", "/api/v1/sessions/papers"):
         # /rank + /sessions/papers: không LLM nhưng spam add paper → working
@@ -71,8 +77,13 @@ def bucket_for(path: str) -> str | None:
         path.endswith("/draft/content") or path.endswith("/draft/status")
     ):
         return "draft"
-    if path in ("/api/v1/chat", "/api/v1/chat/resume", "/api/v1/chat/history"):
+    if path in ("/api/v1/chat", "/api/v1/chat/resume"):
         return "chat"
+    if path == "/api/v1/chat/history":
+        # GET history là ĐỌC — reloadSessionData gọi mỗi lần vào ResearchChat
+        # (feedback 02/12: chuyển tab nhanh → 429 oan với bucket chat 12/phút).
+        # POST /chat + /chat/resume (LLM thật) mới cần limit.
+        return None if method.upper() in ("GET", "HEAD", "OPTIONS") else "chat"
     return None
 
 
@@ -130,7 +141,7 @@ def enforce_rate_limit(request: Request, user_id: str | None) -> None:
 
     if get_settings().app_env == "test":
         return
-    bucket = bucket_for(request.url.path)
+    bucket = bucket_for(request.url.path, request.method)
     if bucket is None:
         return
     if getattr(request.state, "rate_limited", False):
@@ -138,6 +149,13 @@ def enforce_rate_limit(request: Request, user_id: str | None) -> None:
     request.state.rate_limited = True
     allowed, retry_after = limiter.check(client_key_from(request, user_id), bucket)
     if not allowed:
+        # Observability (mentor 02/12): Prometheus counter — 429 hits theo bucket
+        try:
+            from src import observability
+
+            observability.record_rate_limit_hit(bucket)
+        except Exception:  # noqa: BLE001 — metrics không được crash request
+            pass
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Too many requests — please wait before trying again (rate limit)",
