@@ -20,7 +20,7 @@ với người dùng thật.
 | # | Deliverable | Trạng thái | Bằng chứng chính |
 |---|---|---|---|
 | 1 | Deployed production URL | ⏳ **Chưa — mọi thứ sẵn sàng** | Dockerfile + netlify.toml trong repo; chưa có URL công khai |
-| 2 | Evaluation Metrics | ✅ **Hoàn thành** | 5 metric đo trên LLM thật + E2E 14/14 + pytest 222/222 |
+| 2 | Evaluation Metrics | ✅ **Hoàn thành** | 5 metric đo trên LLM thật + E2E 14/14 + pytest 269/269 |
 | 3 | Guardrails & Safety | ✅ **Hoàn thành** | 4 tầng guardrails + MT-04 0 leak + auth scrypt + ownership |
 | 4 | Reliability | ✅ **Hoàn thành** | Timeout/retry/fallback cấu hình được + 295 dòng test HTTP riêng |
 | 5 | Cost & Performance report | ✅ **Hoàn thành** | Bảng 8 tradeoff + 7 metric vận hành + chi phí ≈ 0 USD |
@@ -40,7 +40,7 @@ output. Kết quả raw lưu `eval/results/`, chạy lại được (hướng d�
 | Citation Traceability | 1.0 | **1.0** (6/6 claims resolve về paper trong corpus) | ✅ |
 | RAG Abstention | out-of-scope phải từ chối | **2/2 pass** — in-scope `sufficient_evidence` + citation; out-of-scope `no_matching_evidence`, 0 citations, 0 số bịa | ✅ |
 | E2E Task Completion | 8 kịch bản PRD 15.3 | **14/14 PASS** (happy path + 7 nhánh chặn tiêu cực đúng FR) | ✅ |
-| Test suite | mọi AC có test | **222/222 pytest** (mock LLM — không tốn quota; gồm 40 test Guardrails & Safety của PR #35 + 6 test rate limit + 4 test over-block/prevention) + vitest 10/10 + tsc 0 lỗi | ✅ |
+| Test suite | mọi AC có test | **269/269 pytest** (mock LLM — không tốn quota; gồm 40 test Guardrails & Safety của PR #35 + 6 test rate limit + 4 test over-block/prevention) + vitest 13/13 + tsc 0 lỗi | ✅ |
 
 Bằng chứng chi tiết: [screening_f1_report.json](../eval/results/screening_f1_report.json) ·
 [output_metrics_report.json](../eval/results/output_metrics_report.json) ·
@@ -61,7 +61,7 @@ output → uncertainty/handover. Mỗi tầng có cả lớp prompt lẫn lớp 
 | Trả lời ngoài phạm vi | Abstain tường minh `no_matching_evidence`, 0 citations (MT-01: 0 ký tự số bịa) |
 | Lỗi kỹ thuật ≠ nhãn nghiệp vụ | `failed`/`timeout`, không gán nhãn giả (FR-SCRN-08) |
 | Auth | scrypt (OWASP N=2¹⁴) + token **hash-at-rest** (DB lộ không hijack được) + timing-attack safe |
-| Session ownership | User khác truy cập session → **404** (không tiết lộ tồn tại); 22 endpoint kiểm tra; test 2-user isolation PASS |
+| Session ownership | User khác truy cập session → **404** (không tiết lộ tồn tại); 38/38 endpoint có auth guard (sweep tự động 02/12); test 2-user isolation PASS |
 | Prompt quản lý | `prompts/*.md` external + loader; service prompt có chủ đích ghi rõ |
 | Rate limiting (Security & Anti-spam 29/11) | Sliding window 7 bucket theo user/IP — auth 10/phút, screen 6, RAG/chat 12; `429` + `Retry-After`; live-tested (login spam 11 → 429) · [src/api/rate_limit.py](../src/api/rate_limit.py) |
 | Request limits | Body > 2MB → `413`; batch `paper_ids` ≤ 50; draft content ≤ 200k ký tự; LLM concurrency `Semaphore(3)` |
@@ -82,7 +82,19 @@ mục 1 T1/T2) + **bộ test reliability HTTP riêng 295 dòng**
 | Persistence qua restart | Script verify riêng | scripts/verify_restart_persistence.py |
 | Concurrent access | WAL + busy_timeout 30s; test 2 thread không lẫn dữ liệu | TestSessionIsolation + TestConcurrent |
 
-## 5. Cost & Performance Report ✅
+### 4.1. Observability stack (mentor requirement 02/12) ✅
+
+| Thành phần | Cài đặt | Bằng chứng |
+|---|---|---|
+| **Prometheus** | `prometheus-fastapi-instrumentator` auto `/metrics` (request rate/latency/status) + custom metrics `llm_calls_total`, `llm_errors_total`, `llm_latency_seconds`, `rate_limit_hits_total` | [src/observability.py](../src/observability.py) — GET /metrics |
+| **Grafana** | Provisioned datasource Prometheus (docker-compose service grafana:3001) | [observability/grafana-datasource.yml](../observability/grafana-datasource.yml) |
+| **Jaeger (tracing)** | OpenTelemetry SDK → OTLP exporter → jaeger all-in-one (compose); bật qua `OTEL_ENABLED=true` — fail-safe, tắt trong dev/test | setup_tracing() — service.name litreview-agent |
+| **LangSmith** | LangChain native — env-only (`LANGSMITH_TRACING` + key), không sửa code | [.env.example](../.env.example) |
+| **Load test** | Locust script (shared login/session — tôn trọng rate limit): 20 users × 30s → **207 requests, 0 lỗi 5xx, 0 crash**; mọi failure là 429 graceful (Retry-After) — rate limit bảo vệ đúng, p50 5ms, req/s 7.1 | [scripts/load_test.py](../scripts/load_test.py) |
+| **Screening parallel** | 10 paper tuần tự 20-70s → `asyncio.gather` đồng thời (Semaphore(3) vẫn kiểm soát) — giảm ~3x thời gian batch | routes.py POST /screen |
+| **Reliability (API ngỏm)** | Timeout 60s + retry 2 lớp + fallback chain 3 model + key rotation + fail-loudly — đã có từ Gate 3 | Xem bảng phía trên |
+
+### 5. Cost & Performance Report ✅
 
 Chi tiết đầy đủ: [docs/value_quantification.md](value_quantification.md) (mục 2–4) +
 [docs/tradeoffs_and_operations.md](tradeoffs_and_operations.md) (mục 1, 3).
@@ -127,6 +139,10 @@ mỗi cái có ngưỡng cảnh báo + hành động khi vượt (tradeoffs_and_
 
 **Đã chuẩn bị xong 100%, chưa có kết quả** — minh bạch: không ghi số chưa đo.
 
+- **User test nội bộ 01–02/12 (trước pilot ngoài)**: 15 feedback thu thập —
+  **13/15 đã giải quyết hoặc có sẵn đúng PRD**, 2 một phần, 1 defer có lý do.
+  Chi tiết từng FB + trạng thái truy code: [product_feedback.md](product_feedback.md)
+  · tổng hợp phản hồi → thay đổi: [feedback_to_changes.md](feedback_to_changes.md) mục 4
 - **Kịch bản**: 30–40 phút/người, 5+ người thuộc nhóm mục tiêu (sinh viên/học
   viên làm review) — [value_quantification.md](value_quantification.md) mục 6.1
 - **Phiếu đo 6 câu hỏi** khớp metric cần chốt: tổng thời gian (đối chiếu 10–16h),

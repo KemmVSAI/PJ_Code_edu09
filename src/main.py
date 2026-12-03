@@ -2,7 +2,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
+from src import observability
 from src.api.routes import router
 from src.config import get_settings
 
@@ -30,6 +32,12 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "Accept-Language"],
 )
+
+# Observability (mentor requirement 02/12): Prometheus /metrics + OTel → Jaeger.
+# Fail-safe: thiếu package/env → skip, không crash app. /metrics KHÔNG cần auth
+# — chỉ chứa aggregate counters, không có user data.
+observability.setup_prometheus(app)
+observability.setup_tracing(app)
 
 
 # Lưu ý thứ tự (review PR #41): FastAPI middleware đăng ký SAU chạy TRƯỚC —
@@ -64,6 +72,25 @@ async def limit_request_body(request: Request, call_next):
             status_code=413, content={"detail": "Request body too large (max 2MB)"}
         )
     return await call_next(request)
+
+# Global 500 handler — JSON thân thiện + log full trace (fail-loudly ở log,
+# không lộ internals cho user). Không bắt HTTPException (FastAPI tự xử).
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    import logging
+    import uuid
+
+    trace_id = uuid.uuid4().hex[:12]
+    logging.getLogger("ai20k.app").error(
+        "FAILED %s %s trace=%s", request.method, request.url.path, trace_id, exc_info=exc
+    )
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Lỗi hệ thống tạm thời — vui lòng thử lại.", "trace_id": trace_id},
+    )
+
 
 app.include_router(router, prefix="/api/v1")
 

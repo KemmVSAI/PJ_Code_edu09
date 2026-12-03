@@ -20,7 +20,7 @@ from collections.abc import Awaitable, Callable
 from src.agents.guardrails import guardrails
 from src.agents.state import AgentState
 from src.models.schemas import FinalAnswer
-from src.services.llm import get_llm, structured_llm
+from src.services.llm import get_llm, invoke_with_key_rotation, structured_llm
 
 logger = logging.getLogger("ai20k.finalize")
 
@@ -58,7 +58,7 @@ async def llm_generate(state: AgentState, partial: bool = False) -> FinalAnswer:
     prompt = _build_prompt(state, partial)
     try:
         llm = structured_llm("generate", FinalAnswer)
-        result = await llm.ainvoke(prompt)
+        result = await invoke_with_key_rotation(llm, prompt)
         if result is not None:
             return result
         logger.warning("finalize: structured output trả None — fallback JSON thuần")
@@ -67,7 +67,7 @@ async def llm_generate(state: AgentState, partial: bool = False) -> FinalAnswer:
 
     # Đường 2 — JSON thuần, cùng pattern screening.py/summary_service.py
     raw_llm = get_llm("generate")
-    resp = await raw_llm.ainvoke(_RAW_JSON_PROMPT.format(
+    resp = await invoke_with_key_rotation(raw_llm, _RAW_JSON_PROMPT.format(
         base_prompt=prompt,
         output_language="Vietnamese" if state.get("language") == "vi" else "English",
     ))

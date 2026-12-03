@@ -1,12 +1,11 @@
-import { AlertCircle, Send, Sparkles, TriangleAlert } from "lucide-react";
-import { useEffect, useMemo, useRef, type KeyboardEvent } from "react";
+import { AlertCircle, Search, Send, Sparkles, TriangleAlert } from "lucide-react";
+import { useEffect, useRef, type KeyboardEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useTranslation } from "@/i18n";
 import { type ChatMessage } from "@/lib/research-papers";
-import { getChatSuggestions } from "@/lib/research-suggestions";
 
 import { MarkdownMessage } from "./MarkdownMessage";
 import { getPaper, type ResearchWorkspace } from "./use-research-workspace";
@@ -203,7 +202,7 @@ export function ChatView({
   sessionTopic,
   onSelectPaper,
 }: ChatViewProps) {
-  const { t, language } = useTranslation();
+  const { t } = useTranslation();
   const {
     messages,
     draft,
@@ -216,10 +215,6 @@ export function ChatView({
     resumeAnswer,
   } = workspace;
   const collectedCount = collectedPapers.length;
-  const suggestions = useMemo(
-    () => getChatSuggestions(sessionTopic, language),
-    [sessionTopic, language],
-  );
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -293,6 +288,30 @@ export function ChatView({
               />
             ),
           )}
+          {/* Cầu nối Trợ lý → Academic Search (feedback 02/12): message cuối
+              có openalexQuery (agent vừa search OpenAlex) → nút 1-click mở
+              tab Search với keywords đã điền sẵn. Chỉ hiện trên lượt vừa chat
+              (openalexQuery không persist qua history). */}
+          {(() => {
+            const last = messages[messages.length - 1];
+            if (!last || last.role !== "assistant" || !last.openalexQuery) return null;
+            return (
+              <div className="flex justify-center">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={isAnswering}
+                  onClick={() => {
+                    workspace.setSearchForm((prev) => ({ ...prev, query: last.openalexQuery! }));
+                    workspace.setView("search");
+                  }}
+                >
+                  <Search className="size-4" />
+                  {t("chat.openInSearch")}
+                </Button>
+              </div>
+            );
+          })()}
           <div ref={bottomRef} />
         </div>
       </div>
@@ -305,20 +324,6 @@ export function ChatView({
         className="shrink-0 border-t border-border bg-card px-5 py-4"
       >
         <div className="mx-auto w-full max-w-3xl">
-          <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
-            {suggestions.map((question) => (
-              <button
-                key={question}
-                type="button"
-                disabled={isAnswering}
-                onClick={() => sendMessage(question)}
-                className="max-w-[min(80vw,28rem)] shrink-0 whitespace-normal break-words rounded-full border border-border bg-card px-3 py-1.5 text-left text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-accent hover:text-primary disabled:pointer-events-none disabled:opacity-50"
-              >
-                {question}
-              </button>
-            ))}
-          </div>
-
           {collectedCount === 0 && (
             <p className="mb-3 flex items-center gap-2 rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning-soft-foreground">
               <TriangleAlert className="size-3.5 shrink-0" />
