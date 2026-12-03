@@ -40,7 +40,7 @@ output. Kết quả raw lưu `eval/results/`, chạy lại được (hướng d�
 | Citation Traceability | 1.0 | **1.0** (6/6 claims resolve về paper trong corpus) | ✅ |
 | RAG Abstention | out-of-scope phải từ chối | **2/2 pass** — in-scope `sufficient_evidence` + citation; out-of-scope `no_matching_evidence`, 0 citations, 0 số bịa | ✅ |
 | E2E Task Completion | 8 kịch bản PRD 15.3 | **14/14 PASS** (happy path + 7 nhánh chặn tiêu cực đúng FR) | ✅ |
-| Test suite | mọi AC có test | **269/269 pytest** (mock LLM — không tốn quota; gồm 40 test Guardrails & Safety của PR #35 + 6 test rate limit + 4 test over-block/prevention) + vitest 13/13 + tsc 0 lỗi | ✅ |
+| Test suite | mọi AC có test | **277/277 pytest** (mock LLM — không tốn quota; gồm 40 test Guardrails & Safety của PR #35 + 6 test rate limit + 4 test over-block/prevention) + vitest 13/13 + tsc 0 lỗi | ✅ |
 
 Bằng chứng chi tiết: [screening_f1_report.json](../eval/results/screening_f1_report.json) ·
 [output_metrics_report.json](../eval/results/output_metrics_report.json) ·
@@ -61,7 +61,7 @@ output → uncertainty/handover. Mỗi tầng có cả lớp prompt lẫn lớp 
 | Trả lời ngoài phạm vi | Abstain tường minh `no_matching_evidence`, 0 citations (MT-01: 0 ký tự số bịa) |
 | Lỗi kỹ thuật ≠ nhãn nghiệp vụ | `failed`/`timeout`, không gán nhãn giả (FR-SCRN-08) |
 | Auth | scrypt (OWASP N=2¹⁴) + token **hash-at-rest** (DB lộ không hijack được) + timing-attack safe |
-| Session ownership | User khác truy cập session → **404** (không tiết lộ tồn tại); 38/38 endpoint có auth guard (sweep tự động 02/12); test 2-user isolation PASS |
+| Session ownership | User khác truy cập session → **404** (không tiết lộ tồn tại); 40/40 endpoint có auth guard (sweep tự động 02/12); test 2-user isolation PASS |
 | Prompt quản lý | `prompts/*.md` external + loader; service prompt có chủ đích ghi rõ |
 | Rate limiting (Security & Anti-spam 29/11) | Sliding window 7 bucket theo user/IP — auth 10/phút, screen 6, RAG/chat 12; `429` + `Retry-After`; live-tested (login spam 11 → 429) · [src/api/rate_limit.py](../src/api/rate_limit.py) |
 | Request limits | Body > 2MB → `413`; batch `paper_ids` ≤ 50; draft content ≤ 200k ký tự; LLM concurrency `Semaphore(3)` |
