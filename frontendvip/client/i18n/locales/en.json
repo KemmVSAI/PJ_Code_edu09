@@ -316,7 +316,8 @@
     "suggestButton": "⚡ AI suggestion",
     "suggestLoading": "AI reading...",
     "suggestError": "AI lacks evidence or an error occurred — try again",
-    "suggestLabel": "AI suggestion:"
+    "suggestLabel": "AI suggestion:",
+    "suggestAutoAdded": "Added to session so AI can read it — click Remove if you don’t want to keep it."
   },
   "screening": {
     "title": "Smart screening",

@@ -316,7 +316,8 @@
     "suggestButton": "⚡ Đề xuất AI",
     "suggestLoading": "AI đang đọc...",
     "suggestError": "AI chưa đủ căn cứ hoặc có lỗi — thử lại",
-    "suggestLabel": "Đề xuất của AI:"
+    "suggestLabel": "Đề xuất của AI:",
+    "suggestAutoAdded": "Đã thêm bài này vào session để AI có thể đọc — bấm Remove nếu không muốn giữ."
   },
   "screening": {
     "title": "Sàng lọc thông minh",

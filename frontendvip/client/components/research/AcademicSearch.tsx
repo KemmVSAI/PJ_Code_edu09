@@ -227,6 +227,11 @@ function ResultCard({
           <span>
             <span className="font-semibold">{t("search.suggestLabel")} </span>
             {suggestLabel}
+            {!inSession && (
+              <span className="mt-1 block text-muted-foreground">
+                {t("search.suggestAutoAdded")}
+              </span>
+            )}
           </span>
         </p>
       )}
