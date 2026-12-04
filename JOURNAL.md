@@ -107,7 +107,7 @@
   (chuyển tab không còn 429)
 
 ### Mục tiêu tuần này
-- [ ] Deploy URL + điền vào [docs/gate-3.md](docs/gate-3.md) mục 1 + kiểm tra pre-Demo Day (test_report.md mục 4)
+- [x] Gate 3 deliverables: **6/6 ✅** — Deployed URL (litreview-107.vercel.app + Railway, smoke test pass 04/12) + Metrics + Guardrails + Reliability + Cost + Pilot=15 FB
 - [ ] Pilot 5 user (kit: value_quantification.md mục 6.1) + điền số thật vào gate-3.md mục 6 + bảng phản hồi → thay đổi
 - [ ] Slides từ pitch outline (pitch_and_qa.md Phần 1) + diễn tập Q&A luân phiên (6 câu ★)
 - [ ] Chốt số thật thay ước lượng trong value_quantification
