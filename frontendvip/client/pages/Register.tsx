@@ -79,7 +79,11 @@ export default function Register() {
               navigate("/", { replace: true });
             } catch (err) {
               const message =
-                err instanceof Error ? err.message : "Đăng ký thất bại";
+                err instanceof TypeError
+                  ? t("auth.networkError")
+                  : err instanceof Error
+                    ? err.message
+                    : t("auth.registerFailed");
               setError("email", { type: "server", message });
             }
           })}

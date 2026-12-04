@@ -136,7 +136,7 @@ export function useReviewTools(
   );
   const [summaryPaperId, setSummaryPaperId] = useState<string | null>(null);
   const [generatingSummary, setGeneratingSummary] = useState<string | null>(null);
-  
+
   // ── Load summaries từ backend khi đổi session/papers ──
   const summaryIdsKey = collectedPapers.map((p) => p.id).join("|");
 
