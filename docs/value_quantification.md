@@ -64,7 +64,7 @@ Ba rủi ro này lý giải vì sao giải pháp không chỉ là "AI làm nhanh
 |---|---|---|
 | OpenAlex Search + Working Set (US-01) | Tìm paper rải rác nhiều công cụ, dễ sót/dup | Search live, dedupe theo OpenAlex ID/DOI (FR-SRCH-04), test `TestDuplicatePapers` |
 | Paper Ranking 0–100 (4 tiêu chí) | Không biết đọc paper nào trước trong 50+ kết quả | Xếp hạng deterministic không LLM, chạy lại ra cùng kết quả |
-| Smart Screening + lý do + evidence (US-02) | Đọc toàn bộ abstract để quyết liên quan/không | Macro-F1 0.746, evidence nguyên văn, HITL Include/Exclude/Maybe |
+| Smart Screening + lý do + evidence (US-02) | Đọc toàn bộ abstract để quyết liên quan/không | Macro-F1 0.805 (53 paper human-adjudicated), evidence nguyên văn, HITL Include/Exclude/Maybe |
 | Summary 5 trường + provenance (US-03) | Viết tóm tắt tay 10–12 phút/paper, không biết chỗ nào thiếu | Faithfulness 1.0; thiếu dữ kiện → "Not mentioned", không suy diễn |
 | Evidence RAG có citation (US-04) | Hỏi đáp đối chiếu phải mở lại từng paper | Abstain 2/2 — hỏi ngoài corpus thì từ chối, không bịa |
 | Comparison Matrix + Draft (US-05) | Ghép thông tin nhiều paper vào bảng/draft tay | Matrix dựng từ summary thật; claim tự resolve về paper |
@@ -111,7 +111,7 @@ người.** Đó là lý do pipeline là workflow có HITL chứ không phải c
 
 | Metric | Kết quả đo | Ý nghĩa với người dùng |
 |---|---|---|
-| Screening Macro-F1 | **0.746** trên 15 paper (Not Relevant F1 1.0) | AI không đẩy paper liên quan ra ngoài (recall Relevant 0.75) — người duyệt lại ít paper sai hơn là bỏ sót; 3/15 disagreement nằm ranh giới Relevant/Partially, người quyết trong ~30 giây/paper |
+| Screening Macro-F1 | **0.805** trên 53 paper human-adjudicated (Relevant 0.857, Not Relevant 0.927) | AI không đẩy paper liên quan ra ngoài (recall Relevant 0.818) — người duyệt lại ít paper sai hơn là bỏ sót; các disagreement nằm ranh giới Relevant/Partially, người quyết trong ~30 giây/paper |
 | Summary Faithfulness | **1.0** (23/23 trường, 6 paper) | Không phải mở lại từng abstract để kiểm tra tóm tắt có bịa không — bước 6 thủ công mất 1–2 giờ được cắt |
 | Citation Traceability | **1.0** (6/6 claims resolve) | Mọi claim truy được về paper thật trong corpus — người tin citation mà không cần soát từng cái |
 | RAG Abstention | **2/2 pass** (in-scope đủ evidence, out-of-scope từ chối) | Không có câu trả lời bịa — câu hỏi ngoài corpus được nói rõ thay vì dẫn nhầm |
@@ -183,7 +183,7 @@ prompt.
 | Q1 | Bạn mất bao lâu từ lúc có research question đến lúc có bản draft (ước giờ)? | Tổng thời gian — đối chiếu 10–16h thủ công |
 | Q2 | Phần nào bạn thấy tốn thời gian nhất khi làm thủ công trước đây? | Xác nhận pain point mục 1 |
 | Q3 | Bạn có tin các citation trong draft không? Vì sao? | Giá trị Traceability/Approval |
-| Q4 | AI có bao giờ trả lời/nhãn khiến bạn phải sửa lại không? Ở đâu? | Tỷ lệ can thiệp — đối chiếu F1 0.746 |
+| Q4 | AI có bao giờ trả lời/nhãn khiến bạn phải sửa lại không? Ở đâu? | Tỷ lệ can thiệp — đối chiếu F1 0.805 |
 | Q5 | Bạn sẽ dùng lại không? Giới thiệu cho bạn cùng nhóm không? (1–5) | Satisfaction > 4/5 (eval report mục 4) |
 | Q6 | Điều gì khiến bạn bực nhất? (câu mở) | Nguyên liệu phản hồi → thay đổi |
 

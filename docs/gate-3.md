@@ -3,7 +3,7 @@
 **Đội:** P-107
 **Mã đề:** EDU-09
 **Sản phẩm:** LitReview Agent
-**Trạng thái:** 4/6 deliverables hoàn thành — 2 deliverable còn lại (Deployed URL, Pilot user) đã chuẩn bị sẵn mọi thứ, chờ 2 bước vận hành
+**Trạng thái:** 6/6 deliverables hoàn thành — Deployed URL + Pilot user đã chốt (04/12)
 
 > Tài liệu này **chỉ ghi những gì team đã hoàn thành và có bằng chứng** — không
 > ghi "sẽ làm" như đã làm. Mỗi mục có link truy được trên repo.

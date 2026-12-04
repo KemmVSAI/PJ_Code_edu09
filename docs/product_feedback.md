@@ -12,9 +12,9 @@
 
 | Trạng thái | Số lượng | FB |
 |---|---|---|
-| ✅ Đã giải quyết (01–02/12) | 8 | FB-01, 02, 08, 12, 14, 15 + FB-11, 13 (có từ trước) |
-| ✅ Có sẵn từ trước (đúng PRD) | 4 | FB-06, 07, 09 (đầy đủ), 13 |
-| 🟡 Giải quyết một phần | 2 | FB-04, 10 |
+| ✅ Đã giải quyết (đến 04/12) | 9 | FB-01, 02, 08, 10, 12, 14, 15 + FB-11, 13 (có từ trước) |
+| ✅ Có sẵn từ trước (đúng PRD) | 3 | FB-06, 07, 09 |
+| 🟡 Giải quyết một phần | 1 | FB-04 |
 | ⏳ Chưa giải quyết | 1 | FB-05 |
 
 ---
@@ -167,7 +167,7 @@ Khi hỏi về nghiên cứu, người dùng cần biết câu trả lời dựa
 
 **Category:** Evidence Reliability
 **Priority:** Critical
-**Trạng thái:** 🟡 **Giải quyết một phần (có từ trước + tăng cường 02/12)**
+**Trạng thái:** ✅ **Đã giải quyết (04/12)** — NLI check evidence↔claim trên từng claim
 
 Một câu trả lời có thể chứa citation hợp lệ nhưng nội dung được trích dẫn chưa chắc hỗ trợ cho claim tương ứng.
 
@@ -175,7 +175,7 @@ Một câu trả lời có thể chứa citation hợp lệ nhưng nội dung đ
 
 **Expected improvement:** Kiểm tra citation tồn tại, thuộc đúng paper và evidence thực sự hỗ trợ claim; nếu không đủ căn cứ, Agent phải cảnh báo hoặc từ chối kết luận.
 
-**Có sẵn:** citation_rules cấm bịa chunk_id; claim resolve về paper_id + chunk trong draft; claim `unsupported` **chặn Approve + Export** (FR-APR-09). Phần phụ thuộc LLM (evidence có thực sự "hỗ trợ" claim) là giới hạn mức MVP — giảm thiểu bằng judge eval (faithfulness) + quy tắc verbatim.
+**Đã làm:** (1) Có sẵn từ trước — citation_rules cấm bịa chunk_id; claim resolve về paper_id + chunk; claim `unsupported` **chặn Approve + Export** (FR-APR-09). (2) Mới 04/12 — **NLI check LLM-judge** (model judge ≠ generate) đánh giá từng claim: evidence chỉ liên quan yếu → hạ `partially_supported`; mâu thuẫn → `unsupported`; lý do hiển thị `nli_note` dưới claim trên UI. Commit `1d7aab2`.
 
 ---
 

@@ -1,3 +1,11 @@
+> ⚠️ **LƯU Ý (cập nhật 04/12/2026)**: file này mô tả **template Fusion Starter gốc** —
+> KHÔNG phải trạng thái hiện tại của frontend LitReview Agent. Mốc mới nhất:
+> **TailwindCSS 4** (không phải 3), React Router SPA routes trong `client/App.tsx`
+> (Dashboard `/`, Research Chat `/research-chat` 5 tab, Review & Export
+> `/review-export`), i18n VI/EN, dark mode, TanStack Query. Source of truth:
+> `package.json` + code trong `client/`. Đừng theo mô tả template dưới đây khi
+> thêm code mới.
+
 # Fusion Starter
 
 A production-ready full-stack React application template with integrated Express server, featuring React Router 6 SPA mode, TypeScript, Vitest, Zod and modern tooling.

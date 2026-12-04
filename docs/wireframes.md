@@ -50,16 +50,18 @@
 
 | Component | Nguồn | Ghi chú |
 |---|---|---|
-| Thẻ tạo phiên | `POST /sessions` | redirect → `/chat?session={id}` |
+| Thẻ tạo phiên | `POST /sessions` | redirect → `/research-chat?session={id}` (bỏ form — vào thẳng workspace, RQ điền trước) |
 | 3 thẻ stats | `GET /sessions` tổng hợp | papers_count, corpus_count |
 | Session row | `GET /sessions` | badge draft: Nháp chờ duyệt (vàng) / Đã phê duyệt (xanh) / Nháp lỗi thời (đỏ) |
-| Nút "Review & Export" | hiện khi `draft_status` có giá trị | → `/review?session={id}` |
+| Nút "Review & Export" | hiện khi `draft_status` có giá trị | → `/review-export?session={id}` |
 
 ---
 
-## M2. Research Chat — `/chat?session={id}`
+## M2. Research Chat — `/research-chat?session={id}`
 
-**Mục đích:** không gian làm việc chính — hội thoại + 6 công cụ + panel dữ liệu.
+**Mục đích:** không gian làm việc chính — hội thoại + 5 tab công cụ + panel dữ liệu
+> (gộp 01–02/12: Evidence RAG + Assistant → **Hỏi đáp** 1 chat; Summary + Matrix →
+> **So sánh & Tóm tắt** 1 view).
 
 **Layout 3 cột:**
 
@@ -91,16 +93,15 @@
 └──────────┴──────────────────────────────────┴─────────────────────┘
 ```
 
-### M2.1. Tool Rail (trái) — 6 công cụ theo thứ tự workflow
+### M2.1. Tool Rail (trái) — 5 tab theo thứ tự workflow
 
 | Nút | Điều kiện bật | Hành động |
 |---|---|---|
-| Search | luôn bật | focus panel search bên phải |
-| Screening | Working Set ≠ ∅ | `POST /screen` (batch 10) |
-| Summary | Working Set ≠ ∅ | `POST /summary` từng paper |
-| RAG | Confirmed Corpus ≠ ∅ | dialog nhập câu hỏi → `POST /rag` |
-| Comparison Matrix | Corpus ≠ ∅ | `POST /generate` |
-| Generate Draft | Corpus ≠ ∅ | `POST /generate` |
+| Academic search | luôn bật | search OpenAlex + gợi ý AI trên card |
+| Smart screening | Working Set ≠ ∅ | `POST /screen` + Include/Exclude/Override |
+| So sánh & Tóm tắt | Working Set ≠ ∅ | Summary từng paper + Matrix đọc từ summary (1 view gộp) |
+| Hỏi đáp | luôn bật | 1 chat — agent tự routing (evidence verbatim / tổng hợp / search mới / abstain) |
+| Review & Export | Draft tồn tại | Generate draft + claims + Approve + Export DOCX/BibTeX/RIS |
 
 ### M2.2. Panel Screening (phải, dưới Working Set)
 
@@ -191,7 +192,7 @@ Claims (4):
 
 ---
 
-## M3. Review & Export — `/review?session={id}`
+## M3. Review & Export — `/review-export?session={id}`
 
 **Mục đích:** Researcher + Reviewer kiểm tra claim/citation/evidence, phê duyệt, xuất DOCX.
 

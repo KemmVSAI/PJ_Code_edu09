@@ -12,10 +12,13 @@
 
 ### T1. Model routing theo task (cascade classifier/generator)
 
+> *(Model cụ thể dưới đây là của giai đoạn OpenRouter — hiện tại `LLM_PROVIDER=gemini`
+> với model tương ứng trong `.env`; cơ chế cascade 2 tier KHỐI ĐỔI.)*
+
 | | Chọn | Bị loại | Căn cứ dữ liệu |
 |---|---|---|---|
 | **Quyết định** | 2 tier: `classify` = particle-1:free (non-reasoning) cho screening/RAG/route; `generate` = flint-v1.0:free (reasoning) cho summary/generate | 1 model duy nhất cho mọi task (bản template cũ) | RAG không cần reasoning: đổi tier classify → **12.4s → 7.6s** (−39%, raw MT-01) giữ nguyên chất lượng (sufficient_evidence + citation đúng). Screening/particle chạy ổn với max_tokens 3000; flint cần 12000 vì đốt token vào trường `reasoning` trước khi xuất content (lỗi 21/11: 100% failed với max_tokens thấp) |
-| **Chi phí** | ~35–40 calls/review, free tier 50/ngày đủ | Paid model | 0 USD vận hành; có fallback chain khi 429 |
+| **Chi phí** | ~35–40 calls/review, free tier 50/ngày đủ | Paid model | 0 USD vận hành; fallback chain khi 429 + **key rotation** (OPENROUTER_API_KEYS / GEMINI_API_KEYS CSV, cooldown đến 00:00 UTC khi 429/402) |
 | **Đảo quyết định khi** | RAG bắt đầu cần tổng hợp đa bước (khi đó tier classify sẽ thiếu) | — | monitor tỷ lệ "insufficient_evidence" tăng bất thường |
 
 ### T2. Structured output: function_calling + fallback JSON thuần

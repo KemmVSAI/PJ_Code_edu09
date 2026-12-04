@@ -27,20 +27,20 @@
 
 | # | Thao tác trên UI | Ở đâu |
 |---|---|---|
-| 1 | Đăng nhập → **New session** (1 dialog: topic + RQ) | Dashboard |
+| 1 | Đăng nhập → **New session** (vào thẳng workspace, RQ điền trước) | Dashboard |
 | 2 | Gõ query → **Search** → bấm Add to session ×N | Tab Academic search |
 | 3 | **Run AI screening** → đọc reason/evidence → Include/Exclude | Tab Smart screening |
-| 4 | Gõ câu hỏi → chat Trợ lý tự lấy evidence (có citation, abstain khi thiếu) | Tab Hỏi đáp |
-| 5 | **Generate** → xem claims → sửa nếu cần → **Approve** | Tab Review & Export |
-| 6 | **Export DOCX** | Cùng tab |
-| | **≈ 9–12 thao tác, 1 ứng dụng, 3 tab chính** | |
+| 4 | **Generate** tóm tắt + Matrix (1 view gộp) | Tab So sánh & Tóm tắt |
+| 5 | Gõ câu hỏi → chat Trợ lý tự lấy evidence (có citation, abstain khi thiếu) | Tab Hỏi đáp |
+| 6 | Xem claims + sửa + **Approve** → **Export DOCX** (+ BibTeX/RIS) | Tab Review & Export |
+| | **≈ 9–12 thao tác, 1 ứng dụng, 4 tab chính** | |
 
 **Giảm: ~70% số thao tác lớn, xóa context switch giữa ≥3 công cụ, thời gian
 từ 10–16 giờ còn ~45–75 phút** (chi tiết định lượng: value_quantification.md
-mục 2). Thứ tự tab (Search → Screening → Summary → RAG → Draft) khớp đúng
-thứ tự công việc thật của người làm review — không bắt người dùng đoán bước
-tiếp theo (kèm nút dẫn hướng khi thiếu điều kiện, VD: corpus rỗng → hiện
-hướng dẫn chạy screening trước).
+mục 2). Thứ tự tab (Academic search → Smart screening → So sánh & Tóm tắt →
+Hỏi đáp; Review & Export là trang riêng) khớp đúng thứ tự công việc thật của người làm
+review — không bắt người dùng đoán bước tiếp theo (kèm nút dẫn hướng khi
+thiếu điều kiện, VD: corpus rỗng → hiện hướng dẫn chạy screening trước).
 
 ---
 

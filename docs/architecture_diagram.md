@@ -27,7 +27,7 @@ graph TB
     end
 
     BE --> STORE[("SQLite WAL<br/>session_store.py<br/>mọi query theo<br/>(session_id, paper_id)")]
-    SCREEN --> LLM["OpenRouter<br/>(particle: classify /<br/>flint: generate)"]
+    SCREEN --> LLM["LLM Provider<br/>(Gemini/OpenRouter/OpenAI-compatible)<br/>cascade: classify / generate / judge<br/>key rotation CSV"]
     SUMMARY --> LLM
     RAG --> LLM
     GEN --> LLM
@@ -62,12 +62,13 @@ flowchart TD
 | Backend | FastAPI + Uvicorn | REST API `/api/v1/*` |
 | Session store | SQLite WAL (`session_store.py`) | Single source of persistence — session, paper, screening, summary, draft, approval, export |
 | Ranking | `ranking_service.py` (pure Python) | TF-IDF cosine + BM25 + recency decay → điểm 0–100, không LLM |
-| Screening | `screening.py` + OpenRouter | LLM phân loại 4 nhãn + reason + evidence nguyên văn |
+| Screening | `screening.py` + LLM provider | LLM phân loại 4 nhãn + reason + evidence nguyên văn; prompt v2 boundary-calibrated (Macro-F1 0.805) |
 | Summary | `summary_service.py` | 5 trường + provenance, not_mentioned khi thiếu |
 | RAG | `rag_service.py` | Chunk nguyên văn từ abstract, citation resolve, abstain khi thiếu |
 | Generator | `generator_service.py` | Matrix + synthesis draft + claims; unsupported chặn approval |
 | Approval/Export | `docx_service.py` (python-docx) | Snapshot bất biến; hash + corpus_version chặn export stale |
 | Agent chat | LangGraph 1.x (`agents/graph.py`) | ReAct harness + HITL interrupt cho risky tools |
-| LLM | OpenRouter API (OpenAI-compatible) | Cascade router: model rẻ (classify) / mạnh (generate) / judge khác generator |
+| LLM | Gemini / OpenRouter / OpenAI-compatible | Cascade router: model rẻ (classify) / mạnh (generate) / judge khác generator; key rotation CSV (429/402 cooldown); NLI check claims (judge) |
 | Nguồn dữ liệu | OpenAlex API | Metadata + abstract công khai; `OPENALEX_MOCK=true` cho test không cần network |
-| CI | GitHub Actions | ruff + pytest (mock provider, không gọi LLM thật) |
+| CI | GitHub Actions (self-hosted) | ruff + pytest 283 test (mock provider, không gọi LLM thật) |
+| Observability | `src/observability.py` + Prometheus/Grafana/Jaeger | `/metrics` + 4 chỉ số LLM/rate-limit; OTel trace (OTEL_ENABLED); LangSmith env-only |

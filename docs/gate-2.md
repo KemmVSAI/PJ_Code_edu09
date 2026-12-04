@@ -56,6 +56,11 @@ Mọi số liệu dưới đây chạy trên backend FastAPI thật với OpenRo
 | 6 | Structured Output Validity | Đếm schema pass sau retry qua mọi LLM call | 15/15 screening completed → 100% | screening_f1_report.json |
 | 7 | Session isolation + stale approval | pytest suite 137 test (25 reliability) | 137/137 pass | `pytest tests/ -v` |
 
+> **Cập nhật 04/12** (sau Gate 3): số liệu bảng này là snapshot tại thời điểm Gate 2.
+> Hiện tại: Macro-F1 **0.805 đạt target** (53 paper human-adjudicated — xem
+> [gate-3.md](gate-3.md)); pytest **283 test**; `screening_f1_report.json` đã ghi
+> đè bằng run mới nhất.
+
 ### Manual acceptance (eval-evidence-template) — 5 test case qua UI/API thật
 
 Báo cáo đầy đủ: [eval/results/eval-evidence-report.md](../eval/results/eval-evidence-report.md)

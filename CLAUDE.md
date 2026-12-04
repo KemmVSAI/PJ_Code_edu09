@@ -13,13 +13,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Frontend**: `frontendvip/` — React 18 + Vite + TypeScript + TailwindCSS 4, pnpm
   (thư mục `frontend/` Next.js đã bị xóa — đừng tạo lại). `frontendvip/AGENTS.md`
   còn mô tả template cũ (Tailwind 3); package.json/code hiện tại là source of truth.
-- **Env**: copy `.env.example` → `.env`. Key LLM (OpenAI/OpenRouter) cần cho
-  screening/summary/RAG/generate; OpenAlex free không cần key (`OPENALEX_MOCK=true`
-  để test UI không cần network); `make eval` chạy offline stub không cần key.
-  Với dev local đặt `DATABASE_URL=sqlite:///./data/app.db`: mẫu PostgreSQL trong
-  `.env.example` không được dùng — store hiện tại luôn fallback về SQLite file này.
-  `AI_LOG_API_KEY` (riêng từng thành viên, từ dashboard Phoenix) — pre-push hook
-  đẩy log `.ai-log/` lên server chấm điểm.
+- **Env**: copy `.env.example` → `.env`. Key LLM (`LLM_PROVIDER` = openai /
+  openrouter / **gemini**; key CSV `OPENROUTER_API_KEYS` / `GEMINI_API_KEYS` xoay
+  vòng khi 429/402) cần cho screening/summary/RAG/generate; OpenAlex free không
+  cần key (`OPENALEX_MOCK=true` để test UI không cần network); `make eval` chạy
+  offline stub không cần key. Với dev local đặt `DATABASE_URL=sqlite:///./data/app.db`:
+  mẫu PostgreSQL trong `.env.example` không được dùng — store hiện tại luôn
+  fallback về SQLite file này. `AI_LOG_API_KEY` (riêng từng thành viên, từ
+  dashboard Phoenix) — pre-push hook đẩy log `.ai-log/` lên server chấm điểm.
 
 ## Commands
 
@@ -102,9 +103,11 @@ nhánh legacy tùy tiện.
 - Cấu trúc: `client/pages/` route components, `client/components/` (ui/ + dashboard/ +
   research/ + layout/), `client/lib/` — React Router SPA, routes khai báo trong
   `client/App.tsx`, layout trong `components/layout/` (AppLayout / AuthLayout).
-- Route ↔ API: `/` (Dashboard, Index.tsx) · `/research-chat` (ResearchChat.tsx —
-  Search → Screening → So sánh & Tóm tắt (Summary + Matrix) → Hỏi đáp) · `/review-export` (ReviewExport.tsx — Draft Editor tích hợp: Edit content →
-  Save + Approve + Export DOCX; `/draft-editor` redirect tương thích).
+- Route ↔ API: `/` (Dashboard, Index.tsx — New session vào thẳng workspace) ·
+  `/research-chat` (ResearchChat.tsx — Academic search → Smart screening →
+  So sánh & Tóm tắt (Summary + Matrix gộp) → Hỏi đáp (1 chat)) · `/review-export`
+  (ReviewExport.tsx — Draft Editor tích hợp: Edit content → Save + Approve +
+  Export DOCX/BibTeX/RIS; `/draft-editor` redirect tương thích).
 - Auth thật: `/login`, `/register`, bearer token qua `client/lib/auth.tsx` +
   `src/services/auth_service.py`; các trang app nằm sau `RequireAuth`. Token opaque
   hết hạn sau 30 ngày, DB chỉ lưu SHA-256; `/forgot-password` vẫn là placeholder.
@@ -128,7 +131,9 @@ nhánh legacy tùy tiện.
 - **Cascade LLM router**: `src/services/llm.py get_llm(task_type)` — "classify" model
   rẻ, "generate" model mạnh, "judge" PHẢI khác generate (raise nếu trùng — chống
   self-preference). Structured output bắt buộc `method="function_calling"` (json_schema
-  strict bị OpenRouter 400). max_tokens theo task — free-tier quota thấp.
+  strict bị OpenRouter 400). max_tokens theo task — free-tier quota thấp. Key
+  rotation CSV (`_KeyRotator`, cooldown đến 00:00 UTC khi 429/402); extra_body
+  fallback chain chỉ khi provider=openrouter (Gemini 400 với trường "models").
 - **Không suy diễn**: thiếu dữ kiện → "Not available" / "Insufficient Evidence" / abstain
   tường minh; snippet evidence phải chép nguyên văn; claim không resolve về paper có
   citation không được vào nội dung duyệt (approval chặn unsupported, FR-APR-09).

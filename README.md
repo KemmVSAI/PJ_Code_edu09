@@ -61,8 +61,9 @@ Các biến bắt buộc / hay dùng:
 
 | Biến | Ý nghĩa | Bắt buộc? |
 |---|---|---|
-| `LLM_PROVIDER` | `openai` hoặc `openrouter` | ✅ |
-| `OPENROUTER_API_KEY` | key LLM (bắt đầu `sk-or-v1-`) | ✅ khi provider=openrouter |
+| `LLM_PROVIDER` | `openai`, `openrouter` hoặc `gemini` (Gemini qua endpoint tương thích OpenAI) | ✅ |
+| `OPENROUTER_API_KEYS` | key(s) LLM bắt đầu `sk-or-v1-` — CSV được phép, xoay vòng khi 429/402 | ✅ khi provider=openrouter |
+| `GEMINI_API_KEYS` | key(s) Google AI Studio — CSV được phép, xoay vòng như trên | ✅ khi provider=gemini |
 | `MODEL_CLASSIFY` | model rẻ cho screening/routing (vd `particle-ai/particle-1:free`) | nên đặt |
 | `MODEL_GENERATE` | model mạnh cho summary/RAG/generate (vd `recursive/flint-v1.0:free`) | nên đặt |
 | `MODEL_JUDGE` | model chấm eval — **phải khác** `MODEL_GENERATE` | nên đặt |
@@ -163,13 +164,16 @@ export) tốn ~8-10 calls. Nếu giữa demo gặp 429 → hệ thống trả `c
 ### 9. Chạy test + eval
 
 ```bash
-make test                # pytest 137 test (không cần API key)
+make test                # pytest 283 test (không cần API key)
 make lint                # ruff
 make eval                # eval offline stub
 python scripts/run_e2e_scenarios.py   # E2E 8 kịch bản — cần backend + key (≈20 LLM calls)
-python scripts/eval_screening_f1.py   # Macro-F1 (≈15 LLM calls)
+python scripts/eval_screening_f1.py   # Macro-F1 trên corpus 53 paper (≈53 LLM calls; --resume tái dùng kết quả cũ)
 python scripts/eval_output_metrics.py # Summary/Citation/RAG (≈10 LLM calls)
 ```
+
+Kết quả hiện tại: Screening Macro-F1 **0.805 ≥ 0.80 (PRD)** trên 53 paper
+human-adjudicated — chi tiết [docs/gate-3.md](docs/gate-3.md).
 
 Bằng chứng kết quả: [docs/gate-2.md](docs/gate-2.md) · [docs/gate-3.md](docs/gate-3.md) · [docs/test_report.md](docs/test_report.md) · [eval/results/](eval/results/).
 
@@ -245,7 +249,7 @@ src/
                      auth_service, llm, docx
   config.py          Pydantic Settings
   main.py            App entry point
-tests/               pytest suite (277 test, mock LLM)
+tests/               pytest suite (283 test, mock LLM)
 scripts/             Hook ghi log AI + eval/E2E scripts
 frontendvip/         Frontend React 18 + Vite + TS (pnpm)
   client/pages/      Route components
@@ -267,6 +271,9 @@ docker-compose.yml   Chạy backend bằng Docker
 
 ## Technical Guidebook
 
+> Giáo trình mẫu của khóa (15 chương trong `docs/guide/` — chỉ số dưới là 10
+> chương chính của bản online; `docs/guide/` không thuộc scope sửa của đội).
+
 | Chương | Nội dung | Thời gian |
 |---|---|---|
 | 1 | Lời mở đầu — mục tiêu, cách sử dụng | 15 phút |
@@ -274,7 +281,7 @@ docker-compose.yml   Chạy backend bằng Docker
 | 3 | Thiết kế kiến trúc — 3-tier, diagram, ADR | 6 giờ |
 | 4 | LangGraph Agent — state, node, edge, tool, RAG | 8 giờ |
 | 5 | FastAPI — routes, validation, error handling, streaming | 6 giờ |
-| 6 | Giao diện — Next.js và Streamlit | 6 giờ |
+| 6 | Giao diện — React 18 + Vite (bản LitReview) | 6 giờ |
 | 7 | DevOps — Docker, CI/CD, deploy, logging | 6 giờ |
 | 8 | Kiểm thử — unit test, integration test, RAGAS | 4 giờ |
 | 9 | Demo Day — 10 deliverables, checklist | 2 giờ |
@@ -293,12 +300,12 @@ bằng bất kỳ markdown viewer nào.
 | 2 | README | `README.md` | ✅ Viết riêng cho LitReview Agent |
 | 3 | Architecture diagram | `docs/architecture_diagram.md` | ✅ Khớp hệ thống thật |
 | 4 | AI logs | LangSmith (3 biến môi trường) + auto AI usage logging | ✅ Hook 6 tool hoạt động, pre-push đẩy server |
-| 5 | Live URL | deploy Render/Vercel | ⏳ Sẵn sàng deploy (Dockerfile + netlify.toml) |
+| 5 | Live URL | [FE https://litreview-107.vercel.app](https://litreview-107.vercel.app) · [BE https://pjcodeedu09-production-c28315b6.up.railway.app/health](https://pjcodeedu09-production-c28315b6.up.railway.app/health) | ✅ Deploy 04/12, smoke test pass |
 | 6 | Video demo | [Google Drive](https://drive.google.com/file/d/1N_WBlErEW4P9sCbdTrIZkeILd4tMFh2t/view?usp=sharing) | ✅ 3 phút, flow end-to-end |
-| 7 | Pitch deck | `presentation/` | ⏳ Outline 10 slide sẵn (docs/pitch_and_qa.md) |
+| 7 | Pitch deck | `presentation/` + [docs/pitch_and_qa.md](docs/pitch_and_qa.md) | ✅ Slide + kịch bản Q&A phản biện |
 | 8 | Development journal | `JOURNAL.md` | ✅ Điền thật theo sprint |
 | 9 | Worklog | `WORKLOG.md` | ✅ Điền thật theo ngày |
-| 10 | Evaluation evidence | `eval/` + `docs/test_report.md` | ✅ F1/Faithfulness/Traceability/E2E + manual 5 TC |
+| 10 | Evaluation evidence | `eval/` + `docs/test_report.md` | ✅ Macro-F1 0.805 ≥ target, Faithfulness/Traceability 1.0, E2E 14/14 |
 
 ## Tech stack
 
@@ -306,9 +313,9 @@ bằng bất kỳ markdown viewer nào.
 |---|---|
 | Agent | LangGraph 1.x + LangChain ≥1.4 |
 | Backend | FastAPI ≥0.141 + Uvicorn |
-| LLM | OpenRouter/OpenAI-compatible API, model cấu hình trong `.env` (cascade classify/generate/judge) |
+| LLM | OpenRouter / Gemini / OpenAI-compatible API, key rotation CSV, cascade classify/generate/judge |
 | Giao diện | React 18 + Vite + TypeScript + TailwindCSS (frontendvip/, pnpm) |
-| Lint / test | ruff + pytest (277 test) + vitest + tsc |
+| Lint / test | ruff + pytest (283 test) + vitest + tsc |
 | DevOps | Docker + GitHub Actions (self-hosted runner) |
 
 ## AI usage logging

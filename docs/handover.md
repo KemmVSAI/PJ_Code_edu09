@@ -10,19 +10,24 @@
 src/
   main.py                  App entry, mount /api/v1, /health (openalex_mode)
   config.py                Pydantic Settings — mọi env var, giá trị mặc định
-  api/routes.py            32 endpoint: auth(4) + session/ownership + W1–W5 + chat
+  api/routes.py            41 endpoint: auth(4) + session/ownership + W1–W5 + chat + SSE stream
   models/schemas.py        Pydantic contracts: PaperOut, SessionOut, Rank*, Draft*, Auth*
   services/
-    session_store.py       NƠI DUY NHẤT chạm SQLite (41 hàm; WAL, per-thread conn)
+    session_store.py       NƠI DUY NHẤT chạm SQLite (47 hàm; WAL, per-thread conn)
     openalex.py            Connector search/get_by_id; normalize work JSON
     venue_quality.py       Bảng tra hạng venue (CORE A*/A/B/C + SJR Q1/Q2), lru_cache
     ranking_service.py     Ranking 4 tiêu chí — DETERMINISTIC, 0 LLM
-    screening.py           LLM 4 nhãn + evidence; retry; fail → không gán nhãn giả
+    screening.py           LLM 4 nhãn + evidence; retry; fail → không gán nhãn giả;
+                           prompt v2 boundary-calibrated (F1 0.805)
     summary_service.py     Tóm tắt 5 trường; "Not mentioned" khi thiếu
     rag_service.py         RAG trên Confirmed Corpus; abstain khi thiếu evidence
-    generator_service.py   Matrix (không LLM) + Draft + claim resolve/verify
+    generator_service.py   Matrix (không LLM) + Draft + claim resolve/verify + NLI check
     auth_service.py        scrypt + token hash-at-rest + ownership
     llm.py                 get_llm(task) — cascade classify/generate/judge + fallback
+                           + key rotation (OPENROUTER_API_KEYS / GEMINI_API_KEYS CSV)
+    query_preprocess.py    Tách năm + strip cụm lệnh + LLM rewrite 3 nhóm (LRU 256)
+    bibtex_service.py      Xuất BibTeX + RIS từ Confirmed Corpus
+  observability.py         (src/) Prometheus /metrics + 4 chỉ số LLM/rate-limit + OTel → Jaeger (OTEL_ENABLED)
   agents/
     graph.py               LangGraph ReAct: entry→guardrail→reason→act→(HITL)→finalize
     state.py               AgentState — THÊM NODE PHẢI SỬA STATE (CLAUDE.md)
@@ -34,7 +39,7 @@ frontendvip/client/
   lib/paper-adapter.ts     Map Paper BE → UI shape
   lib/use-api.ts           React hooks gọi api.ts
   pages/                   Index (dashboard) / ResearchChat / ReviewExport (Draft Editor tích hợp — /draft-editor redirect)
-  components/research/     Tab Search/Screening/Summary/RAG/Matrix + workspace hooks
+  components/research/     Tab AcademicSearch/SmartScreening/QaView (1 chat)/CompareView (Summary+Matrix)/ReviewExport + workspace hooks
   i18n/                    VI/EN — thêm key cả 2 locale
 ```
 
@@ -56,7 +61,7 @@ frontendvip/client/
 ```powershell
 ruff check src/ tests/        # CI dùng ruff MỚI HƠN local — nếu local pass mà
                               # CI fail I001: chạy `ruff --fix` rồi xem lại
-pytest tests/ -q              # 222 test, không cần API key
+pytest tests/ -q              # 283 test, không cần API key
 cd frontendvip; npx tsc --noEmit; npx vitest --run   # FE
 ```
 
@@ -65,12 +70,14 @@ Việt — đã có lần CI fail vì import sort (ruff version chênh), đừng
 
 ## 4. Việc tiếp theo đã biết — nhận bàn giao là làm ngay
 
+> Cập nhật 04/12: Deploy production ✅ (FE https://litreview-107.vercel.app · BE
+> https://pjcodeedu09-production-c28315b6.up.railway.app) và Pilot 15 feedback ✅
+> — 2 việc ưu tiên cao nhất đã xong. Macro-F1 0.805 đạt target.
+
 | Việc | Ở đâu đã ghi | Ưu tiên |
 |---|---|---|
-| Deploy production (Render + Netlify) — rồi điền URL vào gate-3.md mục 1 | docs/gate-3.md + test_report.md mục 4 rủi ro #1 | Cao nhất |
-| Pilot ≥5 user — rồi điền số thật vào gate-3.md mục 6 + mở rộng feedback_to_changes.md | value_quantification.md mục 6.1 | Cao |
-| Dashboard vận hành (query DB → 1 trang admin) | tradeoffs_and_operations.md mục 3 (metric + ngưỡng định nghĩa xong) | Sau deploy |
-| Human annotation F1 (2 annotator, PRD 15.2) | metrics_summary.json next_steps | Trung |
+| Human annotation F1 lớp Partially (2 annotator người thật — tool `scripts/annotate_labels.py` sẵn sàng) | eval/datasets/screening_labels.jsonl (labeler1/labeler2/adjudicated_by) | Cao |
+| Dashboard vận hành (query DB → 1 trang admin) | tradeoffs_and_operations.md mục 3 (metric + ngưỡng định nghĩa xong) | Trung |
 | Slides Demo Day (từ outline sẵn) | pitch_and_qa.md Phần 1 | Trước Demo Day |
 | Full-text PDF + đa nguồn (US-08) | PRD P2; điểm mở: source_type/chroma config | Dài hạn |
 | Role-based quyền Reviewer | PRD mục roles; ownership đã ở tầng route | Dài hạn |
@@ -80,8 +87,10 @@ Việt — đã có lần CI fail vì import sort (ruff version chênh), đừng
 
 | Triệu chứng | Nguyên nhân | Xử lý |
 |---|---|---|
-| `429` / `failed` screening | Hết quota OpenRouter 50 req/ngày | Chờ reset 00:00 UTC; KHÔNG "fix" bằng silent fallback |
+| `429` / `failed` screening | Hết quota LLM 50 req/ngày (OpenRouter/Gemini free) | Key rotation CSV tự chuyển key; nếu vẫn 429 chờ reset 00:00 UTC; KHÔNG "fix" bằng silent fallback |
+| `403` lẻ tẻ khi screening | Gemini capacity tạm thời (transient) | Retry — classify_paper đã retry 1 lần; chạy lại phần failed qua `eval_screening_f1.py --resume` |
 | `400 Request path cannot be relayed` | Sự cố OpenRouter platform | Test curl trực tiếp; chờ |
+| Gemini 503 capacity | model lớn quá tải | Smart defaults `":free"` → flash-lite; hoặc chờ |
 | `/rank` 404 "Paper không trong Working Set" | Paper chưa add vào session | POST /sessions/papers trước |
 | FE trắng trang khi thêm paper | (đã fix BUG-B) paper thiếu trường | Đảm bảo mapApiPaper nhận đủ trường |
 | CI fail I001 import sort | ruff version chênh local vs runner | `ruff --fix` + commit |

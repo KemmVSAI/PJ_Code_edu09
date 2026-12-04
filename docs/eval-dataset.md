@@ -45,7 +45,7 @@ cho 5 metric trong số đó**:
 
 | Dataset | Nguồn | Lý do chọn |
 |---|---|---|
-| **Corpus papers (50 bài)** | **OpenAlex API — tìm theo đúng Research Question của session eval** (vd query `retrieval-augmented generation hallucination`, sort `cited_by_count:desc`, lọc 2020–2025, lấy 50 bài đầu) | PRD mục 8: OpenAlex là nguồn duy nhất; API mở, metadata + abstract công khai, có DOI truy xuất được; mock API đã có sẵn cùng schema |
+| **Corpus papers (kế hoạch 50 bài — thực tế 53 sau dedupe)** | **OpenAlex API — tìm theo đúng Research Question của session eval** (vd query `retrieval-augmented generation hallucination`, sort `cited_by_count:desc`, lọc 2020–2025, lấy 50 bài đầu) | PRD mục 8: OpenAlex là nguồn duy nhất; API mở, metadata + abstract công khai, có DOI truy xuất được; mock API đã có sẵn cùng schema |
 | **Human reference labels (screening)** | **2 thành viên nhóm gán nhãn** đọc abstract, chấm Relevant / Partially Relevant / Not Relevant / Insufficient Evidence; **adjudication** khi 2 người lệch (người thứ 3 hoặc thảo luận) | PRD mục 15.2: Human Reference Label do 2 annotator gán, không dùng `final_classification` |
 | **Claim + support nhãn** | Sinh từ **output thật của Generator** trên corpus eval, rồi **2 người chấm** supported / partially_supported / unsupported theo rubric (Q-05) | Không thể tự tạo trước — claim là output AI; chấm sau khi chạy |
 | **Summary faithfulness nhãn** | Sinh từ **output Summary thật**, chấm từng trường so với abstract nguồn | Vì sao nguồn | Như trên |
@@ -156,7 +156,7 @@ scenarios:
 | Chốt **chủ đề eval** (Q-02) — quyết định query OpenAlex | QA | Cuối tuần 2 |
 | Chốt **rubric chấm** Summary/Claim (Q-05) | QA | Nháp W3, chốt W4 |
 | Phân công **2 annotators** (A-05) | Team | Trước khi gán nhãn |
-| Xác nhận **nạp credit LLM** đủ chạy corpus 50 bài | Product | Trước Bước 3 |
+| Xác nhận **nạp credit LLM** đủ chạy corpus 53 bài (hoặc dùng `--resume` để tái dùng nhãn đã có) | Product | Trước Bước 3 |
 
 > Các script `build_eval_corpus.py`, `label_screening.py`, `run_eval_pipeline.py`
 > nêu ở bước 1–3 **chưa viết** — đây là kế hoạch xây dựng; viết theo thứ tự W2

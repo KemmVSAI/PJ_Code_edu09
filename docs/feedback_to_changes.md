@@ -57,15 +57,15 @@
 | FB-07 | Summary thiếu provenance | Provenance từng trường + not_mentioned + user duyệt | ✅ Có từ trước (PRD) |
 | FB-08 | Q&A 2 chế độ khó hiểu | Hợp nhất 1 chat — agent tự routing 3 nhánh (evidence/tổng hợp/abstain) | ✅ Done (02/12) |
 | FB-09 | Phân biệt corpus vs external discovery | search_knowledge chỉ corpus; search_openalex trả danh sách + hướng dẫn Add, không tự thành evidence | ✅ Đầy đủ (02/12) |
-| FB-10 | Citation ≠ claim chứng minh | citation_rules cấm bịa; claim resolve paper+chunk; unsupported chặn Approve/Export (FR-APR-09); judge eval faithfulness | 🟡 Một phần (giới hạn MVP) |
+| FB-10 | Citation ≠ claim chứng minh | citation_rules cấm bịa; claim resolve paper+chunk; unsupported chặn Approve/Export (FR-APR-09); **NLI check evidence↔claim trên từng claim** — weak → partially_supported, contradict → unsupported (04/12) | ✅ Done (04/12, `1d7aab2`) |
 | FB-11 | Multi-turn mất ngữ cảnh | prev_query + pronoun rewrite + checkpointer | ✅ Có từ trước |
 | FB-12 | Không giải thích khi không trả lời được | 3 answer_status + NO_DIRECT_MATCH trả chunks gần nhất + prompt dạy nêu giới hạn | ✅ Done |
 | FB-13 | Generate ghi đè nội dung đã edit/approve | Approval Snapshot bất biến + hash + chặn export lệch corpus_version (FR-APR) | ✅ Có từ trước (PRD) |
 | FB-14 | Lỗi hiển thị như kết quả thường | failed/timeout tách nhãn; Loading/Retry UI; 429 Retry-After; global 500 JSON + trace_id | ✅ Done (01–02/12) |
 | FB-15 | Thiếu observability AI agent | Prometheus /metrics + 4 custom LLM metrics; Grafana + Jaeger; LangSmith env; load test 20 users 0 lỗi 5xx | ✅ Done (02/12) |
 
-Tỷ lệ: **13/15 đã giải quyết hoặc có sẵn** · 2 một phần (FB-04 ghi chú UI, FB-10
-giới hạn LLM mức MVP) · 1 defer có lý do (FB-05 — score thuộc OpenAlex).
+Tỷ lệ: **14/15 đã giải quyết hoặc có sẵn** · 1 một phần (FB-04 ghi chú UI) ·
+1 defer có lý do (FB-05 — score thuộc OpenAlex).
 
 ## Kết luận
 
