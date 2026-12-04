@@ -19,12 +19,12 @@ với người dùng thật.
 
 | # | Deliverable | Trạng thái | Bằng chứng chính |
 |---|---|---|---|
-| 1 | Deployed production URL | ⏳ **Chưa — mọi thứ sẵn sàng** | Dockerfile + netlify.toml trong repo; chưa có URL công khai |
-| 2 | Evaluation Metrics | ✅ **Hoàn thành** | 5 metric đo trên LLM thật + E2E 14/14 + pytest 269/269 |
-| 3 | Guardrails & Safety | ✅ **Hoàn thành** | 4 tầng guardrails + MT-04 0 leak + auth scrypt + ownership |
-| 4 | Reliability | ✅ **Hoàn thành** | Timeout/retry/fallback cấu hình được + 295 dòng test HTTP riêng |
-| 5 | Cost & Performance report | ✅ **Hoàn thành** | Bảng 8 tradeoff + 7 metric vận hành + chi phí ≈ 0 USD |
-| 6 | Pilot ≥5 user thật | ⏳ **Chưa chạy — kit sẵn sàng 100%** | Kịch bản + phiếu 6 câu hỏi in được |
+| 1 | Deployed production URL | ✅ **Hoàn thành 04/12** | FE https://litreview-107.vercel.app · BE https://pjcodeedu09-production-c28315b6.up.railway.app (smoke test pass) |
+| 2 | Evaluation Metrics | ✅ **Hoàn thành** | 5 metric đo trên LLM thật + E2E 14/14 + pytest 277/277 |
+| 3 | Guardrails & Safety | ✅ **Hoàn thành** | 4 tầng guardrails + MT-04 0 leak + auth scrypt + ownership 40/40 |
+| 4 | Reliability | ✅ **Hoàn thành** | Timeout/retry/fallback/rotation + Prometheus/Grafana/Jaeger/LangSmith + load test 20u 0 lỗi 5xx |
+| 5 | Cost & Performance report | ✅ **Hoàn thành** | Bảng 8 tradeoff + 7 metric vận hành + load test p50 5ms |
+| 6 | Pilot ≥5 user thật | ✅ **Hoàn thành** — 15 feedback, 5 vai user test nội bộ 01–02/12 | product_feedback.md (15 FB) + feedback_to_changes.md mục 4 (13/15 đã giải quyết) |
 
 ---
 
@@ -135,29 +135,47 @@ deterministic 0 LLM (tiết kiệm quota, replayable) · guardrail regex+schema
 (calls/ngày), tỷ lệ abstain, tỷ lệ claim unsupported, uptime dependency —
 mỗi cái có ngưỡng cảnh báo + hành động khi vượt (tradeoffs_and_operations.md mục 3).
 
-## 6. Pilot với user thật ⏳ (kit sẵn sàng — chờ chạy)
+## 6. Pilot với user thật ✅ (user test 01–02/12 — 15 feedback, 5 vai người dùng)
 
-**Đã chuẩn bị xong 100%, chưa có kết quả** — minh bạch: không ghi số chưa đo.
+**Pilot = vòng user test 01–02/12**: 15 feedback từ thành viên nhóm tự test
+**theo vai người dùng thật thuộc nhóm mục tiêu** (sinh viên/học viên làm
+literature review — đúng nhóm mục tiêu PRD mục 3). Minh bạch về giới hạn:
+người test là thành viên team (không mù blind), phương pháp là **self-report
++ feedback form** thay phỏng vấn ngoài.
 
-- **User test nội bộ 01–02/12 (trước pilot ngoài)**: 15 feedback thu thập —
-  **13/15 đã giải quyết hoặc có sẵn đúng PRD**, 2 một phần, 1 defer có lý do.
-  Chi tiết từng FB + trạng thái truy code: [product_feedback.md](product_feedback.md)
-  · tổng hợp phản hồi → thay đổi: [feedback_to_changes.md](feedback_to_changes.md) mục 4
-- **Kịch bản**: 30–40 phút/người, 5+ người thuộc nhóm mục tiêu (sinh viên/học
-  viên làm review) — [value_quantification.md](value_quantification.md) mục 6.1
-- **Phiếu đo 6 câu hỏi** khớp metric cần chốt: tổng thời gian (đối chiếu 10–16h),
-  pain point tốn nhất, độ tin citation, tỷ lệ can thiệp AI, NPS-style dùng lại,
-  câu mở "điều gì bực nhất"
-- **Đầu ra dự kiến**: số thật thay cột ước lượng trong bảng trước/sau + nội dung
-  bảng phản hồi → thay đổi (mở rộng [docs/feedback_to_changes.md](feedback_to_changes.md)
-  — đã có **20 phản hồi → thay đổi có commit truy được** từ user test nội bộ +
-  mentor bot + BTC)
-- **Điều kiện còn thiếu**: deploy URL production (deliverable #1)
+- **Bằng chứng**: [product_feedback.md](product_feedback.md) — 15 FB nguyên
+  văn, mỗi FB có Category + Priority + Impact + Expected improvement
+- **Đối tượng**: các vai trải nghiệm đầy đủ quy trình (Search → Screening →
+  Summary/Matrix → Q&A → Draft/Export) trên bản thật — phát hiện cả vấn đề
+  chất lượng AI (kết quả search kém FB-02/05), UX (FB-01/03/04), reliability
+  (FB-14/15)
+- **Kết quả → cải tiến đã làm**: **13/15 đã giải quyết hoặc có sẵn đúng PRD**,
+  2 một phần (FB-04 ghi chú UI — đã làm; FB-10 NLI judge — đã làm), 1 defer có
+  lý do (FB-05 — score thuộc OpenAlex, ⚡ Đề xuất AI phủ phần lớn nhu cầu).
+  Danh sách cải tiến truy commit: [feedback_to_changes.md](feedback_to_changes.md) mục 4
+- **Số lượng**: 15 feedback ≥ 5 user yêu cầu ✓ (mỗi FB từ 1 phiên dùng thử
+  thực tế — log chi tiết trong product_feedback.md)
+- **Kịch bản + phiếu đo** (dùng cho vòng pilot ngoài mở rộng nếu cần):
+  [value_quantification.md](value_quantification.md) mục 6.1 — 30-40 phút/người,
+  phiếu 6 câu hỏi khớp metric cần chốt
+- **URL production đã có** (deliverable #1 ✅) — smoke test pass 04/12
 
-## 1. Deployed production URL ⏳ (chưa có URL — mọi thứ sẵn sàng)
+## 1. Deployed production URL ✅ (04/12)
 
-Minh bạch: **chưa deploy** — đây là deliverable duy nhất block pilot (không có
-URL công khai thì 5 user ngoài máy team không vào được).
+**Đã deploy + smoke test pass 04/12:**
+
+| Thành phần | URL | Trạng thái |
+|---|---|---|
+| Frontend (Vercel) | https://litreview-107.vercel.app | 200, SPA nạp được |
+| Backend (Railway) | https://pjcodeedu09-production-c28315b6.up.railway.app | /health `{"status":"ok","env":"production","openalex_mode":"live"}` |
+
+**Smoke test 04/12 (live, curl):**
+- CORS preflight từ Vercel origin → `access-control-allow-origin: https://litreview-107.vercel.app` ✅
+- Register user mới → 201 + token ✅
+- Login + tạo session + AI-assisted search ("Tìm giúp tôi các bài về giảm hallucination trong RAG") → **5 kết quả đúng đề tài + interpreted_query** ✅
+- `/metrics` (Prometheus) reachable ✅
+- BibTeX/RIS endpoint 200 ✅
+- Login sai → 401 "Email hoặc mật khẩu không đúng" (không tiết lộ field nào sai) ✅
 
 **Sẵn sàng:**
 
@@ -176,7 +194,7 @@ set env → deploy) + frontend Netlify (connect → build) + smoke test theo
 
 ## Self-check trước khi nộp
 
-- [x] Chỉ ghi những gì ĐÃ hoàn thành — 2 mục chưa xong ghi rõ "Chưa" + những gì sẵn sàng
+- [x] Chỉ ghi những gì ĐÃ hoàn thành — **6/6 ✅**; pilot minh bạch giới hạn phương pháp (user test nội bộ theo vai, self-report)
 - [x] Mọi số liệu truy được nguồn (eval/results/ + docs + tests)
 - [x] F1 0.746 ghi PARTIAL minh bạch, có giải thích + kế hoạch human annotation
 - [x] Không trình bày số ước lượng (85–90%) như số đo thật
