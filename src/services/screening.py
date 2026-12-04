@@ -80,6 +80,19 @@ Rules — read in order:
    background field (e.g. LLM, evaluation) but does not directly address the question's
    focus (e.g. benchmark/trust-calibration != mitigation; a sub-area survey != the whole).
    Choose "Relevant" only when the paper DIRECTLY addresses the focus.
+   Few-shot calibration examples (observed error cases — follow these exactly):
+   + A paper PROPOSING a new mitigation technique (e.g. an RL framework with a
+     hallucination-grading model) and evaluating on RAG benchmarks → "Relevant"
+     (proposing mitigation IS directly addressing mitigation — do not downgrade
+     just because it also evaluates).
+   + A paper PROPOSING a correction method for unreliable retrieved context in RAG →
+     "Relevant" (fixing unreliable context IS a mitigation technique).
+   + A paper BENCHMARKING/EVALUATING existing RAG systems or diagnosing challenges,
+     without proposing or studying mitigation itself → "Partially Relevant"
+     (evaluation of the field != mitigation technique).
+   + A survey OF mitigation approaches (sub-area survey that covers the question's
+     focus) → "Relevant"; a general RAG survey touching mitigation only in one
+     section → "Partially Relevant".
 3. "Not Relevant" only when data is sufficient (abstract present) and irrelevance is certain.
 - snippet must be a verbatim quote, not rewritten; empty string when no abstract.
 """

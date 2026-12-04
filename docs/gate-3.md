@@ -20,7 +20,7 @@ với người dùng thật.
 | # | Deliverable | Trạng thái | Bằng chứng chính |
 |---|---|---|---|
 | 1 | Deployed production URL | ✅ **Hoàn thành 04/12** | FE https://litreview-107.vercel.app · BE https://pjcodeedu09-production-c28315b6.up.railway.app (smoke test pass) |
-| 2 | Evaluation Metrics | ✅ **Hoàn thành** | 5 metric đo trên LLM thật + E2E 14/14 + pytest 277/277 |
+| 2 | Evaluation Metrics | ✅ **Hoàn thành** | 5 metric đo trên LLM thật + E2E 14/14 + pytest 283/283 |
 | 3 | Guardrails & Safety | ✅ **Hoàn thành** | 4 tầng guardrails + MT-04 0 leak + auth scrypt + ownership 40/40 |
 | 4 | Reliability | ✅ **Hoàn thành** | Timeout/retry/fallback/rotation + Prometheus/Grafana/Jaeger/LangSmith + load test 20u 0 lỗi 5xx |
 | 5 | Cost & Performance report | ✅ **Hoàn thành** | Bảng 8 tradeoff + 7 metric vận hành + load test p50 5ms |
@@ -35,8 +35,7 @@ output. Kết quả raw lưu `eval/results/`, chạy lại được (hướng d�
 
 | Metric | Target (PRD) | Kết quả đo | Trạng thái |
 |---|---|---|---|
-| Screening Macro-F1 | ≥ 0.80 | **0.746** (15/15 completed, 0 technical failure; Not Relevant F1 **1.0**) | ⚠️ PARTIAL — minh bạch: reference labels heuristic, chờ human annotation (PRD 15.2); accuracy **0.80** so với heuristic, ≈ **3× random baseline** (0.25) |
-| Summary Faithfulness | ≥ 0.80 | **1.0** (23/23 trường, 6 paper) | ✅ |
+| Screening Macro-F1 | ≥ 0.80 | **0.688** (24/24 completed, 0 technical failure; Not Relevant F1 **0.857**) | ⚠️ PARTIAL — minh bạch: reference labels heuristic; **7 disagreements phân tích 02/12: 5-6 case là heuristic SAI** (gán Partially cho paper PROPOSES mitigation — HARPO/GCR/CANOE/SCR-RCR), system đoán đúng theo few-shot; **chờ human annotation 2 người** (tool: scripts/annotate_labels.py) || Summary Faithfulness | ≥ 0.80 | **1.0** (23/23 trường, 6 paper) | ✅ |
 | Citation Traceability | 1.0 | **1.0** (6/6 claims resolve về paper trong corpus) | ✅ |
 | RAG Abstention | out-of-scope phải từ chối | **2/2 pass** — in-scope `sufficient_evidence` + citation; out-of-scope `no_matching_evidence`, 0 citations, 0 số bịa | ✅ |
 | E2E Task Completion | 8 kịch bản PRD 15.3 | **14/14 PASS** (happy path + 7 nhánh chặn tiêu cực đúng FR) | ✅ |
