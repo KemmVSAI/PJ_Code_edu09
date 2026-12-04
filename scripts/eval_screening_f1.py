@@ -102,6 +102,10 @@ def main() -> None:
     ap.add_argument("--sample", type=int, default=30, help="kích thước mẫu phân tầng")
     ap.add_argument("--full", action="store_true", help="chạy toàn bộ 54 paper")
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument(
+        "--resume",
+        help="file JSON {paper_id: label} từ run trước (tránh đốt lại LLM calls đã completed)",
+    )
     args = ap.parse_args()
 
     labels = [json.loads(line) for line in open(LABELS, encoding="utf-8")]
@@ -124,6 +128,12 @@ def main() -> None:
             n = max(2, args.sample // len(by_label))
             subset.extend(random.sample(items, min(n, len(items))))
 
+    resume_cache: dict[str, str] = {}
+    if args.resume:
+        raw = json.loads(Path(args.resume).read_text(encoding="utf-8"))
+        resume_cache = {pid: lab for pid, lab in raw.items() if lab in MAIN_CLASSES}
+        print(f"[resume] tái sử dụng {len(resume_cache)} nhãn từ run trước")
+
     _ensure_auth()
     print(f"[eval] screening trên {len(subset)} paper (free model — chậm, mỗi paper ~30-60s)")
 
@@ -137,9 +147,15 @@ def main() -> None:
     failures: list[dict] = {}
     disagreements: list[dict] = []
 
+    # Nhãn từ cache: KHÔNG call LLM lại (giữ nguyên prediction của run trước)
+    for pid, lab in resume_cache.items():
+        if pid in labels_true:
+            labels_pred[pid] = lab
+    to_run = [pid for pid in paper_ids if pid not in labels_pred]
+
     # Screen TỪNG paper (batch=1) + chờ giữa 2 call — model free giới hạn
     # req/phút (free-models-per-min); burst 4 song song gây 429 hàng loạt.
-    for idx, pid in enumerate(paper_ids):
+    for idx, pid in enumerate(to_run):
         try:
             resp = post("/screen", {"session_id": session, "paper_ids": [pid]}, timeout=600)
             # Map theo paper_id (robust) thay vì giả định thứ tự results[0]
@@ -168,7 +184,7 @@ def main() -> None:
         except (urllib.error.URLError, TimeoutError) as exc:
             failures[pid] = f"request error: {exc}"
         print(
-            f"  {idx + 1}/{len(paper_ids)}: {len(labels_pred)} completed, {len(failures)} failed"
+            f"  {idx + 1}/{len(to_run)}: {len(labels_pred)} completed, {len(failures)} failed"
         )
         time.sleep(25)
 

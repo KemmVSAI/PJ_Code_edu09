@@ -46,7 +46,7 @@ def heuristic_label(paper: dict) -> tuple[str, str]:
 
 
 def main():
-    papers = [json.loads(l) for l in open(DATASET, encoding="utf-8")]
+    papers = [json.loads(line) for line in open(DATASET, encoding="utf-8")]
     out = Path(OUT)
     rows = []
     for p in papers:

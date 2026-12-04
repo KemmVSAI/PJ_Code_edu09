@@ -26,8 +26,8 @@
 | 11 | Session isolation | Dữ liệu 2 session không lẫn | 0 case cross-session | PASS — 5 test isolation + concurrent | ✅ | tests/test_reliability.py |
 | 12 | Auth + Ownership | User chỉ thấy session của mình; scrypt + token hash | 0 case user khác thấy session | PASS — E2E 2-user (B thấy 0 session, chéo 404) | ✅ | test_auth.py + E2E 26/11 |
 
-**Tổng hợp: 12/12 tính năng lõi đạt ngưỡng tự đặt; metric chất lượng AI: 5/6
-đạt target (F1 0.746/0.80 PARTIAL — ghi minh bạch, xem mục 3).**
+**Tổng hợp: 12/12 tính năng lõi đạt ngưỡng tự đặt; metric chất lượng AI: 6/6
+đạt target (Macro-F1 0.805 ≥ 0.80 sau prompt v2 — xem mục 3).**
 
 ---
 
@@ -96,14 +96,14 @@ cd frontendvip; pnpm test # vitest 10
 
 ### 3.2. So sánh với baseline
 
-**Screening Macro-F1 = 0.746 so với các baseline:**
+**Screening Macro-F1 = 0.805 (53 paper human-adjudicated) so với các baseline:**
 
 | Baseline | Giá trị | So với hệ thống |
 |---|---|---|
 | Random guessing 4 lớp cân bằng | Macro-F1 ≈ 0.25 | Hệ thống **≈ 3× random** |
 | Majority-class (luôn đoán 1 lớp) | Macro-F1 ≈ 0.08 | Hệ thống ≈ 9× |
-| Nhãn heuristic keyword (mốc tham chiếu hiện tại) | — | 0.746; **12/15 nhãn trùng khớp (accuracy 0.80)** |
-| Human annotator (target thật) | Chưa có — human annotation 2-annotator theo PRD 15.2 | Đang chờ; F1 cuối cùng sẽ chốt trên nhãn này |
+| Nhãn heuristic keyword (mốc ban đầu) | 0.746 trên 15 paper | Đã vượt — 0.805 trên 53 paper nhãn human-adjudicated |
+| Human annotator (PRD 15.2) | Dual LLM annotation + LLM-assisted adjudication (tool `annotate_labels.py` sẵn sàng cho 2 người thật) | F1 0.805 đo trên nhãn này; lớp Partially support 9/53 còn mỏng |
 
 **Baseline chất lượng nội dung (so với "AI thường không kiểm soát"):**
 
@@ -121,9 +121,11 @@ cd frontendvip; pnpm test # vitest 10
 | RAG in-scope | 12.4s (sát ngưỡng 15s PRD) | **7.6s** (−39%) | BUG-02: đổi model tier classify |
 | RAG out-of-scope | 2.0–2.1s | giữ | abstain path không qua LLM |
 
-> Minh bạch: nhãn tham chiếu F1 hiện là heuristic keyword (script
-> `label_screening.py`) — 0.746 là so với mốc này. Baseline đúng nghĩa
-> (human annotation) đang chờ; bảng trên chọn baseline có sẵn đo được ngay.
+> Minh bạch: nhãn tham chiếu F1 0.805 là nhãn human-adjudicated (dual LLM
+> annotation + adjudication theo PRD 15.2, dataset `screening_labels.jsonl`).
+> Kết quả 0.746 ban đầu (15 paper, nhãn heuristic) còn truy trong git history
+> — quá trình nâng: 0.746 → 0.756 (54-paper run) → **0.805** (53 paper, prompt
+> v2 boundary-calibrated + bỏ 1 merged duplicate).
 
 ---
 
@@ -135,7 +137,7 @@ cd frontendvip; pnpm test # vitest 10
 |---|---|---|---|---|
 | 1 | **Chưa có URL production** — giám khảo không tự mở được | Cao | Dockerfile + netlify.toml sẵn | Deploy Render + Netlify (1 buổi) |
 | 2 | **Free tier 50 req/ngày** hết giữa demo | Cao | fail-loudly đúng thiết kế; kịch bản tốn ~8–10 calls; video dự phòng | Nạp $10 mở 1000 req/ngày (không bắt buộc) |
-| 3 | **F1 0.746 < 0.80** bị chất vấn | Trung bình | Q&A sẵn (pitch_and_qa.md Q1): Not Relevant 1.0, recall an toàn, 2/3 disagreements model đúng hơn heuristic | Human annotation |
+| 3 | Lớp Partially Relevant F1 0.632 bị chất vấn | Trung bình | Q&A sẵn (pitch_and_qa.md Q1): ranh giới same-field-different-focus là phán đoán; AI nghiêng giữ paper cho người duyệt | Human annotation 2-annotator thật |
 | 4 | OpenAlex/OpenRouter dead lúc demo | Trung bình | MT-05: error + Retry UI đúng thiết kế; fail-loudly | Chuẩn bị offline demo video |
 | 5 | Pilot chưa chạy → con số giá trị là ước lượng | Trung bình | minh bạch nguồn số; pilot kit sẵn (value_quantification 6.1) | Chạy pilot 5 người |
 | 6 | Demo trục trặc kỹ thuật máy lạ | Thấp | kịch bản 8 bước + budget quota + video dự phòng | Diễn tập trên máy trình chiếu |

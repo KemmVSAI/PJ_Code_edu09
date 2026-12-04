@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
 from pathlib import Path
 
 LABELS_PATH = Path("eval/datasets/screening_labels.jsonl")
@@ -31,7 +30,11 @@ LABEL_MAP = {
 
 
 def load() -> list[dict]:
-    return [json.loads(l) for l in LABELS_PATH.read_text(encoding="utf-8").splitlines() if l.strip()]
+    return [
+        json.loads(line)
+        for line in LABELS_PATH.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
 
 
 def save(items: list[dict]) -> None:
@@ -49,10 +52,6 @@ def annotate(labeler: str) -> None:
             continue
         print("=" * 70)
         print(f"[{item['paper_id']}] {item['title']}")
-        abstract = (item.get("heuristic_reason") or "")[:200]
-        corpus_entry = next(
-            (c for c in load() if c["paper_id"] == item["paper_id"]), None
-        )
         print(f"Heuristic (tham khảo): {item['heuristic_label']} — {item['heuristic_reason']}")
         print("Nhãn: r = Relevant | p = Partially | n = Not | i = Insufficient | s = skip | q = quit")
         while True:

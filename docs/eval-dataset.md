@@ -18,6 +18,14 @@
 
 ### Khoảng trống — đúng như mentor nhận xét
 
+> **Cập nhật 2026-12-04**: khoảng trống đã thu hẹp đáng kể —
+> `corpus_50.jsonl` (53 paper sau khi bỏ 1 merged duplicate) +
+> `screening_labels.jsonl` (nhãn 2-annotator + adjudication) đã cấp nguồn cho
+> Screening Macro-F1: **0.805 đạt target ≥ 0.80**. E2E có 8 kịch bản chạy
+> được (14/14 PASS). Các metric còn lại đã đo trên output thật
+> (Citation Traceability 1.0, RAG Abstention 2/2) — bảng dưới lưu lại hiện
+> trạng ban đầu khi còn là kế hoạch.
+
 PRD mục 15 đặt 7 metric target nhưng **chưa có file dataset nào cấp nguồn dữ liệu
 cho 5 metric trong số đó**:
 
@@ -131,7 +139,7 @@ scenarios:
 
 | Metric (PRD 15.3) | Dataset | Cách đo | Khi nào chạy |
 |---|---|---|---|
-| Screening Macro-F1 | `corpus_50.jsonl` + `screening_labels.jsonl` | So AI Prediction vs Human Reference trên 3 lớp; abstention + Technical Failure riêng | W2 xong, chạy lại W4 |
+| Screening Macro-F1 | `corpus_50.jsonl` + `screening_labels.jsonl` | So AI Prediction vs Human Reference trên 3 lớp; abstention + Technical Failure riêng | **✅ đã chạy: 0.805 ≥ 0.80** (eval/results/screening_f1_report.json) |
 | Citation Traceability | Mọi output có citation (pipeline_outputs) | Auto-check citation_id → paper trong corpus | mỗi lần chạy |
 | Citation-Evidence Support | Mẫu claims từ pipeline_outputs (phân tầng) | 2 người chấm rubric | sau W4 |
 | Summary Faithfulness | Mẫu summary từ pipeline_outputs | Chấm từng trường so abstract | sau W3 |

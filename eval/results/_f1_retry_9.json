@@ -1,0 +1,16 @@
+{
+ "session_id": "11f3a3990b674a72a69fe9a26a212563",
+ "labels_pred": {
+  "W4412888791": "Partially Relevant",
+  "W4403928879": "Partially Relevant",
+  "W2243910093": "Not Relevant",
+  "W2751052002": "Insufficient Evidence",
+  "W3173197060": "Not Relevant",
+  "W2982608875": "Not Relevant"
+ },
+ "failures": {
+  "W3021338988": "LLM error (attempt 2): Error code: 403",
+  "W4417100876": "LLM error (attempt 2): Error code: 403",
+  "W4392617023": "LLM error (attempt 2): Error code: 403"
+ }
+}

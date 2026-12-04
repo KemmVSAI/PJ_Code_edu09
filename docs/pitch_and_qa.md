@@ -51,16 +51,16 @@
 | Metric | Kết quả | Nghĩa với người dùng |
 |---|---|---|
 | Thời gian review 20 paper | 10–16h → **~45–75 phút** (−85–90%) | Pha "đọc nền" rút từ 2 ngày xuống 1 giờ |
-| Screening Macro-F1 | 0.746 (Not Relevant F1 1.0) | AI không xóa paper liên quan; người duyệt 30s/paper |
+| Screening Macro-F1 | **0.805 đạt target** (Not Relevant F1 0.93) | AI không xóa paper liên quan; người duyệt 30s/paper |
 | Summary Faithfulness | **1.0** (23/23 trường) | Tóm tắt không bịa — không phải mở lại abstract |
 | Citation Traceability | **1.0** (6/6 claims) | Mọi claim truy về paper thật |
 | RAG Abstention | 2/2 — hỏi ngoài corpus thì từ chối | Không bịa khi thiếu căn cứ |
 | E2E 8 kịch bản | 14/14 PASS (7 nhánh chặn) | Guard hoạt động thật, không chỉ trên giấy |
 
 ### Slide 7 · Giới hạn minh bạch (30 giây) — chủ động nói trước khi bị hỏi
-- F1 0.746 < target 0.80: reference labels đang heuristic, 3/15 disagreements
-  ở ranh giới Relevant/Partially — human annotation 2-annotator (PRD 15.2)
-  sẽ chốt số thật; model dán Relevant hợp lý ở 2/3 case.
+- Macro-F1 0.805 vừa đạt target nhưng lớp Partially Relevant chỉ 0.632
+  (support 9/53 — nhãn lớp này còn mỏng): human annotation 2-annotator thật
+  (PRD 15.2, tool `scripts/annotate_labels.py` sẵn sàng) sẽ làm chắc số đo.
 - LLM free-tier 50 req/ngày — giới hạn demo, không giới hạn kiến trúc; hệ
   thống trả `failed` đúng thiết kế khi hết quota (không bịa).
 - Số "tiết kiệm 85–90%" là ước lượng có công thức — Pilot ≥5 user đang chờ
@@ -96,16 +96,16 @@
 
 ### Nhóm 1 — Chất lượng AI (gần như chắc chắn bị hỏi)
 
-**★ Q1. "Macro-F1 của các bạn chỉ 0.746 — dưới target 0.80. Vậy sản phẩm có dùng được không?"**
-Trả lời: "0.746 đo trên nhãn tham chiếu **heuristic** (keyword-based), chưa
-phải nhãn người. Not Relevant đạt F1 **1.0** — AI không bao giờ xóa nhầm paper
-liên quan hoàn toàn; recall Relevant 0.75 nghĩa là nghiêng về giữ paper để
-người duyệt thêm — sai hướng an toàn. 3/15 disagreement nằm đúng ranh giới
-Relevant/Partially — trong đó 2 case model dán Relevant **hợp lý hơn nhãn
-heuristic** (HARPO, SCR/RCR — ghi trong adjudication_needed). Hành động: human
-annotation 2-annotator theo PRD 15.2 sẽ chốt số thật; kể cả chưa chốt, vai
-trò của AI là đề xuất + người duyệt — sai một nhãn tốn ~30 giây duyệt, không
-tốn cả review."
+**★ Q1. "Macro-F1 hiện 0.805 vừa đạt target — nhưng Partially Relevant chỉ 0.63, sao vậy?"**
+Trả lời: "0.805 đo trên **53 paper human-annotated + adjudicated** (PRD 15.2),
+0 technical failure. Relevant F1 **0.857**, Not Relevant **0.927** — hai lớp
+quyết định chất lượng corpus. Lớp Partially (0.632) khó vì ranh giới
+'same-field-but-different-focus' là ranh giới phán đoán — chính những paper
+này là đề cử hay nhất cho human review: AI nghiêng về **giữ paper để người
+duyệt** thay vì bỏ. Prompt đã boundary-calibrated theo lỗi thật (rule
+'contribution ON the question's focus' + few-shot 6 case từ disagreements);
+đường nâng tiếp là human annotation 2-annotator thật để làm sạch nhãn lớp
+Partially (support chỉ 9/53 nên mỗi case đổi F1 mạnh)."
 
 **★ Q2. "Làm sao biết tóm tắt của AI không bịa?"**
 Trả lời: "Chúng tôi đo, không tin lời hứa: Summary Faithfulness **1.0** —

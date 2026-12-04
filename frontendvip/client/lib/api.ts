@@ -608,6 +608,8 @@ export interface GeneratorClaim {
   paper_ids: string[];
   evidence_snippets: string[];
   support_status: "supported" | "partially_supported" | "unsupported";
+  /** NLI judge note (feedback FB-10): lý do hạ grade — hiện dưới claim */
+  nli_note?: string;
 }
 
 export interface DraftInfo {

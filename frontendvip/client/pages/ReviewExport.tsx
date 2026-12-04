@@ -436,6 +436,11 @@ export default function ReviewExport() {
               <p className="mt-1 line-clamp-2 text-xs leading-4 text-foreground">
                 {claim.claim_text}
               </p>
+              {claim.nli_note && (
+                <p className="mt-1 line-clamp-1 text-[10px] italic text-warning">
+                  {claim.nli_note}
+                </p>
+              )}
             </button>
           ))}
         </aside>
