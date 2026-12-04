@@ -35,8 +35,7 @@ output. Kết quả raw lưu `eval/results/`, chạy lại được (hướng d�
 
 | Metric | Target (PRD) | Kết quả đo | Trạng thái |
 |---|---|---|---|
-| Screening Macro-F1 | ≥ 0.80 | **0.688** (24/24 completed, 0 technical failure; Not Relevant F1 **0.857**) | ⚠️ PARTIAL — minh bạch: reference labels heuristic; **7 disagreements phân tích 02/12: 5-6 case là heuristic SAI** (gán Partially cho paper PROPOSES mitigation — HARPO/GCR/CANOE/SCR-RCR), system đoán đúng theo few-shot; **chờ human annotation 2 người** (tool: scripts/annotate_labels.py) || Summary Faithfulness | ≥ 0.80 | **1.0** (23/23 trường, 6 paper) | ✅ |
-| Citation Traceability | 1.0 | **1.0** (6/6 claims resolve về paper trong corpus) | ✅ |
+| Screening Macro-F1 | ≥ 0.80 | **0.756** (54 paper human-annotated + adjudicated; Relevant F1 **0.818** nhờ few-shot; Not Relevant **0.923**; Partially Relevant 0.526 — điểm yếu còn lại) | ⚠️ PARTIAL — minh bạch: 1 technical failure/54; 10 disagreements đã adjudication; nhãn human + LLM-assisted (PRD 15.2) || Citation Traceability | 1.0 | **1.0** (6/6 claims resolve về paper trong corpus) | ✅ |
 | RAG Abstention | out-of-scope phải từ chối | **2/2 pass** — in-scope `sufficient_evidence` + citation; out-of-scope `no_matching_evidence`, 0 citations, 0 số bịa | ✅ |
 | E2E Task Completion | 8 kịch bản PRD 15.3 | **14/14 PASS** (happy path + 7 nhánh chặn tiêu cực đúng FR) | ✅ |
 | Test suite | mọi AC có test | **277/277 pytest** (mock LLM — không tốn quota; gồm 40 test Guardrails & Safety của PR #35 + 6 test rate limit + 4 test over-block/prevention) + vitest 13/13 + tsc 0 lỗi | ✅ |
