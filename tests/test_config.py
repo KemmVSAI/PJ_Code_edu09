@@ -22,4 +22,5 @@ def test_openrouter_provider_uses_openrouter_credentials(monkeypatch):
     llm = get_llm("generate")
 
     assert str(llm.root_client.base_url).rstrip("/") == "https://openrouter.example/v1"
+    assert "models" in llm._default_params["extra_body"]
     get_settings.cache_clear()

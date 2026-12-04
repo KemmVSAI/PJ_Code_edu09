@@ -47,3 +47,12 @@ def test_classify_and_judge_run_at_low_temperature():
     assert get_llm("classify").temperature == 0.0
     assert get_llm("judge").temperature == 0.0
     assert get_llm("generate").temperature == 0.9
+
+
+def test_openai_does_not_send_openrouter_fallback_models(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    get_settings.cache_clear()
+
+    llm = get_llm("generate")
+
+    assert "models" not in (llm._default_params.get("extra_body") or {})
