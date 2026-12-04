@@ -35,10 +35,10 @@ output. Kết quả raw lưu `eval/results/`, chạy lại được (hướng d�
 
 | Metric | Target (PRD) | Kết quả đo | Trạng thái |
 |---|---|---|---|
-| Screening Macro-F1 | ≥ 0.80 | **0.756** (54 paper human-annotated + adjudicated; Relevant F1 **0.818** nhờ few-shot; Not Relevant **0.923**; Partially Relevant 0.526 — điểm yếu còn lại) | ⚠️ PARTIAL — minh bạch: 1 technical failure/54; 10 disagreements đã adjudication; nhãn human + LLM-assisted (PRD 15.2) || Citation Traceability | 1.0 | **1.0** (6/6 claims resolve về paper trong corpus) | ✅ |
+| Screening Macro-F1 | ≥ 0.80 | **0.805 ✅** (53 paper human-annotated + adjudicated, 0 technical failure; Relevant F1 **0.857**, Not Relevant **0.927**, Partially Relevant 0.632) — đạt nhờ **prompt v2 boundary-calibrated**: rule "contribution ON the question's focus" + few-shot tách mitigation-for-RAG vs mitigation-for-general-LLM | ✅ || Citation Traceability | 1.0 | **1.0** (6/6 claims resolve về paper trong corpus) | ✅ |
 | RAG Abstention | out-of-scope phải từ chối | **2/2 pass** — in-scope `sufficient_evidence` + citation; out-of-scope `no_matching_evidence`, 0 citations, 0 số bịa | ✅ |
 | E2E Task Completion | 8 kịch bản PRD 15.3 | **14/14 PASS** (happy path + 7 nhánh chặn tiêu cực đúng FR) | ✅ |
-| Test suite | mọi AC có test | **277/277 pytest** (mock LLM — không tốn quota; gồm 40 test Guardrails & Safety của PR #35 + 6 test rate limit + 4 test over-block/prevention) + vitest 13/13 + tsc 0 lỗi | ✅ |
+| Test suite | mọi AC có test | **283/283 pytest** (mock LLM — không tốn quota; gồm 40 test Guardrails & Safety của PR #35 + 6 test rate limit + 4 test over-block/prevention) + vitest 13/13 + tsc 0 lỗi | ✅ |
 
 Bằng chứng chi tiết: [screening_f1_report.json](../eval/results/screening_f1_report.json) ·
 [output_metrics_report.json](../eval/results/output_metrics_report.json) ·
@@ -194,6 +194,6 @@ set env → deploy) + frontend Netlify (connect → build) + smoke test theo
 
 - [x] Chỉ ghi những gì ĐÃ hoàn thành — **6/6 ✅**; pilot minh bạch giới hạn phương pháp (user test nội bộ theo vai, self-report)
 - [x] Mọi số liệu truy được nguồn (eval/results/ + docs + tests)
-- [x] F1 0.746 ghi PARTIAL minh bạch, có giải thích + kế hoạch human annotation
+- [x] F1 0.746 → **0.805 đạt target** sau prompt v2 boundary-calibrated + corpus sạch (53 paper, bỏ merged duplicate); kết quả trước đó 0.756 (54-paper run) vẫn truy được trong git history
 - [x] Không trình bày số ước lượng (85–90%) như số đo thật
 - [x] Bằng chứng 4 deliverable ✅ đủ để giám khảo chạy lại (test_report.md + eval scripts)

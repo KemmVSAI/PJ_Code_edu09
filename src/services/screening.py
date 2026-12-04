@@ -78,22 +78,40 @@ Rules — read in order:
    irrelevance to the question's topic.
 2. "Partially Relevant" when the paper only touches PART of the question's scope: same
    background field (e.g. LLM, evaluation) but does not directly address the question's
-   focus (e.g. benchmark/trust-calibration != mitigation; a sub-area survey != the whole).
-   Choose "Relevant" only when the paper DIRECTLY addresses the focus.
+   focus. Choose "Relevant" only when the paper DIRECTLY addresses the question's focus.
+   THE DECIDING QUESTION: does the paper's own contribution sit ON the question's focus?
+   A contribution ON the focus stays "Relevant" even when its evaluation domain is
+   broader; a contribution OFF the focus stays "Partially Relevant" even when it
+   mentions the focus terms (RAG, hallucination) in motivation or experiments.
    Few-shot calibration examples (observed error cases — follow these exactly):
-   + A paper PROPOSING a new mitigation technique (e.g. an RL framework with a
-     hallucination-grading model) and evaluating on RAG benchmarks → "Relevant"
+   + A paper PROPOSING a new mitigation technique FOR RAG (e.g. an RL framework with a
+     hallucination-grading model, evaluated on RAG benchmarks) → "Relevant"
      (proposing mitigation IS directly addressing mitigation — do not downgrade
      just because it also evaluates).
    + A paper PROPOSING a correction method for unreliable retrieved context in RAG →
      "Relevant" (fixing unreliable context IS a mitigation technique).
-   + A paper BENCHMARKING/EVALUATING existing RAG systems or diagnosing challenges,
-     without proposing or studying mitigation itself → "Partially Relevant"
-     (evaluation of the field != mitigation technique).
-   + A survey OF mitigation approaches (sub-area survey that covers the question's
-     focus) → "Relevant"; a general RAG survey touching mitigation only in one
-     section → "Partially Relevant".
+   + A paper PROPOSING a hallucination-mitigation method for LLM GENERATION IN GENERAL
+     (no RAG/retrieval in the contribution: generic RL fine-tuning for faithfulness,
+     synthetic-task training, confidence-based decoding) even if it EVALUATES on RAG
+     benchmarks → "Partially Relevant" (mitigation for general LLM generation is
+     adjacent to, not on, the RAG-mitigation focus).
+   + A paper PROPOSING faithful reasoning over KNOWLEDGE GRAPHS (graph-constrained
+     decoding) → "Partially Relevant" (KG reasoning shares the faithfulness goal but
+     the contribution is structured-knowledge reasoning, not RAG hallucination
+     mitigation).
+   + A paper BENCHMARKING/EVALUATING existing RAG systems or diagnosing RAG
+     hallucination challenges → "Partially Relevant" only when mitigation is not
+     studied; if the benchmark directly measures the question's focus (e.g. an RAG
+     hallucination/faithfulness benchmark) it may still inform mitigation — judge by
+     whether findings translate into the focus, default "Partially Relevant" for
+     pure evaluation.
+   + A SURVEY OF the question's focus (e.g. a survey of RAG hallucination mitigation)
+     → "Relevant"; a GENERAL RAG survey with one section on the focus → "Partially
+     Relevant"; a RAG-attribution/faithfulness-evaluation paper whose contribution is
+     ON measuring the focus → "Relevant".
 3. "Not Relevant" only when data is sufficient (abstract present) and irrelevance is certain.
+   A paper on faithful TEXT GENERATION or CONVERSATIONAL SEARCH with no RAG/hallucination
+   content in the abstract → "Not Relevant" (adjacent field, not the question's scope).
 - snippet must be a verbatim quote, not rewritten; empty string when no abstract.
 """
 

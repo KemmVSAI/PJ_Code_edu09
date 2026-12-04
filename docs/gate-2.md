@@ -94,10 +94,12 @@ Lưu ý quota: OpenRouter free-tier giới hạn 50 request/ngày (account-level
 
 ## Vấn đề đã biết (báo cáo minh bạch)
 
-- **Screening F1 0.746 < target 0.80**: reference labels hiện sinh bằng heuristic
-  keyword (`scripts/label_screening.py`), chưa có human annotation 2-annotator
-  theo PRD 15.2. 3/15 disagreements nằm ở ranh giới Relevant/Partially — cần
-  adjudication người để biết số thật.
+- **Screening F1 0.746 < target 0.80** *(đã xử lý ở Gate 3)*: tại thời điểm
+  Gate 2, reference labels sinh bằng heuristic keyword
+  (`scripts/label_screening.py`) và chưa có human annotation 2-annotator theo
+  PRD 15.2. Sau đó: dual annotation + adjudication trên 54 paper (0.756) →
+  prompt v2 boundary-calibrated + corpus sạch 53 paper → **0.805 đạt target**
+  (xem [gate-3.md](gate-3.md) mục 2).
 - **Backend LLM phải dùng model free OpenRouter** (quota 50 req/ngày): screening
   có thể failed/timeout nếu hết quota — hệ thống trả `classification_status =
   failed` đúng thiết kế, không gán nhãn giả (FR-SCRN-08).
