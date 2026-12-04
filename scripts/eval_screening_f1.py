@@ -14,6 +14,7 @@ Xuất: eval/results/screening_f1_report.json
 """
 import argparse
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -31,17 +32,46 @@ OUT = Path("eval/results/screening_f1_report.json")
 MAIN_CLASSES = ["Relevant", "Partially Relevant", "Not Relevant"]
 
 
+_TOKEN = {"value": None}
+
+
+def _auth_headers() -> dict:
+    headers = {"Content-Type": "application/json"}
+    if _TOKEN["value"]:
+        headers["Authorization"] = f"Bearer {_TOKEN['value']}"
+    return headers
+
+
+def _ensure_auth() -> None:
+    """Đăng ký+login user eval riêng (POST /sessions bắt buộc Bearer token)."""
+    email = f"eval-{os.urandom(4).hex()}@test.dev"
+    try:
+        req = urllib.request.Request(
+            BASE + "/auth/register",
+            data=json.dumps({"email": email, "display_name": "Eval", "password": "evalpass123"}).encode(),
+            headers={"Content-Type": "application/json"},
+        )
+        _TOKEN["value"] = json.loads(urllib.request.urlopen(req, timeout=30).read())["token"]
+    except urllib.error.HTTPError:
+        req = urllib.request.Request(
+            BASE + "/auth/login",
+            data=json.dumps({"email": email, "password": "evalpass123"}).encode(),
+            headers={"Content-Type": "application/json"},
+        )
+        _TOKEN["value"] = json.loads(urllib.request.urlopen(req, timeout=30).read())["token"]
+
+
 def post(path: str, payload: dict, timeout: int = 240) -> dict:
     req = urllib.request.Request(
         BASE + path,
         data=json.dumps(payload).encode(),
-        headers={"Content-Type": "application/json"},
+        headers=_auth_headers(),
     )
     return json.loads(urllib.request.urlopen(req, timeout=timeout).read())
 
 
 def get(path: str) -> dict:
-    return json.loads(urllib.request.urlopen(BASE + path, timeout=30).read())
+    return json.loads(urllib.request.urlopen(urllib.request.Request(BASE + path, headers=_auth_headers()), timeout=30).read())
 
 
 def prf(relevant: int, retrieved: int, true_pos: int) -> tuple[float, float, float]:
@@ -69,7 +99,7 @@ def macro_f1(labels_true: dict[str, str], labels_pred: dict[str, str]) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--sample", type=int, default=15, help="kích thước mẫu phân tầng")
+    ap.add_argument("--sample", type=int, default=30, help="kích thước mẫu phân tầng")
     ap.add_argument("--full", action="store_true", help="chạy toàn bộ 54 paper")
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
@@ -87,9 +117,14 @@ def main() -> None:
             by_label.setdefault(item["final_reference"], []).append(item)
         subset = []
         for items in by_label.values():
-            n = len(items) if args.full else max(2, min(4, len(items)))
-            subset.extend(random.sample(items, n))
+            if args.full:
+                subset.extend(items)
+                continue
+            # Stratified: chia đều sample cho các nhãn (≥2 mỗi nhãn)
+            n = max(2, args.sample // len(by_label))
+            subset.extend(random.sample(items, min(n, len(items))))
 
+    _ensure_auth()
     print(f"[eval] screening trên {len(subset)} paper (free model — chậm, mỗi paper ~30-60s)")
 
     session = post("/sessions", {"message": "Techniques for mitigating hallucination in Retrieval-Augmented Generation (RAG) systems"})["session_id"]

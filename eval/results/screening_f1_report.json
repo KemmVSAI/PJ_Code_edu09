@@ -1,7 +1,7 @@
 {
-  "built_at": "2026-11-21T08:34:17Z",
-  "n_total": 15,
-  "n_completed": 15,
+  "built_at": "2026-12-04T02:48:17Z",
+  "n_total": 24,
+  "n_completed": 24,
   "n_failed": 0,
   "failures": {},
   "labels_true": {
@@ -9,77 +9,119 @@
     "W7169167934": "Relevant",
     "W7108320559": "Relevant",
     "W7162958668": "Relevant",
-    "W2973393575": "Not Relevant",
-    "W4378782828": "Not Relevant",
-    "W4323569640": "Not Relevant",
+    "W7134127729": "Relevant",
+    "W7166891570": "Relevant",
+    "W7224221765": "Relevant",
     "W7127445483": "Not Relevant",
-    "W4409642485": "Partially Relevant",
-    "W4412888791": "Partially Relevant",
-    "W4403996111": "Partially Relevant",
+    "W3088911218": "Not Relevant",
+    "W4323927478": "Not Relevant",
+    "W4392617023": "Not Relevant",
+    "W4392495274": "Not Relevant",
+    "W4385565383": "Not Relevant",
+    "W2982608875": "Not Relevant",
     "W7220441328": "Partially Relevant",
-    "W2751052002": "Insufficient Evidence",
+    "W4409642485": "Partially Relevant",
+    "W4403996111": "Partially Relevant",
+    "W4403579106": "Partially Relevant",
+    "W3021338988": "Partially Relevant",
+    "W4412888791": "Partially Relevant",
+    "W7138255639": "Partially Relevant",
     "W2962839514": "Insufficient Evidence",
-    "W7213554556": "Insufficient Evidence"
+    "W7213554556": "Insufficient Evidence",
+    "W2751052002": "Insufficient Evidence"
   },
   "labels_pred": {
     "W4393147129": "Partially Relevant",
     "W7169167934": "Relevant",
     "W7108320559": "Relevant",
     "W7162958668": "Relevant",
-    "W2973393575": "Not Relevant",
-    "W4378782828": "Not Relevant",
-    "W4323569640": "Not Relevant",
+    "W7134127729": "Relevant",
+    "W7166891570": "Relevant",
+    "W7224221765": "Relevant",
     "W7127445483": "Not Relevant",
-    "W4409642485": "Partially Relevant",
-    "W4412888791": "Partially Relevant",
-    "W4403996111": "Relevant",
+    "W3088911218": "Not Relevant",
+    "W4323927478": "Not Relevant",
+    "W4392617023": "Not Relevant",
+    "W4392495274": "Partially Relevant",
+    "W4385565383": "Not Relevant",
+    "W2982608875": "Not Relevant",
     "W7220441328": "Relevant",
-    "W2751052002": "Insufficient Evidence",
+    "W4409642485": "Partially Relevant",
+    "W4403996111": "Relevant",
+    "W4403579106": "Relevant",
+    "W3021338988": "Partially Relevant",
+    "W4412888791": "Partially Relevant",
+    "W7138255639": "Relevant",
     "W2962839514": "Insufficient Evidence",
-    "W7213554556": "Insufficient Evidence"
+    "W7213554556": "Insufficient Evidence",
+    "W2751052002": "Not Relevant"
   },
   "disagreements": [
     {
       "paper_id": "W4393147129",
       "reference": "Relevant",
       "system": "Partially Relevant",
-      "reason_system": "Paper mentions RAG as an approach for mitigating hallucination, but its focus is benchmarking/evaluating RAG abilities and diagnosing challenges, not directly proposing or studying mitigation techniqu"
+      "reason_system": "The paper benchmarks and evaluates large language models on RAG capabilities (such as noise robustness and negative rejection) rather than proposing or studying new techniques for mitigating hallucina"
     },
     {
-      "paper_id": "W4403996111",
-      "reference": "Partially Relevant",
-      "system": "Relevant",
-      "reason_system": "Paper trực tiếp xử lý vấn đề ngữ cảnh ngoài không chính xác trong RAG và đề xuất phương pháp SCR/RCR để hiệu chỉnh độ tin cậy, giảm phụ thuộc quá mức vào thông tin ngoài sai lệch."
+      "paper_id": "W4392495274",
+      "reference": "Not Relevant",
+      "system": "Partially Relevant",
+      "reason_system": "The paper discusses the faithfulness and relevance of text generation in neural language models and contextualization for conversational search, but it does not specifically propose or study technique"
     },
     {
       "paper_id": "W7220441328",
       "reference": "Partially Relevant",
       "system": "Relevant",
-      "reason_system": "Paper đề xuất trực tiếp một kỹ thuật (HARPO — RL framework với HA-GRM và SAM) nhằm mitigate hallucination, đồng thời đánh giá trên các benchmark RAG (RAGTruth, MultiHopRAG) và chứng minh giảm tỷ lệ ha"
+      "reason_system": "The paper proposes HARPO, a reinforcement learning framework designed to mitigate hallucinations in language generation, and evaluates it on RAG benchmarks such as MultiHopRAG."
+    },
+    {
+      "paper_id": "W4403996111",
+      "reference": "Partially Relevant",
+      "system": "Relevant",
+      "reason_system": "The paper proposes specific approaches (Self-Guided Confidence Reasoning, Rule-Based Confidence Reasoning, and Confidence Reasoning Direct Preference Optimization) to enhance models' faithfulness to e"
+    },
+    {
+      "paper_id": "W4403579106",
+      "reference": "Partially Relevant",
+      "system": "Relevant",
+      "reason_system": "The paper introduces graph-constrained reasoning (GCR) to eliminate hallucinations and ensure faithful reasoning grounded in knowledge graphs, directly addressing mitigation techniques in the context "
+    },
+    {
+      "paper_id": "W7138255639",
+      "reference": "Partially Relevant",
+      "system": "Relevant",
+      "reason_system": "The paper proposes a systematic framework (CANOE) and a reinforcement learning method (Dual-GRPO) to reduce faithfulness hallucinations in LLMs across downstream tasks, which directly addresses techni"
+    },
+    {
+      "paper_id": "W2751052002",
+      "reference": "Insufficient Evidence",
+      "system": "Not Relevant",
+      "reason_system": "The paper title focuses on folding membrane proteins using deep transfer learning, which is completely unrelated to Retrieval-Augmented Generation (RAG) systems or hallucination mitigation, and the ti"
     }
   ],
-  "adjudication_needed": 3,
+  "adjudication_needed": 7,
   "per_class": {
     "Relevant": {
       "precision": 0.6,
-      "recall": 0.75,
-      "f1": 0.6667,
-      "support": 4
+      "recall": 0.8571,
+      "f1": 0.7059,
+      "support": 7
     },
     "Partially Relevant": {
-      "precision": 0.6667,
-      "recall": 0.5,
-      "f1": 0.5714,
-      "support": 4
+      "precision": 0.6,
+      "recall": 0.4286,
+      "f1": 0.5,
+      "support": 7
     },
     "Not Relevant": {
-      "precision": 1.0,
-      "recall": 1.0,
-      "f1": 1.0,
-      "support": 4
+      "precision": 0.8571,
+      "recall": 0.8571,
+      "f1": 0.8571,
+      "support": 7
     }
   },
-  "macro_f1": 0.746,
+  "macro_f1": 0.6877,
   "threshold_prd": 0.8,
   "pass": false
 }
