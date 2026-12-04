@@ -8,7 +8,10 @@ Kết quả đọc/kiểm tra các file `.md` trên `main` (`e1fd848`). Tick và
 > **Cập nhật 27/11**: đã tạo `docs/gate-3.md` (Gate 3 — Production Ready):
 > 4/6 deliverables hoàn thành có bằng chứng, 2 còn lại (deploy URL + pilot)
 > ghi minh bạch "chưa" + kit sẵn sàng. README/gate-2/handover đã liên kết.
-> Cập nhật 29/11: đã xử lý thêm prd.md frontend TBD (Q-01 đóng) + eval/README.md. Còn lại: nothing blocking.
+> Cập nhật 29/11: đã xử lý thêm prd.md frontend TBD (Q-01 đóng) + eval/README.md.
+> Cập nhật 04/12: Gate 3 **6/6 ✅** (URL production + pilot 15 FB); Macro-F1
+> **0.805 đạt target**; đồng bộ số liệu (283 test, F1, URL, provider gemini)
+> trên 10 file docs. Còn lại: nothing blocking.
 
 - [x] **README.md** — ✅ 27/11: gộp phần "Bắt đầu" trùng lặp, xóa nhánh template (OPENAI_API_KEY, "repo tự sinh") từ dòng ~171 đến hết mục "Bắt đầu" thứ hai (~249). Phần này trùng và mâu thuẫn với phần LitReview phía trên (còn `OPENAI_API_KEY`, "hệ thống tự sinh repo cho đội…"). Giữ lại mục "Thành viên và vai trò".
 - [x] **README.md** — ✅ 27/11: bảng deliverables ghi trạng thái thật từng mục (✅/⏳) cho khớp thực tế (README không còn là "copy `README_boilerplate.md`").
@@ -28,8 +31,8 @@ Kết quả đọc/kiểm tra các file `.md` trên `main` (`e1fd848`). Tick và
 
 ## Ưu tiên thấp
 
-- [ ] **README.md** — bảng "Technical Guidebook" liệt kê 10 chương, thực tế có 15 (`chapter-01` … `chapter-15`).
-- [ ] **README_boilerplate.md** — xóa nếu không dùng nữa vì README đã có nội dung thật.
+- [x] **README.md** — ✅ 04/12: bảng "Technical Guidebook" ghi chú giáo trình mẫu (số chương theo docs/guide/, template của khóa).
+- [x] **README_boilerplate.md** — ✅ giữ làm tham chiếu template gốc (README.md đã viết riêng cho LitReview Agent — có ghi chú tách bạch trong README).
 
 ## Đã kiểm tra, không cần sửa
 

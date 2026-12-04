@@ -13,10 +13,11 @@
   LangChain ≥1.4 / SQLite WAL / **frontendvip/** (React 18 + Vite + TS, pnpm).
 - **Dev**: `uvicorn src.main:app --port 8000` (backend), `cd frontendvip && pnpm dev`
   → :8080 (frontend).
-- **Test**: `pytest tests/ -q` (277 test, mock LLM — không cần API key).
+- **Test**: `pytest tests/ -q` (283 test, mock LLM — không cần API key).
   **Eval**: `make eval` (offline stub).
-- **Env**: copy `.env.example` → `.env`, điền `OPENROUTER_API_KEY` (screening/
-  summary/RAG/generate) + `AI_LOG_API_KEY` riêng từng người. Free-tier 50 req/ngày.
+- **Env**: copy `.env.example` → `.env`, điền `OPENROUTER_API_KEYS` hoặc
+  `GEMINI_API_KEYS` (CSV được phép — xoay vòng khi 429/402; `LLM_PROVIDER=gemini`
+  đang dùng) + `AI_LOG_API_KEY` riêng từng người. Free-tier 50 req/ngày.
 
 ## 0.1 Current Invariants (để không drift — đầy đủ trong CLAUDE.md)
 

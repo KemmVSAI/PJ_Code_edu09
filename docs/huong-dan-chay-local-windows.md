@@ -24,12 +24,21 @@ Backend chạy được mà `.env` còn key mẫu thì **mọi lệnh gọi LLM 
 summary, RAG, generate chuyển `failed`). Đây là đúng thiết kế (không bịa nhãn khi lỗi), nên
 UI chỉ hiện "Chưa có sàng lọc AI" mà không báo lỗi to.
 
-Cấu hình đang dùng cho demo (OpenRouter free-tier):
+Cấu hình đang dùng cho demo (04/12 — Gemini free qua Google AI Studio):
+
+```ini
+LLM_PROVIDER=gemini
+GEMINI_API_KEYS=<key riêng của bạn>          # CSV được phép: key1,key2 — xoay vòng khi 429/402
+MODEL_CLASSIFY=gemini-3.5-flash-lite        # bỏ trống cũng được — smart defaults
+MODEL_GENERATE=gemini-3.5-flash-lite        # gemini-3.5-flash khi capacity ổn
+MODEL_JUDGE=gemini-3.1-flash-lite           # phải khác MODEL_GENERATE
+```
+
+Cấu hình thay thế OpenRouter (provider ban đầu):
 
 ```ini
 LLM_PROVIDER=openrouter
-OPENROUTER_API_KEY=sk-or-v1-<key riêng của bạn>
-OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
+OPENROUTER_API_KEYS=sk-or-v1-<key của bạn>  # CSV được phép, xoay vòng khi 429/402
 MODEL_CLASSIFY=particle-ai/particle-1:free
 MODEL_GENERATE=recursive/flint-v1.0:free
 MODEL_JUDGE=particle-ai/particle-1:free     # phải khác MODEL_GENERATE

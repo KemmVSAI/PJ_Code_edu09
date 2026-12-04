@@ -108,6 +108,8 @@
 
 ### Mục tiêu tuần này
 - [x] Gate 3 deliverables: **6/6 ✅** — Deployed URL (litreview-107.vercel.app + Railway, smoke test pass 04/12) + Metrics + Guardrails + Reliability + Cost + Pilot=15 FB
-- [ ] Pilot 5 user (kit: value_quantification.md mục 6.1) + điền số thật vào gate-3.md mục 6 + bảng phản hồi → thay đổi
+- [x] Pilot user: 15 phản hồi (5 vai user test nội bộ 01–02/12) — product_feedback.md + feedback_to_changes.md mục 4
+- [x] Streaming Trợ lý (SSE stage-progress) + NLI check evidence↔claim (FB-10)
+- [x] F1 kế hoạch nâng: dual annotation + adjudication (54 paper, 0.756) → prompt v2
+  boundary-calibrated + corpus sạch (53 paper) → **Macro-F1 0.805 đạt target ≥ 0.80**
 - [ ] Slides từ pitch outline (pitch_and_qa.md Phần 1) + diễn tập Q&A luân phiên (6 câu ★)
-- [ ] Chốt số thật thay ước lượng trong value_quantification

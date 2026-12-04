@@ -80,3 +80,22 @@
 | Việt | Load test locust (shared login/session): 20 users × 30s = 207 req, 0 lỗi 5xx, p50 5ms — 429 là rate limit bảo vệ đúng | scripts/load_test.py |
 | Việt | Screening parallel asyncio.gather (20-70s → ~3x nhanh); Perf fix metrics label heuristic; rate limit GET exempt (chuyển tab không 429) | routes.py + llm.py + rate_limit.py |
 | Việt | Audit toàn hệ thống 3 vòng: auth guard 38/38, i18n 0 missing, secrets sạch, docs sync (222→269 test) | docs/test_report.md + gate-3 + README |
+
+## 2026-12-03 (Gemini provider + UX gói 4 + audit FE/BE)
+
+| Member | Task | Output |
+|--------|------|--------|
+| Việt (với Claude Code) | Provider gemini: GEMINI_API_KEYS CSV + smart defaults (":free" → flash-lite vì 3.5-flash 503 capacity) + extra_body chỉ openrouter | llm.py + config.py |
+| Việt | Gói 4 UX: BibTeX/RIS export + perspective questions + role notes (FB) | bibtex_service.py + ReviewExport.tsx |
+| Việt | Fix ⚡ Đề xuất AI đọc nhãn từ response (stale closure) — hết lỗi "AI lacks evidence" oan | AcademicSearch.tsx |
+| Việt | Rewrite cache → LRU OrderedDict (review PR #50) | query_preprocess.py |
+
+## 2026-12-04 (Streaming + NLI + Gate 3 chốt + F1 đạt target)
+
+| Member | Task | Output |
+|--------|------|--------|
+| Việt (với Claude Code) | Streaming Trợ lý SSE stage-progress + NLI check evidence↔claim (FB-10) + /chat/stream rate limit | routes.py + generator_service.py, 283 test |
+| Việt | Gate 3 chốt 6/6: URL production smoke test pass + Pilot 15 FB đối chiếu | gate-3.md + product_feedback.md |
+| Việt | F1 kế hoạch nâng: annotate tool 2-annotator + few-shot prompt + sample 30 + live run 54 paper adjudicated (0.756) | annotate_labels.py + screening.py |
+| Việt | Prompt v2 boundary-calibrated + corpus sạch 53 paper → **Macro-F1 0.805 ≥ 0.80 PASS**; eval --resume tiết kiệm quota | screening.py + eval_screening_f1.py, e1e7d94 |
+| Việt | Docs sync toàn bộ: gate-2/3, README (283 test, URL production, gemini provider), pitch_and_qa, test_report, value_quantification, handover, JOURNAL, PROJECT_CONTEXT | 10 files |

@@ -74,7 +74,7 @@ Kiểm tra `curl http://localhost:8000/health` → `openalex_mode` phải là `l
 ### 2.4. Test tự động (chạy lại được, không cần API key)
 
 ```powershell
-pytest tests/ -v          # 222 tests — mock LLM, không tốn quota
+pytest tests/ -v          # 283 tests — mock LLM, không tốn quota
 ruff check src/ tests/    # lint
 cd frontendvip; pnpm test # vitest 10
 ```
@@ -92,7 +92,7 @@ cd frontendvip; pnpm test # vitest 10
 | Manual acceptance: 15 TC đã định nghĩa; MT-01…05 đã chạy (2 lượt) | 5/5 PASS sau fix; MT-06…15 chưa chạy | **5/15 có bằng chứng** | eval-evidence-report.md; manual-test-cases.md |
 | Security test (3 injection × 2 đường) | 0 leak | **100%** | raw/MT-04.txt |
 | Fault injection OpenAlex | B1–B7 PASS, khôi phục OK | **100%** | raw/MT-05.txt |
-| pytest unit/integration | 269/269 | **100%** | CI (gồm 40 test Guardrails & Safety + 20 test auth + 6 test rate limit + 4 test over-block/prevention) |
+| pytest unit/integration | 283/283 | **100%** | CI (gồm 40 test Guardrails & Safety + 20 test auth + 6 test rate limit + 4 test over-block/prevention) |
 
 ### 3.2. So sánh với baseline
 
@@ -135,11 +135,11 @@ cd frontendvip; pnpm test # vitest 10
 
 | # | Rủi ro | Mức | Giảm thiểu đã làm | Còn cần |
 |---|---|---|---|---|
-| 1 | **Chưa có URL production** — giám khảo không tự mở được | Cao | Dockerfile + netlify.toml sẵn | Deploy Render + Netlify (1 buổi) |
+| 1 | ~~Chưa có URL production~~ — **ĐÃ GIẢI QUYẾT 04/12**: https://litreview-107.vercel.app + Railway | — | FE Vercel + BE Railway, smoke test pass | — |
 | 2 | **Free tier 50 req/ngày** hết giữa demo | Cao | fail-loudly đúng thiết kế; kịch bản tốn ~8–10 calls; video dự phòng | Nạp $10 mở 1000 req/ngày (không bắt buộc) |
 | 3 | Lớp Partially Relevant F1 0.632 bị chất vấn | Trung bình | Q&A sẵn (pitch_and_qa.md Q1): ranh giới same-field-different-focus là phán đoán; AI nghiêng giữ paper cho người duyệt | Human annotation 2-annotator thật |
 | 4 | OpenAlex/OpenRouter dead lúc demo | Trung bình | MT-05: error + Retry UI đúng thiết kế; fail-loudly | Chuẩn bị offline demo video |
-| 5 | Pilot chưa chạy → con số giá trị là ước lượng | Trung bình | minh bạch nguồn số; pilot kit sẵn (value_quantification 6.1) | Chạy pilot 5 người |
+| 5 | ~~Pilot chưa chạy~~ — **ĐÃ GIẢI QUYẾT**: 15 feedback từ 5 vai user test nội bộ 01–02/12 | Thấp | product_feedback.md (15 FB) + feedback_to_changes.md (14/15 đã giải quyết) | — |
 | 6 | Demo trục trặc kỹ thuật máy lạ | Thấp | kịch bản 8 bước + budget quota + video dự phòng | Diễn tập trên máy trình chiếu |
 
 ### 4.2. Chỉ số vận hành cần theo dõi (khớp tradeoffs_and_operations mục 3)
@@ -152,7 +152,7 @@ cd frontendvip; pnpm test # vitest 10
 | LLM calls / review 20 paper | ~35–40 | 50/ngày free tier |
 | Tỷ lệ failed (screening 15 paper) | 0/15 | > 10% |
 | E2E pass | 14/14 | regression bất kỳ |
-| pytest | 269/269 | regression bất kỳ |
+| pytest | 283/283 | regression bất kỳ |
 
 > Sau deploy, các chỉ số này tổng hợp thành dashboard đơn giản (query DB) —
 > thiết kế metric + ngưỡng đã sẵn trong `docs/tradeoffs_and_operations.md` mục 3.
