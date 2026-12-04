@@ -342,7 +342,7 @@ export function AcademicSearch({
   // PRD scope 50 paper/session; quà free-tier OpenRouter ~50 req/ngày nên cap 50)
   const [maxResults, setMaxResults] = useState(10);
   const [resultSort, setResultSort] = useState<
-    "relevance" | "ranking" | "open" | "closed"
+    "relevance" | "ranking" | "recent" | "open" | "closed"
   >("relevance");
   const isLoading = search.status === "loading";
   const activeFilters = countActiveFilters(searchForm);
@@ -378,6 +378,11 @@ export function AcademicSearch({
       unknown: 8,
     };
     return [...search.results].sort((a, b) => {
+      if (resultSort === "recent") {
+        return (b.publicationDate || `${b.year ?? 0}`).localeCompare(
+          a.publicationDate || `${a.year ?? 0}`,
+        );
+      }
       if (resultSort === "ranking") {
         return (
           rankOrder[a.venueQuality] - rankOrder[b.venueQuality] ||
@@ -396,6 +401,10 @@ export function AcademicSearch({
       return b.relevance - a.relevance;
     });
   }, [search.results, resultSort]);
+
+  useEffect(() => {
+    if (search.dateSortApplied) setResultSort("recent");
+  }, [search.dateSortApplied, search.results]);
 
   // "Load more" (feedback 01/12): 50 kết quả render hết 1 cột rất dài — hiển
   // thị theo lô 10, nút Load more tăng dần. Reset về 10 khi kết quả đổi
@@ -653,6 +662,29 @@ export function AcademicSearch({
           </div>
         )}
 
+        {search.status === "success" &&
+          (search.termSuggestions?.length ?? 0) > 0 && (
+            <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-2 rounded-lg border border-border bg-card px-3 py-2">
+              <span className="text-xs text-muted-foreground">
+                {t("search.termSuggestions")}
+              </span>
+              {search.termSuggestions?.map((term) => (
+                <button
+                  key={term}
+                  type="button"
+                  className="rounded-full border border-border px-3 py-1 text-xs font-medium hover:border-primary/40 hover:bg-accent"
+                  onClick={() => {
+                    const form = { ...searchForm, query: term };
+                    setSearchForm(form);
+                    runSearch(form, maxResults);
+                  }}
+                >
+                  {term}
+                </button>
+              ))}
+            </div>
+          )}
+
         {search.status === "success" && search.results.length === 0 && (
           <div className="mx-auto max-w-2xl rounded-xl border border-dashed border-border bg-card p-8 text-center">
             <h3 className="text-base font-semibold text-foreground">
@@ -676,7 +708,9 @@ export function AcademicSearch({
           <div className="mx-auto max-w-4xl space-y-4">
             {/* AI-assisted search (quyết định 1): hiện keywords AI đã dịch để
                 user kiểm chứng + chips biến thể bấm 1-click search lại. */}
-            {(search.interpretedQuery || (search.variations && Object.keys(search.variations).length > 0)) && (
+            {(search.interpretedQuery ||
+              (search.variations &&
+                Object.keys(search.variations).length > 0)) && (
               <div className="rounded-xl border border-primary/25 bg-primary/5 p-3">
                 {search.interpretedQuery && (
                   <p className="text-xs text-muted-foreground">
@@ -687,30 +721,39 @@ export function AcademicSearch({
                     </span>
                   </p>
                 )}
-                {search.variations && Object.keys(search.variations).length > 0 && (
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <span className="text-xs text-muted-foreground">
-                      {t("search.tryVariations")}:
-                    </span>
-                    {(["primary", "broader", "adjacent"] as const).map((key) => {
-                      const value = search.variations?.[key];
-                      if (!value || value === search.interpretedQuery) return null;
-                      return (
-                        <button
-                          key={key}
-                          type="button"
-                          onClick={() =>
-                            runSearch({ ...searchForm, query: value }, maxResults)
-                          }
-                          title={t(`search.variation${key[0].toUpperCase()}${key.slice(1)}`)}
-                          className="max-w-full break-words rounded-full border border-border bg-card px-3 py-1.5 text-left text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-accent hover:text-primary"
-                        >
-                          {value}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
+                {search.variations &&
+                  Object.keys(search.variations).length > 0 && (
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <span className="text-xs text-muted-foreground">
+                        {t("search.tryVariations")}:
+                      </span>
+                      {(["primary", "broader", "adjacent"] as const).map(
+                        (key) => {
+                          const value = search.variations?.[key];
+                          if (!value || value === search.interpretedQuery)
+                            return null;
+                          return (
+                            <button
+                              key={key}
+                              type="button"
+                              onClick={() =>
+                                runSearch(
+                                  { ...searchForm, query: value },
+                                  maxResults,
+                                )
+                              }
+                              title={t(
+                                `search.variation${key[0].toUpperCase()}${key.slice(1)}`,
+                              )}
+                              className="max-w-full break-words rounded-full border border-border bg-card px-3 py-1.5 text-left text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-accent hover:text-primary"
+                            >
+                              {value}
+                            </button>
+                          );
+                        },
+                      )}
+                    </div>
+                  )}
               </div>
             )}
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -749,6 +792,9 @@ export function AcademicSearch({
                     <SelectItem value="ranking">
                       {t("search.sortRanking")}
                     </SelectItem>
+                    <SelectItem value="recent">
+                      {t("search.sortRecent")}
+                    </SelectItem>
                     <SelectItem value="open">
                       {t("search.sortOpenAccess")}
                     </SelectItem>
@@ -763,7 +809,9 @@ export function AcademicSearch({
               const screened = workspace.screenByPaper.get(paper.id);
               const suggestState =
                 suggestStates[paper.id] ??
-                (screened?.classification_status === "completed" ? "done" : "idle");
+                (screened?.classification_status === "completed"
+                  ? "done"
+                  : "idle");
               return (
                 <ResultCard
                   key={paper.id}
@@ -779,7 +827,10 @@ export function AcademicSearch({
                       : null
                   }
                   onSuggest={() => {
-                    setSuggestStates((prev) => ({ ...prev, [paper.id]: "loading" }));
+                    setSuggestStates((prev) => ({
+                      ...prev,
+                      [paper.id]: "loading",
+                    }));
                     void suggestScreening(paper.id).then((res) => {
                       setSuggestStates((prev) => ({
                         ...prev,

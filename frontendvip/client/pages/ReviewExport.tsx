@@ -25,6 +25,8 @@ import {
   getDraft,
   getExportHistory,
   updateDraftContent,
+  updateDraftClaims,
+  verifyDraftClaims,
   type ApprovalInfo,
   type DraftInfo,
   type ExportRecord,
@@ -51,6 +53,48 @@ const CLAIM_STATUS_KEYS: Record<ClaimStatus, string> = {
   Unsupported: "reviewExport.unsupported",
   Rejected: "reviewExport.unsupported",
 };
+
+function renderDraftBlocks(markdown: string) {
+  return markdown
+    .split(/\n\s*\n/)
+    .map((block) => block.trim())
+    .filter(Boolean)
+    .map((block, index) => {
+      const heading = block.match(/^(#{1,6})\s+(.+)$/);
+      if (heading) {
+        const Heading = heading[1].length <= 2 ? "h3" : "h4";
+        return (
+          <Heading
+            key={index}
+            className="pt-2 text-base font-semibold text-foreground"
+          >
+            {heading[2]}
+          </Heading>
+        );
+      }
+      const lines = block.split("\n");
+      if (lines.every((line) => /^\s*[-*]\s+/.test(line))) {
+        return (
+          <ul
+            key={index}
+            className="list-disc space-y-1 pl-5 text-[15px] leading-7 text-foreground"
+          >
+            {lines.map((line, itemIndex) => (
+              <li key={itemIndex}>{line.replace(/^\s*[-*]\s+/, "")}</li>
+            ))}
+          </ul>
+        );
+      }
+      return (
+        <p
+          key={index}
+          className="whitespace-pre-wrap text-[15px] leading-7 text-foreground"
+        >
+          {block.replace(/\*\*(.+?)\*\*/g, "$1")}
+        </p>
+      );
+    });
+}
 
 export default function ReviewExport() {
   const { t } = useTranslation();
@@ -220,6 +264,7 @@ export default function ReviewExport() {
     try {
       const d = await generateDraft(sessionId);
       setDraft(d);
+      setSelectedClaim(null);
       setApproval(null);
       toast.success(
         d.generation_status === "completed"
@@ -233,6 +278,104 @@ export default function ReviewExport() {
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Generate failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveClaimEdit() {
+    if (!draft?.draft_id || !selectedClaim) return;
+    setBusy(true);
+    setError("");
+    try {
+      const claims = [...draft.claims];
+      claims[selectedClaim.id - 1] = {
+        ...claims[selectedClaim.id - 1],
+        claim_text: selectedClaim.claim_text,
+      };
+      claims[selectedClaim.id - 1].original_claim_text =
+        draft.claims[selectedClaim.id - 1].claim_text;
+      const updated = await updateDraftClaims(
+        sessionId,
+        draft.draft_id,
+        claims,
+      );
+      setDraft(updated);
+      const saved = updated.claims[selectedClaim.id - 1];
+      setSelectedClaim({
+        ...saved,
+        id: selectedClaim.id,
+        status: CLAIM_BADGE[saved.support_status] ?? "Unsupported",
+      });
+      setApproval(null);
+      setMessage(t("reviewExport.claimSaved"));
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : t("reviewExport.claimSaveFailed"),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeClaim() {
+    if (!draft?.draft_id || !selectedClaim) return;
+    setBusy(true);
+    setError("");
+    try {
+      const claims = draft.claims.filter(
+        (_, index) => index !== selectedClaim.id - 1,
+      );
+      const updated = await updateDraftClaims(
+        sessionId,
+        draft.draft_id,
+        claims,
+      );
+      setDraft(updated);
+      setSelectedClaim(null);
+      setApproval(null);
+      setMessage(t("reviewExport.claimRemoved"));
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : t("reviewExport.claimSaveFailed"),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function verifyClaims() {
+    if (!draft?.draft_id) return;
+    setBusy(true);
+    setError("");
+    try {
+      if (!selectedClaim) return;
+      const updated = await verifyDraftClaims(
+        sessionId,
+        draft.draft_id,
+        selectedClaim.id - 1,
+      );
+      setDraft(updated);
+      if (selectedClaim) {
+        const claim = updated.claims[selectedClaim.id - 1];
+        setSelectedClaim(
+          claim
+            ? {
+                ...claim,
+                id: selectedClaim.id,
+                status: CLAIM_BADGE[claim.support_status] ?? "Unsupported",
+              }
+            : null,
+        );
+      }
+      setApproval(null);
+      setMessage(t("reviewExport.claimsVerified"));
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : t("reviewExport.claimVerifyFailed"),
+      );
     } finally {
       setBusy(false);
     }
@@ -395,9 +538,9 @@ export default function ReviewExport() {
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
         {/* Claims list */}
-        <aside className="hidden w-72 shrink-0 overflow-y-auto border-r bg-card p-4 lg:block">
+        <aside className="max-h-48 w-full shrink-0 overflow-y-auto border-b bg-card p-4 lg:max-h-none lg:w-72 lg:border-b-0 lg:border-r">
           <div className="mb-4 flex items-center justify-between">
             <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
               {t("reviewExport.claims")} · {claims.length}
@@ -446,11 +589,16 @@ export default function ReviewExport() {
         </aside>
 
         {/* Draft content */}
-        <main className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6">
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 sm:p-6">
           <div className="mx-auto max-w-3xl">
             {!draft?.draft_id ? (
               <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-                {t("reviewExport.draftContentEmpty")}
+                {draft?.generation_status &&
+                draft.generation_status !== "completed"
+                  ? t("reviewExport.generationFailed", {
+                      status: draft.generation_status,
+                    })
+                  : t("reviewExport.draftContentEmpty")}
               </div>
             ) : (
               <Card className="overflow-hidden border-border shadow-sm">
@@ -490,15 +638,12 @@ export default function ReviewExport() {
                         {t("reviewExport.literatureReview")}
                       </p>
                     </div>
-                    {content.split("\n").map((para, i) =>
-                      para.trim() ? (
-                        <p
-                          key={i}
-                          className="text-[15px] leading-7 text-foreground"
-                        >
-                          {para}
-                        </p>
-                      ) : null,
+                    {content.trim() ? (
+                      renderDraftBlocks(content)
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        {t("reviewExport.emptyDraft")}
+                      </p>
                     )}
                   </article>
                 )}
@@ -517,7 +662,7 @@ export default function ReviewExport() {
         </main>
 
         {/* Evidence inspector + export */}
-        <aside className="hidden w-80 shrink-0 overflow-y-auto border-l bg-card p-4 xl:block">
+        <aside className="max-h-72 w-full shrink-0 overflow-y-auto border-t bg-card p-4 xl:max-h-none xl:w-80 xl:border-l xl:border-t-0">
           <div className="mb-4 flex items-center gap-2">
             <div className="flex size-8 items-center justify-center rounded-lg bg-accent text-primary">
               <ShieldCheck className="size-4" />
@@ -548,9 +693,47 @@ export default function ReviewExport() {
                   {t(CLAIM_STATUS_KEYS[selectedClaim.status])}
                 </span>
               </div>
-              <p className="mt-3 text-sm font-medium leading-5 text-foreground">
-                {selectedClaim.claim_text}
-              </p>
+              <Textarea
+                className="mt-3 min-h-24 text-sm"
+                value={selectedClaim.claim_text}
+                onChange={(event) =>
+                  setSelectedClaim({
+                    ...selectedClaim,
+                    claim_text: event.target.value,
+                  })
+                }
+                aria-label={t("reviewExport.editClaim")}
+                disabled={busy || Boolean(approval)}
+              />
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  onClick={() => void saveClaimEdit()}
+                  disabled={
+                    busy ||
+                    Boolean(approval) ||
+                    !selectedClaim.claim_text.trim()
+                  }
+                >
+                  {t("reviewExport.saveClaim")}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void verifyClaims()}
+                  disabled={busy || Boolean(approval)}
+                >
+                  {t("reviewExport.verifyClaims")}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  onClick={() => void removeClaim()}
+                  disabled={busy || Boolean(approval)}
+                >
+                  {t("reviewExport.removeClaim")}
+                </Button>
+              </div>
               {selectedClaim.evidence_snippets.length > 0 && (
                 <div className="mt-4">
                   <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">

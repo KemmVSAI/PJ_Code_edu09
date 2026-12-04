@@ -7,13 +7,30 @@ from __future__ import annotations
 from src.services.query_preprocess import (
     extract_year_filters,
     prepare_search,
+    remove_recency_words,
     strip_command_phrases,
+    suggest_research_terms,
+    wants_recent_publications,
 )
 
 USER_QUERY = (
     "Tìm giúp tôi 10 bài báo nghiên cứu về các kỹ thuật giảm hallucination "
     "trong RAG từ năm 2022 đến 2026."
 )
+
+
+def test_recent_search_intent_and_term_suggestion_keep_user_in_control():
+    query = "newest papers about 3D Gausia Splatting"
+    assert wants_recent_publications(query)
+    assert remove_recency_words(query) == "papers about 3D Gausia Splatting"
+    assert "3D Gaussian Splatting" in suggest_research_terms(query)
+    assert wants_recent_publications("papers about recent advances")
+
+
+def test_explicit_year_in_recent_query_becomes_publication_filter():
+    start, end, cleaned = extract_year_filters("latest research in 2026 about RAG")
+    assert (start, end) == (2026, 2026)
+    assert "2026" not in cleaned
 
 
 class TestExtractYearFilters:

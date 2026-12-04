@@ -227,6 +227,7 @@ export interface Paper {
   title: string;
   authors: string[];
   year: number | null;
+  publication_date?: string;
   venue: string;
   doi: string;
   abstract: string;
@@ -258,6 +259,8 @@ export interface SearchResponse {
   interpreted_query?: string;
   /** primary/broader/adjacent — chip gợi ý biến thể (quyết định 1) */
   query_variations?: { primary?: string; broader?: string; adjacent?: string };
+  date_sort_applied?: boolean;
+  term_suggestions?: string[];
 }
 
 export async function searchPapers(
@@ -603,6 +606,7 @@ export async function getRAGHistory(sessionId: string): Promise<RAGResult[]> {
 // ── Generator + Draft + Approval + Export ──
 
 export interface GeneratorClaim {
+  original_claim_text?: string;
   claim_text: string;
   claim_type: "factual" | "synthesis" | "interpretation";
   paper_ids: string[];
@@ -656,6 +660,37 @@ export async function updateDraftContent(
       headers: authHeaders(),
       body: JSON.stringify({ draft_id: draftId, content }),
     }),
+  );
+}
+
+export async function updateDraftClaims(
+  sessionId: string,
+  draftId: number,
+  claims: GeneratorClaim[],
+): Promise<DraftInfo> {
+  return handle<DraftInfo>(
+    await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/draft/claims`, {
+      method: "PATCH",
+      headers: authHeaders(),
+      body: JSON.stringify({ draft_id: draftId, claims }),
+    }),
+  );
+}
+
+export async function verifyDraftClaims(
+  sessionId: string,
+  draftId: number,
+  claimIndex?: number,
+): Promise<DraftInfo> {
+  return handle<DraftInfo>(
+    await fetch(
+      `${API_BASE}/api/v1/sessions/${sessionId}/draft/claims/verify`,
+      {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ draft_id: draftId, claim_index: claimIndex }),
+      },
+    ),
   );
 }
 
@@ -788,7 +823,7 @@ export async function chatAgentStream(
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Accept": "text/event-stream",
+      Accept: "text/event-stream",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify({ message, session_id: sessionId }),
@@ -825,8 +860,13 @@ export async function chatAgentStream(
       const line = frame.trim();
       if (!line.startsWith("data: ")) continue;
       const event = JSON.parse(line.slice(6)) as {
-        type: string; response?: string; analysis?: string;
-        openalex_query?: string; stage?: string; label?: string; message?: string;
+        type: string;
+        response?: string;
+        analysis?: string;
+        openalex_query?: string;
+        stage?: string;
+        label?: string;
+        message?: string;
       };
       if (event.type === "progress") {
         onProgress(event.stage ?? "", event.label ?? "");

@@ -216,7 +216,13 @@
     "matrixTab": "Comparison matrix",
     "pendingReplyNote": "⚠️ The response for this question may still be processing, or was interrupted when you left the page. Re-send the question if you have not received an answer.",
     "qaTab": "Q&A",
-    "compareTab": "Compare & Summaries"
+    "compareTab": "Compare & Summaries",
+    "searchDescription": "Find academic sources, inspect their metadata, and add relevant papers to this session.",
+    "screeningDescription": "Review AI screening and decide which papers belong in the Confirmed Corpus.",
+    "compareDescription": "Summarize and compare papers accepted into the Confirmed Corpus.",
+    "qaDescription": "Ask about evidence in the Confirmed Corpus; answers cite sources when available.",
+    "progressLabel": "Research progress",
+    "progressStep": "Step {{step}} of 4"
   },
   "toolsPanel": {
     "reviewExport": "Review & Export",
@@ -283,6 +289,8 @@
     "sortBy": "Sort by:",
     "sortRelevance": "Relevance",
     "sortRanking": "Highest venue ranking",
+    "sortRecent": "Newest publication date",
+    "termSuggestions": "Possible academic term:",
     "sortOpenAccess": "Open access first",
     "sortClosedAccess": "Closed access first",
     "resultsFor": "for “{{query}}”",
@@ -553,7 +561,18 @@
     "stepExport": "Export",
     "exportBibtex": "BibTeX",
     "exportRis": "RIS",
-    "bibliographyDownloaded": "Bibliography downloaded — import to Zotero/Mendeley/LaTeX"
+    "bibliographyDownloaded": "Bibliography downloaded — import to Zotero/Mendeley/LaTeX",
+    "generationFailed": "Draft generation did not complete ({{status}}). There is no content to review.",
+    "emptyDraft": "This draft has no content.",
+    "editClaim": "Claim text",
+    "saveClaim": "Save edit",
+    "removeClaim": "Remove claim",
+    "verifyClaims": "Verify again",
+    "claimSaved": "Claim saved. Edited claims need verification again.",
+    "claimRemoved": "Claim removed.",
+    "claimsVerified": "Claims checked against the current Confirmed Corpus.",
+    "claimSaveFailed": "Could not save claim changes.",
+    "claimVerifyFailed": "Could not verify claims right now. Please try again."
   },
   "claimStatus": {
     "supported": "supported",

@@ -151,6 +151,7 @@ class PaperOut(BaseModel):
     title: str = Field(..., description="Tiêu đề paper")
     authors: list[str] = Field(default_factory=list, description="Danh sách tác giả")
     year: int | None = Field(default=None, description="Năm xuất bản")
+    publication_date: str = Field(default="", description="Ngày xuất bản từ metadata nguồn (nếu có)")
     venue: str = Field("", description="Tạp chí/hội nghị")
     doi: str = Field("", description="DOI đã chuẩn hóa (rỗng nếu không có)")
     abstract: str = Field("", description="Abstract nguyên văn; rỗng nếu nguồn không có")
@@ -197,6 +198,8 @@ class SearchResponse(BaseModel):
     # từ câu tự nhiên + biến thể gợi ý — FE hiện "AI đã hiểu: ..." + chips.
     interpreted_query: str = Field("", description="Keywords AI dùng để search (rỗng = câu gốc dùng trực tiếp)")
     query_variations: dict[str, str] = Field(default_factory=dict, description="primary/broader/adjacent — chip gợi ý")
+    date_sort_applied: bool = Field(False, description="Kết quả đã được sắp xếp theo ngày xuất bản mới nhất")
+    term_suggestions: list[str] = Field(default_factory=list, description="Gợi ý thuật ngữ học thuật; không tự thay truy vấn gốc")
 
 
 # ---------------------------------------------------------------------------
@@ -465,6 +468,17 @@ class DraftContentRequest(BaseModel):
     Body limit: 200_000 ký tự (~trang × hàng trăm) — chống payload vô hạn."""
     draft_id: int
     content: str = Field(..., min_length=1, max_length=200_000)
+
+
+class DraftClaimsRequest(BaseModel):
+    """User edits/removes claims; evidence status is recomputed server-side."""
+    draft_id: int
+    claims: list[dict] = Field(..., max_length=500)
+
+
+class DraftIdRequest(BaseModel):
+    draft_id: int
+    claim_index: int | None = Field(default=None, ge=0)
 
 # ---------------------------------------------------------------------------
 # Approval & Export (W5) — schemas

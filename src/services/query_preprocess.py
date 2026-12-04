@@ -23,6 +23,8 @@ from __future__ import annotations
 import json
 import re
 from collections import OrderedDict
+from datetime import UTC, datetime
+from difflib import SequenceMatcher
 
 from src.services.llm import get_llm, limited_ainvoke
 
@@ -35,17 +37,60 @@ _YEAR_RANGE_RE = re.compile(
     re.I,
 )
 _YEAR_SINGLE_RE = re.compile(r"(?:từ|sau|after|since)\s*(?:năm\s*)?(\d{4})", re.I)
+_YEAR_CONTEXT_RE = re.compile(r"\b(?:in|during|năm)\s+(\d{4})\b", re.I)
 
 MIN_YEAR = 1900
+_RECENCY_PATTERNS = re.compile(
+    r"\b(newest|latest|recent|most recent|last \d+ years?)\b|"
+    r"(mới nhất|gần đây|mới đây|trong những năm gần đây)",
+    re.I,
+)
+_RECENCY_STRIP = re.compile(
+    r"\b(newest|latest|recent|most recent|last \d+ years?)\b|"
+    r"(mới nhất|gần đây|mới đây|trong những năm gần đây)",
+    re.I,
+)
+_RESEARCH_TERMS = (
+    "3D Gaussian Splatting", "Gaussian Splatting", "retrieval augmented generation",
+    "hallucination", "large language models", "LoRA", "diffusion models",
+    "federated learning", "computer vision", "medical imaging", "transformer",
+)
+
+
+def wants_recent_publications(query: str) -> bool:
+    return bool(_RECENCY_PATTERNS.search(query))
+
+
+def remove_recency_words(query: str) -> str:
+    cleaned = _RECENCY_STRIP.sub(" ", query)
+    return re.sub(r"\s{2,}", " ", cleaned).strip(" ,.!?—–") or query
+
+
+def suggest_research_terms(query: str) -> list[str]:
+    """Suggest curated academic terms; never rewrite the user's submitted query."""
+    normalized = re.sub(r"\s+", " ", query.lower()).strip()
+    suggestions = []
+    for term in _RESEARCH_TERMS:
+        candidate = re.sub(r"\s+", " ", term.lower())
+        if candidate in normalized:
+            continue
+        best = max(
+            (SequenceMatcher(None, token, part).ratio()
+             for token in normalized.split() for part in candidate.split()),
+            default=0,
+        )
+        if best >= 0.78:
+            suggestions.append(term)
+    return suggestions[:3]
 
 
 def extract_year_filters(query: str) -> tuple[int | None, int | None, str]:
     """Năm trong text → (year_from, year_to, query_sau_khi_bỏ_năm).
 
-    Chỉ nhận năm hợp lý (1900..2027 — năm hiện tại + 1) để không bắt nhầm
+    Chỉ nhận năm hợp lý (1900..năm sau) để không bắt nhầm
     số khác (vd "10 bài báo" không match vì cần 4 chữ số trong khoảng năm).
     """
-    now_plus = 2028
+    now_plus = datetime.now(UTC).year + 1
     cleaned = query
     year_from: int | None = None
     year_to: int | None = None
@@ -63,6 +108,14 @@ def extract_year_filters(query: str) -> tuple[int | None, int | None, str]:
             a = int(m.group(1))
             if MIN_YEAR <= a <= now_plus:
                 year_from = a
+                cleaned = query[: m.start()] + " " + query[m.end():]
+
+    if year_from is None:
+        m = _YEAR_CONTEXT_RE.search(query)
+        if m:
+            year = int(m.group(1))
+            if MIN_YEAR <= year <= now_plus:
+                year_from = year_to = year
                 cleaned = query[: m.start()] + " " + query[m.end():]
 
     return year_from, year_to, re.sub(r"\s{2,}", " ", cleaned).strip(" ,.")

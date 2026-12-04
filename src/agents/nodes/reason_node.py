@@ -54,6 +54,11 @@ ROUTING BY QUESTION TYPE (AI tự chọn cách xử lý — user không chọn w
   → call search_knowledge for each aspect needed (multiple calls across
   iterations), then SYNTHESIZE in the final answer — every claim must carry
   [cite:chunk_id] of the chunk(s) it rests on.
+- Research-gap requests: state the corpus scope and its known time/source limits;
+  compare reported methods, findings, and limitations across cited papers. Separate
+  evidence-backed gaps from AI-proposed hypotheses and research questions. Never
+  claim a topic is globally unexplored from a session corpus; say when evidence is
+  insufficient and suggest widening the search instead.
 - Mixed questions → combine: retrieve evidence first, then synthesize with citations.
 - If search_knowledge returns NO_DIRECT_MATCH / NO_MATCHING / CORPUS_EMPTY (or the
   trace lacks evidence for part of the answer): SAY SO explicitly in the final

@@ -31,8 +31,7 @@ import {
   type SearchForm,
 } from "@/lib/research-papers";
 
-export type WorkspaceView =
-  "qa" | "search" | "screening" | "compare";
+export type WorkspaceView = "qa" | "search" | "screening" | "compare";
 // "chat" + "evidence" đã GỘP thành tab "qa" (audit UI 01/12) — gỡ khỏi type
 // để tsc chặn mọi setView("chat"/"evidence") gây màn hình trống (Tabs không có
 // TabsContent khớp). Mode RAG/Assistant là local state của QaView.
@@ -53,6 +52,8 @@ export interface SearchState {
   interpretedQuery?: string;
   /** primary/broader/adjacent chip gợi ý — chỉ có khi AI rewrite */
   variations?: { primary?: string; broader?: string; adjacent?: string };
+  dateSortApplied?: boolean;
+  termSuggestions?: string[];
 }
 
 const formatTime = (date: Date) =>
@@ -629,7 +630,8 @@ export function useResearchWorkspace(sessionId: string) {
           await refreshSessionData(sessionId);
         }
         const screened = screeningItems.some(
-          (item) => item.paper_id === id && item.classification_status === "completed",
+          (item) =>
+            item.paper_id === id && item.classification_status === "completed",
         );
         if (!screened) {
           const { screenPapers } = await import("@/lib/api");
@@ -642,7 +644,9 @@ export function useResearchWorkspace(sessionId: string) {
           if (!item || item.classification_status !== "completed") {
             const errText =
               item?.classification_error ||
-              (item ? `status: ${item.classification_status}` : "screening failed");
+              (item
+                ? `status: ${item.classification_status}`
+                : "screening failed");
             return { ok: false, error: errText };
           }
           // Merge item mới vào state cục bộ — card render lại thấy nhãn ngay
@@ -689,9 +693,11 @@ export function useResearchWorkspace(sessionId: string) {
       // (sync lại được ở lần search sau, không mất dữ liệu).
       const queryToSync = form.query.trim();
       if (queryToSync) {
-        void updateSessionQuestion(sessionId, queryToSync).catch((err: unknown) => {
-          console.warn("Sync session question failed (non-blocking):", err);
-        });
+        void updateSessionQuestion(sessionId, queryToSync).catch(
+          (err: unknown) => {
+            console.warn("Sync session question failed (non-blocking):", err);
+          },
+        );
       }
 
       searchPapers(sessionId, effectiveQuery, maxResults, {
@@ -717,6 +723,8 @@ export function useResearchWorkspace(sessionId: string) {
             error: null,
             interpretedQuery: resp.interpreted_query ?? "",
             variations: resp.query_variations,
+            dateSortApplied: Boolean(resp.date_sort_applied),
+            termSuggestions: resp.term_suggestions ?? [],
           });
           // Populate registry với search results (fix View Details, audit
           // 29/11): trước đây registry chỉ có working set → View Details trên

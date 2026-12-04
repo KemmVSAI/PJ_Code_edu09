@@ -182,3 +182,52 @@ async def test_corpus_version_only_changes_on_membership_change(client, screened
     ).json()
     assert r3["corpus_version"] == 3
     assert r3["in_corpus"] is False
+
+
+@pytest.mark.asyncio
+async def test_claim_edit_is_unsupported_until_verified_and_can_be_removed(client, screened_session):
+    from src.services import session_store
+
+    await client.post(
+        "/api/v1/screen/review",
+        json={"session_id": screened_session, "paper_id": "W10000001", "decision": "accept"},
+    )
+    draft = session_store.save_draft(
+        screened_session,
+        {
+            "content": "RAG combines retrieval and generation.",
+            "matrix": [],
+            "claims": [{
+                "claim_text": "RAG combines retrieval with generation.",
+                "claim_type": "factual",
+                "paper_ids": ["W10000001"],
+                "evidence_snippets": ["RAG combines retrieval with generation."],
+                "support_status": "supported",
+            }],
+            "unsupported_count": 0,
+            "corpus_version": 2,
+        },
+    )
+
+    edited = await client.patch(
+        f"/api/v1/sessions/{screened_session}/draft/claims",
+        json={
+            "draft_id": draft["draft_id"],
+            "claims": [{
+                "claim_text": "RAG always eliminates hallucinations.",
+                "original_claim_text": "RAG combines retrieval with generation.",
+                "claim_type": "factual",
+            }],
+        },
+    )
+    assert edited.status_code == 200
+    assert edited.json()["claims"][0]["support_status"] == "unsupported"
+    assert edited.json()["unsupported_count"] == 1
+
+    removed = await client.patch(
+        f"/api/v1/sessions/{screened_session}/draft/claims",
+        json={"draft_id": draft["draft_id"], "claims": []},
+    )
+    assert removed.status_code == 200
+    assert removed.json()["claims"] == []
+    assert removed.json()["unsupported_count"] == 0

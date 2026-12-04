@@ -1234,9 +1234,13 @@ def update_draft_claims(session_id: str, draft_id: int, claims: list[dict]) -> d
     unsup = sum(1 for c in claims if c.get("support_status") == "unsupported")
     conn = _conn()
     conn.execute(
-        "UPDATE review_draft SET claims_json = ?, unsupported_count = ?, updated_at = ? "
+        "UPDATE review_draft SET claims_json = ?, unsupported_count = ?, status = 'Pending Review', updated_at = ? "
         "WHERE session_id = ? AND draft_id = ?",
         (json.dumps(claims, ensure_ascii=False), unsup, _now(), session_id, draft_id),
+    )
+    _conn().execute(
+        "UPDATE approval_snapshot SET status = 'Invalidated' WHERE session_id = ? AND draft_id = ? AND status = 'Active'",
+        (session_id, draft_id),
     )
     conn.commit()
     return get_draft_by_id(session_id, draft_id)

@@ -15,6 +15,7 @@ export interface Paper {
   authors: string[];
   venue: string;
   year: number;
+  publicationDate?: string;
   domain: ResearchDomain;
   citations: number;
   doi: string;

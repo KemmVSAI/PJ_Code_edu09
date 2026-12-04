@@ -487,8 +487,10 @@ async def search_papers(request: SearchRequest, http: Request):
     _session_or_404(request.session_id, http)
     from src.services import query_preprocess
 
+    date_sort = query_preprocess.wants_recent_publications(request.query)
+    prepared_query = query_preprocess.remove_recency_words(request.query) if date_sort else request.query
     keywords, year_from, year_to, _rewritten, variations = (
-        await query_preprocess.prepare_search(request.query)
+        await query_preprocess.prepare_search(prepared_query)
     )
     # Năm trong text chỉ dùng khi user KHÔNG set filter form (form ưu tiên)
     year_from = request.year_from or year_from
@@ -500,6 +502,7 @@ async def search_papers(request: SearchRequest, http: Request):
             year_from=year_from,
             year_to=year_to,
             author=request.author,
+            newest_first=date_sort,
         )
     except openalex_service.OpenAlexError as exc:
         logger.warning("OpenAlex failed for session %s: %s", request.session_id, exc)
@@ -514,10 +517,19 @@ async def search_papers(request: SearchRequest, http: Request):
     return SearchResponse(
         session_id=request.session_id,
         query=request.query,
-        results=papers,
+        results=(
+            sorted(
+                papers,
+                key=lambda paper: paper.publication_date or f"{paper.year or 0:04d}",
+                reverse=True,
+            )
+            if date_sort else papers
+        ),
         total_results=total,
         interpreted_query=keywords if keywords != request.query else "",
         query_variations=variations,
+        date_sort_applied=date_sort,
+        term_suggestions=query_preprocess.suggest_research_terms(request.query),
     )
 
 
@@ -946,7 +958,9 @@ async def get_rag_history(session_id: str, http: Request):
 # ---------------------------------------------------------------------------
 
 from src.models.schemas import (  # noqa: E402
+    DraftClaimsRequest,
     DraftContentRequest,
+    DraftIdRequest,
     DraftStatusRequest,
     GenerateRequest,
     GenerateResponse,
@@ -975,6 +989,16 @@ async def generate(request: GenerateRequest, http: Request):
     result = await generator_service.generate_draft(
         session["research_question"], corpus, summaries, _output_language(http)
     )
+    if result["generation_status"] != "completed":
+        return GenerateResponse(
+            session_id=request.session_id,
+            generation_status=result["generation_status"],
+            generation_error=result.get("generation_error", ""),
+            matrix=result.get("matrix", []),
+            claims=[],
+            unsupported_count=0,
+            corpus_version=session["corpus_version"],
+        )
     saved = session_store.save_draft(
         request.session_id,
         {
@@ -1018,6 +1042,79 @@ async def update_draft_content(session_id: str, request: DraftContentRequest, ht
     status về Pending Review; Approval Active cũ sẽ lệch hash → bị chặn export."""
     _session_or_404(session_id, http)
     updated = session_store.update_draft_content(session_id, request.draft_id, request.content)
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Draft does not exist")
+    return updated
+
+
+@router.patch("/sessions/{session_id}/draft/claims")
+async def update_claims(session_id: str, request: DraftClaimsRequest, http: Request):
+    """Edit/remove claims; edited claims become unsupported until reverified."""
+    _session_or_404(session_id, http)
+    draft = session_store.get_draft_by_id(session_id, request.draft_id)
+    if draft is None:
+        raise HTTPException(status_code=404, detail="Draft does not exist")
+    claims = []
+    for index, item in enumerate(request.claims):
+        text = str(item.get("claim_text", "")).strip()
+        if not text or len(text) > 5000:
+            raise HTTPException(status_code=422, detail="Claim text must be 1–5000 characters")
+        claim_type = item.get("claim_type", "factual")
+        if claim_type not in ("factual", "synthesis", "interpretation"):
+            raise HTTPException(status_code=422, detail="Invalid claim type")
+        old_text = item.get("original_claim_text", item.get("claim_text"))
+        old = next(
+            (claim for claim in draft["claims"] if claim.get("claim_text") == old_text),
+            draft["claims"][index] if index < len(draft["claims"]) else None,
+        )
+        if old and old.get("claim_text") == text:
+            claims.append(old)
+        else:
+            claims.append({
+                "claim_text": text,
+                "claim_type": claim_type,
+                "paper_ids": old.get("paper_ids", []) if old else [],
+                "evidence_snippets": old.get("evidence_snippets", []) if old else [],
+                "support_status": "unsupported",
+                "nli_note": "Claim edited; verify against the current corpus before approval.",
+            })
+    updated = session_store.update_draft_claims(session_id, request.draft_id, claims)
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Draft does not exist")
+    return updated
+
+
+@router.post("/sessions/{session_id}/draft/claims/verify")
+async def verify_claims(session_id: str, request: DraftIdRequest, http: Request):
+    """Re-resolve claim citations and run evidence checks against current corpus."""
+    _session_or_404(session_id, http)
+    draft = session_store.get_draft_by_id(session_id, request.draft_id)
+    if draft is None:
+        raise HTTPException(status_code=404, detail="Draft does not exist")
+    from src.services.generator_service import GeneratedClaim, _resolve_claim_citations, nli_check_claims
+
+    corpus = session_store.get_corpus(session_id)
+    by_id = {paper.paper_id: paper for paper in corpus}
+    summaries = {summary["paper_id"]: summary for summary in session_store.list_summaries(session_id)}
+    if request.claim_index is not None and request.claim_index >= len(draft["claims"]):
+        raise HTTPException(status_code=404, detail="Claim does not exist")
+    indices = [request.claim_index] if request.claim_index is not None else list(range(len(draft["claims"])))
+    generated = []
+    for index in indices:
+        claim = draft["claims"][index]
+        titles = [by_id[pid].title for pid in claim.get("paper_ids", []) if pid in by_id]
+        generated.append(GeneratedClaim(
+            claim_text=claim["claim_text"],
+            claim_type=claim.get("claim_type", "factual"),
+            citation_titles=titles,
+            evidence_snippets=claim.get("evidence_snippets", []),
+        ))
+    resolved = _resolve_claim_citations(generated, corpus, summaries)
+    checked = await nli_check_claims(resolved)
+    claims = list(draft["claims"])
+    for index, claim in zip(indices, checked):
+        claims[index] = claim
+    updated = session_store.update_draft_claims(session_id, request.draft_id, claims)
     if updated is None:
         raise HTTPException(status_code=404, detail="Draft does not exist")
     return updated

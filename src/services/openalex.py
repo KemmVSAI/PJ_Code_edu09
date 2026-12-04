@@ -81,6 +81,7 @@ def _normalize_work(work: dict[str, Any]) -> PaperOut:
         title=str(work.get("display_name") or "(không có tiêu đề)"),
         authors=authors,
         year=work.get("publication_year"),
+        publication_date=str(work.get("publication_date") or ""),
         venue=venue,
         doi=doi,
         abstract=abstract,
@@ -103,6 +104,7 @@ async def search(
     year_from: int | None = None,
     year_to: int | None = None,
     author: str = "",
+    newest_first: bool = False,
 ) -> tuple[list[PaperOut], int]:
     """Gọi OpenAlex /works?search=... — trả (papers, total_count).
 
@@ -118,6 +120,8 @@ async def search(
         "per-page": min(max_results, 50),
         "mailto": "litreview-agent@example.com",  # polite pool của OpenAlex
     }
+    if newest_first:
+        params["sort"] = "publication_date:desc"
     range_expr = (
         f"{year_from if year_from is not None else ''}-{year_to if year_to is not None else ''}"
         if (year_from is not None or year_to is not None)

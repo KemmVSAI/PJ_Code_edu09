@@ -216,7 +216,13 @@
     "matrixTab": "Ma trận so sánh",
     "pendingReplyNote": "⚠️ Phản hồi cho câu hỏi này có thể vẫn đang được xử lý hoặc đã bị gián đoạn khi bạn rời trang. Gửi lại câu hỏi nếu chưa nhận được câu trả lời.",
     "qaTab": "Hỏi đáp",
-    "compareTab": "So sánh & Tóm tắt"
+    "compareTab": "So sánh & Tóm tắt",
+    "searchDescription": "Tìm tài liệu học thuật, xem metadata và thêm bài phù hợp vào session.",
+    "screeningDescription": "Sàng lọc bằng AI, xem lý do và tự quyết định bài nào vào Confirmed Corpus.",
+    "compareDescription": "Tóm tắt và đối chiếu các bài đã duyệt trong Confirmed Corpus.",
+    "qaDescription": "Hỏi về bằng chứng trong Confirmed Corpus; câu trả lời sẽ nêu nguồn khi tìm thấy.",
+    "progressLabel": "Tiến trình nghiên cứu",
+    "progressStep": "Bước {{step}}/4"
   },
   "toolsPanel": {
     "reviewExport": "Duyệt & Xuất",
@@ -283,6 +289,8 @@
     "sortBy": "Sắp xếp:",
     "sortRelevance": "Độ liên quan",
     "sortRanking": "Ranking venue cao nhất",
+    "sortRecent": "Ngày xuất bản mới nhất",
+    "termSuggestions": "Có thể bạn muốn tìm:",
     "sortOpenAccess": "Open access trước",
     "sortClosedAccess": "Closed access trước",
     "resultsFor": "cho “{{query}}”",
@@ -553,7 +561,18 @@
     "stepExport": "Xuất",
     "exportBibtex": "BibTeX",
     "exportRis": "RIS",
-    "bibliographyDownloaded": "Đã tải bibliography — nạp vào Zotero/Mendeley/LaTeX"
+    "bibliographyDownloaded": "Đã tải bibliography — nạp vào Zotero/Mendeley/LaTeX",
+    "generationFailed": "Bản nháp chưa được tạo thành công ({{status}}). Không có nội dung để duyệt.",
+    "emptyDraft": "Bản nháp không có nội dung.",
+    "editClaim": "Nội dung claim",
+    "saveClaim": "Lưu chỉnh sửa",
+    "removeClaim": "Xóa claim",
+    "verifyClaims": "Kiểm chứng lại",
+    "claimSaved": "Đã lưu claim. Claim đã sửa cần được kiểm chứng lại.",
+    "claimRemoved": "Đã xóa claim.",
+    "claimsVerified": "Đã kiểm chứng claim với Confirmed Corpus hiện tại.",
+    "claimSaveFailed": "Không thể lưu thay đổi claim.",
+    "claimVerifyFailed": "Không thể kiểm chứng claim lúc này. Vui lòng thử lại."
   },
   "claimStatus": {
     "supported": "supported",

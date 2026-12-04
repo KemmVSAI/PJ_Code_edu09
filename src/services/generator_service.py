@@ -245,20 +245,8 @@ def _resolve_claim_citations(
                 if len(t) >= 10 and t in text_lower:
                     _add_paper(p)
                     break
-        has_evidence = bool(claim.evidence_snippets) or bool(paper_ids)
-        support = (
-            "supported"
-            if (paper_ids and claim.claim_type in ("factual", "synthesis"))
-            else ("partially_supported" if claim.claim_type == "interpretation" and paper_ids else "unsupported")
-        )
-        if not has_evidence:
-            support = "unsupported"
-
-        # Verify evidence_snippets (eval-evidence user report): model free thỉnh
-        # thoảng sinh snippet mô tả nguồn ("Corrective RAG (2026) abstract") thay vì
-        # trích abstract thật. Nếu snippet KHÔNG xuất hiện (fuzzy) trong abstract/
-        # summary của paper đã resolve → thay bằng chunk thật từ corpus để passage
-        # hiển thị luôn là dữ liệu có thật, không phải placeholder model tự tạo.
+        # A source citation alone is not evidence. Only retain verbatim snippets
+        # that can be found in the cited paper's abstract or extracted summary.
         verified_snippets: list[str] = []
         abstracts = {p.paper_id: (p.abstract or "").lower() for p in papers}
         summary_texts = {
@@ -274,26 +262,37 @@ def _resolve_claim_citations(
                 continue
             sources = [abstracts[pid] for pid in paper_ids if pid in abstracts] or list(abstracts.values())
             sources += [summary_texts[pid] for pid in paper_ids if pid in summary_texts]
-            # fuzzy: mọi từ ≥4 ký tự của snippet phải xuất hiện trong nguồn thật
-            words = [w for w in re.findall(r"[a-zA-Z]{4,}", snip)]
-            ok = any(all(w in src for w in words) for src in sources) if words else False
+            # Verify a contiguous quote after punctuation/whitespace normalization;
+            # token presence alone can accept a stitched or invented passage.
+            normalized_snippet = re.sub(r"[\W_]+", " ", snip).strip()
+            ok = (
+                len(normalized_snippet.split()) >= 3
+                and any(
+                    normalized_snippet in re.sub(r"[\W_]+", " ", source).strip()
+                    for source in sources
+                )
+            )
             if ok:
                 verified_snippets.append(snippet)
-        if paper_ids and not verified_snippets:
-            # Model bịa snippet → thay bằng abstract thật (cắt đoạn đầu) của paper
-            # đã resolve — dữ liệu có thật trong session, không phải placeholder.
-            for pid in paper_ids:
-                real_abstract = next((p.abstract for p in papers if p.paper_id == pid), "")
-                if real_abstract:
-                    verified_snippets.append(real_abstract[:300])
-                    break
+        has_evidence = bool(paper_ids and verified_snippets)
+        support = (
+            "supported"
+            if (has_evidence and claim.claim_type in ("factual", "synthesis"))
+            else (
+                "partially_supported"
+                if has_evidence and claim.claim_type == "interpretation"
+                else "unsupported"
+            )
+        )
 
         resolved.append(
             {
                 "claim_text": claim.claim_text,
                 "claim_type": claim.claim_type,
                 "paper_ids": paper_ids,
-                "evidence_snippets": verified_snippets or claim.evidence_snippets,
+                "evidence_snippets": verified_snippets,
+                "nli_note": "No verifiable evidence snippet supports this claim."
+                if not has_evidence else "",
                 "support_status": support,
             }
         )

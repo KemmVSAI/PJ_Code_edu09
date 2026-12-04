@@ -96,9 +96,14 @@ function ResearchWorkspace({
 }: ResearchWorkspaceProps) {
   const { t } = useTranslation();
   const workspace = useResearchWorkspace(session.id);
+  const confirmedCorpus = workspace.collectedPapers.filter(
+    (paper) => workspace.decisions[paper.id] === "include",
+  );
   const review = useReviewTools(
-    workspace.collectedPapers,
-    workspace.selectedPapers,
+    confirmedCorpus,
+    workspace.selectedPapers.filter((paper) =>
+      confirmedCorpus.some((confirmed) => confirmed.id === paper.id),
+    ),
     session.id,
   );
   const isDetailsInline = useMediaQuery("(min-width: 1536px)");
@@ -249,6 +254,45 @@ function ResearchWorkspace({
               {t("researchChat.qaTab")}
             </TabsTrigger>
           </TabsList>
+          <div
+            className="flex items-center gap-3 px-1 pt-2"
+            aria-label={t("researchChat.progressLabel")}
+          >
+            <span className="shrink-0 text-[11px] text-muted-foreground">
+              {t("researchChat.progressStep", {
+                step:
+                  (["search", "screening", "compare", "qa"] as const).indexOf(
+                    workspace.view,
+                  ) + 1,
+              })}
+            </span>
+            <div
+              className="flex flex-1 gap-1"
+              role="progressbar"
+              aria-valuemin={1}
+              aria-valuemax={4}
+              aria-valuenow={
+                (["search", "screening", "compare", "qa"] as const).indexOf(
+                  workspace.view,
+                ) + 1
+              }
+            >
+              {(["search", "screening", "compare", "qa"] as const).map(
+                (step, index) => (
+                  <span
+                    key={step}
+                    className={`h-1 flex-1 rounded-full ${index <= (["search", "screening", "compare", "qa"] as const).indexOf(workspace.view) ? "bg-primary" : "bg-muted"}`}
+                  />
+                ),
+              )}
+            </div>
+          </div>
+          <p
+            className="px-1 pt-2 text-xs leading-relaxed text-muted-foreground"
+            role="status"
+          >
+            {t(`researchChat.${workspace.view}Description`)}
+          </p>
         </div>
 
         <TabsContent value="qa" className={TAB_CONTENT_CLASS}>
@@ -279,9 +323,7 @@ function ResearchWorkspace({
             review={review}
             sessionId={session.id}
             // PRD flow: Confirmed Corpus → Summary/Matrix — chỉ paper đã Include
-            papers={workspace.collectedPapers.filter(
-              (paper) => workspace.decisions[paper.id] === "include",
-            )}
+            papers={confirmedCorpus}
             onGoToSearch={() => workspace.setView("search")}
           />
         </TabsContent>

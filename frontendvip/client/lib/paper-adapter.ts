@@ -20,11 +20,14 @@ export function mapApiPaper(
 ): UiPaper {
   const isMetaOnly = api.source_type === "metadata_only";
   const decision: PaperDecision =
-    screening?.review_status === "Accepted" || screening?.review_status === "Overridden"
+    screening?.review_status === "Accepted" ||
+    screening?.review_status === "Overridden"
       ? "include"
       : screening?.review_status === "Rejected"
         ? "exclude"
-        : (screening?.ai_classification === "Not Relevant" ? "exclude" : "maybe");
+        : screening?.ai_classification === "Not Relevant"
+          ? "exclude"
+          : "maybe";
 
   return {
     id: api.paper_id,
@@ -32,6 +35,7 @@ export function mapApiPaper(
     authors: api.authors,
     venue: api.venue || "Not available",
     year: api.year ?? 0,
+    publicationDate: api.publication_date ?? "",
     domain: DEFAULT_DOMAIN,
     citations: api.cited_by_count ?? 0, // sức ảnh hưởng theo OpenAlex — không phải độ liên quan
     doi: api.doi,
