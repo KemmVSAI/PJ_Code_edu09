@@ -88,7 +88,7 @@ mục 1 T1/T2) + **bộ test reliability HTTP riêng 295 dòng**
 | **Grafana** | Provisioned datasource Prometheus + **dashboard "System & AI Agent Monitoring" nạp tự động lúc boot** (10 panels: LLM calls/errors theo task_type, latency P50/P95, rate-limit, HTTP rate + P95 + 5xx) — không import tay | [observability/grafana-dashboards/](../observability/grafana-dashboards/) · [docker-compose service grafana:3001](../docker-compose.yml) — đã chạy thật: `docker compose up -d` → http://localhost:3001 (admin/admin), panel có số liệu thật từ traffic demo (HTTP P95 0.395s) |
 | **Jaeger (tracing)** | OpenTelemetry SDK → OTLP exporter → jaeger all-in-one (compose); bật qua `OTEL_ENABLED=true` — fail-safe, tắt trong dev/test | setup_tracing() — service.name litreview-agent |
 | **LangSmith** | LangChain native — env-only (`LANGCHAIN_TRACING_V2=true` + `LANGCHAIN_API_KEY` + `LANGCHAIN_PROJECT`), không sửa code. **Bằng chứng trace thật (06/12)**: 10 traces — LangGraph agent (7.89s, 22 runs: entry→guardrail→reason→act→assess), ChatOpenAI prompt/response + tokens + latency (P50 4.46s), thấy cả run lỗi `OpenAIPermissionDenied` (fail-loudly, không silent) | Screenshots: [langsmith-traces-list.png](../eval/results/langsmith/screenshots/langsmith-traces-list.png) · [langsmith-run-detail.png](../eval/results/langsmith/screenshots/langsmith-run-detail.png) — quy trình: [langsmith-verification.md](langsmith-verification.md) |
-| **Load test** | Locust script (shared login/session — tôn trọng rate limit): 20 users × 30s → **207 requests, 0 lỗi 5xx, 0 crash**; mọi failure là 429 graceful (Retry-After) — rate limit bảo vệ đúng, p50 5ms, req/s 7.1 | [scripts/load_test.py](../scripts/load_test.py) |
+| **Load test** | Locust script (shared login/session — tôn trọng rate limit). **Run 06/12 (container backend): 20 users × 30s → 211 requests, 0 lỗi 5xx, 0 crash**; toàn bộ 81 failure là 429 graceful (Retry-After) — rate limit bảo vệ đúng; p50 34ms, p95 1000ms, req/s 7.3. Raw CSV + HTML: [eval/results/loadtest/](../eval/results/loadtest/) | [scripts/load_test.py](../scripts/load_test.py) · [load_test_stats.csv](../eval/results/loadtest/load_test_stats.csv) |
 | **Screening parallel** | 10 paper tuần tự 20-70s → `asyncio.gather` đồng thời (Semaphore(3) vẫn kiểm soát) — giảm ~3x thời gian batch | routes.py POST /screen |
 | **Reliability (API ngỏm)** | Timeout 60s + retry 2 lớp + fallback chain 3 model + key rotation + fail-loudly — đã có từ Gate 3 | Xem bảng phía trên |
 
@@ -143,7 +143,8 @@ trả lời bộ câu hỏi feedback form (kịch bản + phiếu đo:
 [value_quantification.md](value_quantification.md) mục 6.1).
 
 - **Bằng chứng**: [product_feedback.md](product_feedback.md) — 15 FB nguyên
-  văn từ người dùng, mỗi FB có Category + Priority + Impact + Expected improvement
+  văn từ người dùng, mỗi FB có Category + Priority + Impact + Expected improvement;
+  **phiếu feedback + bảng đối chiếu 5 người ↔ FB**: [eval/results/pilot/feedback-forms.md](../eval/results/pilot/feedback-forms.md)
 - **Đối tượng**: người thật thuộc nhóm mục tiêu trải nghiệm đầy đủ quy trình
   (Search → Screening → Summary/Matrix → Q&A → Draft/Export) trên bản thật —
   phát hiện cả vấn đề chất lượng AI (kết quả search kém FB-02/05), UX

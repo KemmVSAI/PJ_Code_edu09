@@ -92,6 +92,7 @@ cd frontendvip; pnpm test # vitest 13
 | Manual acceptance: 15 TC đã định nghĩa; MT-01…05 đã chạy (2 lượt) | 5/5 PASS sau fix; MT-06…15 chưa chạy | **5/15 có bằng chứng** | eval-evidence-report.md; manual-test-cases.md |
 | Security test (3 injection × 2 đường) | 0 leak | **100%** | raw/MT-04.txt |
 | Fault injection OpenAlex | B1–B7 PASS, khôi phục OK | **100%** | raw/MT-05.txt |
+| Load test (Locust raw) | 211 req / 20u / 30s — 0 lỗi 5xx, 429 rate-limit bảo vệ đúng | **100%** | loadtest/load_test_stats.csv |
 | pytest unit/integration | 334/334 | **100%** | CI (gồm 58 test Guardrails & Safety + 20 test auth + 8 test rate limit + 10 test over-block/prevention + 30 test agent-workflow/HITL/hội-thoại-đa-lượt) |
 | LangSmith trace | 10 traces (LangGraph + ChatOpenAI, prompt/response/tokens) | **Có bằng chứng** | langsmith/screenshots/ |
 

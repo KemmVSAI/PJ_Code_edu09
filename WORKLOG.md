@@ -100,6 +100,13 @@
 | Việt | Prompt v2 boundary-calibrated + corpus sạch 53 paper → **Macro-F1 0.805 ≥ 0.80 PASS**; eval --resume tiết kiệm quota | screening.py + eval_screening_f1.py, e1e7d94 |
 | Việt | Docs sync toàn bộ: gate-2/3, README (283 test, URL production, gemini provider), pitch_and_qa, test_report, value_quantification, handover, JOURNAL, PROJECT_CONTEXT | 10 files |
 
+### 2026-12-06 (bổ sung) — Vá 2 gap bằng chứng G3
+
+| Member | Task | Output |
+|--------|------|--------|
+| Việt | Feedback form chuẩn hóa + bảng đối chiếu 5 người ↔ 15 FB (truy vết vai → FB) | eval/results/pilot/feedback-forms.md |
+| Việt | Chạy lại load test có raw CSV + HTML: 20u × 30s = 211 req, 0 lỗi 5xx, 81×429 (rate limit bảo vệ đúng), p50 34ms / p95 1000ms / 7.3 rps | eval/results/loadtest/ |
+
 ### 2026-12-06 — Bằng chứng LangSmith trace + fix retry transient
 
 | Member | Task | Output |
