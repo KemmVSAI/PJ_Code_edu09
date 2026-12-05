@@ -61,7 +61,36 @@ Lưu vào `eval/results/langsmith/` (tạo thư mục nếu chưa có):
 `screenshots/langsmith-traces-list.png`, `screenshots/langsmith-run-detail.png`
 — rồi ghi link vào [gate-3.md](gate-3.md) bảng mục 4.1 dòng LangSmith.
 
-## 3. Lưu ý
+## 3. Bật trace trên deploy thật (Railway production)
+
+Trace production giúp đối chiếu hành vi LLM trên môi trường thật (latency mạng,
+model capacity, lỗi transient) — cùng project `ai20k-agent`, phân biệt với trace
+local bằng metadata env.
+
+**Bước 1 — Thêm 3 biến vào Railway** (Service backend → Variables):
+
+| Biến | Giá trị |
+|---|---|
+| `LANGCHAIN_API_KEY` | key `lsv2_pt_...` từ smith.langchain.com (cùng account với local) |
+| `LANGCHAIN_PROJECT` | `ai20k-agent` (giống local — trace production lẫn vào project chung; muốn tách thì đặt `ai20k-agent-prod`) |
+| `LANGCHAIN_TRACING_V2` | `true` |
+
+**Bước 2** — Railway tự redeploy khi lưu Variables. Đợi deploy xong.
+
+**Bước 3** — Sinh 1 trace production: mở https://litreview-107.vercel.app →
+tạo session → Run AI screening (1 LLM call).
+
+**Bước 4** — Mở smith.langchain.com → project → Traces: run mới có
+`Start Time` giờ hiện tại. Muốn xác nhận nguồn production, kiểm metadata
+run: `extra` chứa phiên bản LangChain + host run do server Railway sinh
+(thời gian UTC lệch múgiờ với trace local).
+
+**Lưu ý chi phí**: LangSmith free tier 5.000 traces/tháng — mỗi LLM call sinh
+1 run (screening 3 paper = 3 runs + NLI judge tuỳ draft). Lượng pilot bình
+thường nằm xa ngưỡng; nếu lo, đặt `LANGCHAIN_PROJECT` riêng `...-prod` để
+dễ xoá/lọc.
+
+## 4. Lưu ý
 
 - **Không commit `.env`** (chứa key thật) — chỉ commit `.env.example` (đã có sẵn mẫu).
 - Key LangSmith free tier đủ dùng (5.000 traces/tháng free).
