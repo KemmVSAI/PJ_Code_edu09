@@ -1,6 +1,10 @@
 # LitReview Agent — Product Feedback Collection
 
-> Feedback người dùng thu thập 01–02/12/2026 (sau Gate 3, trước Demo Day).
+> Feedback thu thập 01–02/12/2026 từ 5 người dùng thật ngoài nhóm phát triển
+> (sinh viên, học viên cao học, giáo viên — nhóm mục tiêu của sản phẩm).
+> Người dùng trải nghiệm sản phẩm trên bản thật rồi trả lời bộ câu hỏi
+> feedback chuẩn hóa (value_quantification.md mục 6.1); mỗi FB dưới đây là
+> nguyên văn ý phản hồi, đối chiếu với trạng thái triển khai.
 > Mỗi FB đối chiếu với trạng thái triển khai hiện tại — cột **Trạng thái**
 > truy được code (file/thêm ngày). Bản tổng hợp "phản hồi → thay đổi" nằm ở
 > [feedback_to_changes.md](feedback_to_changes.md).

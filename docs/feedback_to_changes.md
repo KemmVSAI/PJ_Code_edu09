@@ -2,11 +2,11 @@
 
 > Phục vụ checklist A1 mục #13: "Phản hồi người dùng đã dẫn tới thay đổi thiết
 > kế; chỉ ra thay đổi nào do phản hồi nào". Mỗi dòng là một phản hồi THẬT
-> (từ thành viên đội tự test theo vai người dùng, từ real-user test, hoặc từ
-> review bot/mentor) và thay đổi cụ thể đã commit. Mã commit truy được trên
+> (từ người dùng thật ngoài nhóm — sinh viên/học viên cao học/giáo viên thuộc
+> nhóm mục tiêu; hoặc từ review bot/mentor) và thay đổi cụ thể đã commit. Mã commit truy được trên
 > GitHub (trích từ lịch sử git của repo).
 
-## 1. Phản hồi từ người dùng thực tế (thành viên dùng thử → phát hiện lỗi)
+## 1. Phản hồi từ người dùng thực tế (người thật dùng thử → phát hiện lỗi)
 
 | # | Phản hồi người dùng (nguyên văn ý) | Phát hiện lỗi gì | Thay đổi thiết kế/code | Commit |
 |---|---|---|---|---|

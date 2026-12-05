@@ -9,6 +9,12 @@ services:
       - "8000:8000"
     env_file:
       - .env
+    # Container dùng DB file RIÊNG — SQLite WAL không chia sẻ được giữa process
+    # host (uvicorn --reload local) và volume mount Docker Desktop Windows
+    # ("disk I/O error" khi 2 bên mở cùng app.db). Ghi chú vận hành:
+    # tradeoffs_and_operations.md mục 3.
+    environment:
+      - DATABASE_URL=sqlite:///./data/app-docker.db
     volumes:
       - ./data:/app/data
     restart: unless-stopped
@@ -34,6 +40,9 @@ services:
       - GF_SECURITY_ADMIN_PASSWORD=admin  # đổi khi deploy thật
     volumes:
       - ./observability/grafana-datasource.yml:/etc/grafana/provisioning/datasources/prometheus.yml:ro
+      # Dashboard provisioning — dashboard JSON nạp lúc boot, không import tay
+      - ./observability/grafana-dashboards-provider.yml:/etc/grafana/provisioning/dashboards/provider.yml
+      - ./observability/grafana-dashboards:/etc/grafana/provisioning/dashboards/litreview
     ports:
       - "3001:3000"
     restart: unless-stopped

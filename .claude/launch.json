@@ -3,9 +3,11 @@
   "configurations": [
     {
       "name": "frontendvip",
-      "runtimeExecutable": "pnpm",
+      "runtimeExecutable": "node",
       "runtimeArgs": [
-        "dev"
+        "./node_modules/vite/bin/vite.js",
+        "--port",
+        "8080"
       ],
       "cwd": "frontendvip",
       "port": 8080,
