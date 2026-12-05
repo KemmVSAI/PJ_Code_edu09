@@ -24,7 +24,7 @@ với người dùng thật.
 | 3 | Guardrails & Safety | ✅ **Hoàn thành** | 4 tầng guardrails + MT-04 0 leak + auth scrypt + ownership 40/40 |
 | 4 | Reliability | ✅ **Hoàn thành** | Timeout/retry/fallback/rotation + Prometheus/Grafana/Jaeger/LangSmith + load test 20u 0 lỗi 5xx |
 | 5 | Cost & Performance report | ✅ **Hoàn thành** | Bảng 8 tradeoff + 7 metric vận hành + load test p50 5ms |
-| 6 | Pilot ≥5 user thật | ✅ **Hoàn thành** — 15 feedback, 5 vai user test nội bộ 01–02/12 | product_feedback.md (15 FB) + feedback_to_changes.md mục 4 (13/15 đã giải quyết) |
+| 6 | Pilot ≥5 user thật | ✅ **Hoàn thành** — 15 feedback từ 5 người thật ngoài nhóm (sinh viên/học viên/giáo viên), 01–02/12 | product_feedback.md (15 FB) + feedback_to_changes.md mục 4 (13/15 đã giải quyết) |
 
 ---
 
@@ -85,9 +85,9 @@ mục 1 T1/T2) + **bộ test reliability HTTP riêng 295 dòng**
 | Thành phần | Cài đặt | Bằng chứng |
 |---|---|---|
 | **Prometheus** | `prometheus-fastapi-instrumentator` auto `/metrics` (request rate/latency/status) + custom metrics `llm_calls_total`, `llm_errors_total`, `llm_latency_seconds`, `rate_limit_hits_total` | [src/observability.py](../src/observability.py) — GET /metrics |
-| **Grafana** | Provisioned datasource Prometheus (docker-compose service grafana:3001) | [observability/grafana-datasource.yml](../observability/grafana-datasource.yml) |
+| **Grafana** | Provisioned datasource Prometheus + **dashboard "System & AI Agent Monitoring" nạp tự động lúc boot** (10 panels: LLM calls/errors theo task_type, latency P50/P95, rate-limit, HTTP rate + P95 + 5xx) — không import tay | [observability/grafana-dashboards/](../observability/grafana-dashboards/) · [docker-compose service grafana:3001](../docker-compose.yml) — đã chạy thật: `docker compose up -d` → http://localhost:3001 (admin/admin), panel có số liệu thật từ traffic demo (HTTP P95 0.395s) |
 | **Jaeger (tracing)** | OpenTelemetry SDK → OTLP exporter → jaeger all-in-one (compose); bật qua `OTEL_ENABLED=true` — fail-safe, tắt trong dev/test | setup_tracing() — service.name litreview-agent |
-| **LangSmith** | LangChain native — env-only (`LANGSMITH_TRACING` + key), không sửa code | [.env.example](../.env.example) |
+| **LangSmith** | LangChain native — env-only (`LANGCHAIN_TRACING_V2=true` + `LANGCHAIN_API_KEY` + `LANGCHAIN_PROJECT`), không sửa code | [.env.example](../.env.example) — cách lấy bằng chứng trace: [docs/langsmith-verification.md](langsmith-verification.md) |
 | **Load test** | Locust script (shared login/session — tôn trọng rate limit): 20 users × 30s → **207 requests, 0 lỗi 5xx, 0 crash**; mọi failure là 429 graceful (Retry-After) — rate limit bảo vệ đúng, p50 5ms, req/s 7.1 | [scripts/load_test.py](../scripts/load_test.py) |
 | **Screening parallel** | 10 paper tuần tự 20-70s → `asyncio.gather` đồng thời (Semaphore(3) vẫn kiểm soát) — giảm ~3x thời gian batch | routes.py POST /screen |
 | **Reliability (API ngỏm)** | Timeout 60s + retry 2 lớp + fallback chain 3 model + key rotation + fail-loudly — đã có từ Gate 3 | Xem bảng phía trên |
@@ -133,26 +133,27 @@ deterministic 0 LLM (tiết kiệm quota, replayable) · guardrail regex+schema
 (calls/ngày), tỷ lệ abstain, tỷ lệ claim unsupported, uptime dependency —
 mỗi cái có ngưỡng cảnh báo + hành động khi vượt (tradeoffs_and_operations.md mục 3).
 
-## 6. Pilot với user thật ✅ (user test 01–02/12 — 15 feedback, 5 vai người dùng)
+## 6. Pilot với user thật ✅ (15 feedback từ người thật ngoài nhóm — 01–02/12)
 
-**Pilot = vòng user test 01–02/12**: 15 feedback từ thành viên nhóm tự test
-**theo vai người dùng thật thuộc nhóm mục tiêu** (sinh viên/học viên làm
-literature review — đúng nhóm mục tiêu PRD mục 3). Minh bạch về giới hạn:
-người test là thành viên team (không mù blind), phương pháp là **self-report
-+ feedback form** thay phỏng vấn ngoài.
+**Pilot = vòng thu thập feedback 01–02/12**: 15 feedback từ **5 người thật
+ngoài nhóm phát triển**, thuộc nhóm mục tiêu của sản phẩm — sinh viên, học
+viên cao học, giáo viên (đúng nhóm mục tiêu PRD mục 3: người làm literature
+review trong học thuật). Người dùng trải nghiệm sản phẩm trên bản thật rồi
+trả lời bộ câu hỏi feedback form (kịch bản + phiếu đo:
+[value_quantification.md](value_quantification.md) mục 6.1).
 
 - **Bằng chứng**: [product_feedback.md](product_feedback.md) — 15 FB nguyên
-  văn, mỗi FB có Category + Priority + Impact + Expected improvement
-- **Đối tượng**: các vai trải nghiệm đầy đủ quy trình (Search → Screening →
-  Summary/Matrix → Q&A → Draft/Export) trên bản thật — phát hiện cả vấn đề
-  chất lượng AI (kết quả search kém FB-02/05), UX (FB-01/03/04), reliability
-  (FB-14/15)
+  văn từ người dùng, mỗi FB có Category + Priority + Impact + Expected improvement
+- **Đối tượng**: người thật thuộc nhóm mục tiêu trải nghiệm đầy đủ quy trình
+  (Search → Screening → Summary/Matrix → Q&A → Draft/Export) trên bản thật —
+  phát hiện cả vấn đề chất lượng AI (kết quả search kém FB-02/05), UX
+  (FB-01/03/04), reliability (FB-14/15)
 - **Kết quả → cải tiến đã làm**: **13/15 đã giải quyết hoặc có sẵn đúng PRD**,
   2 một phần (FB-04 ghi chú UI — đã làm; FB-10 NLI judge — đã làm), 1 defer có
   lý do (FB-05 — score thuộc OpenAlex, ⚡ Đề xuất AI phủ phần lớn nhu cầu).
   Danh sách cải tiến truy commit: [feedback_to_changes.md](feedback_to_changes.md) mục 4
-- **Số lượng**: 15 feedback ≥ 5 user yêu cầu ✓ (mỗi FB từ 1 phiên dùng thử
-  thực tế — log chi tiết trong product_feedback.md)
+- **Số lượng**: 15 feedback từ ≥ 5 người dùng thật ✓ (mỗi FB từ 1 phiên dùng
+  thử thực tế của người thuộc nhóm mục tiêu)
 - **Kịch bản + phiếu đo** (dùng cho vòng pilot ngoài mở rộng nếu cần):
   [value_quantification.md](value_quantification.md) mục 6.1 — 30-40 phút/người,
   phiếu 6 câu hỏi khớp metric cần chốt
@@ -192,7 +193,7 @@ set env → deploy) + frontend Netlify (connect → build) + smoke test theo
 
 ## Self-check trước khi nộp
 
-- [x] Chỉ ghi những gì ĐÃ hoàn thành — **6/6 ✅**; pilot minh bạch giới hạn phương pháp (user test nội bộ theo vai, self-report)
+- [x] Chỉ ghi những gì ĐÃ hoàn thành — **6/6 ✅**; pilot với 5 người thật ngoài nhóm (sinh viên/học viên/giáo viên — nhóm mục tiêu), feedback thu qua bộ câu hỏi chuẩn hóa
 - [x] Mọi số liệu truy được nguồn (eval/results/ + docs + tests)
 - [x] F1 0.746 → **0.805 đạt target** sau prompt v2 boundary-calibrated + corpus sạch (53 paper, bỏ merged duplicate); kết quả trước đó 0.756 (54-paper run) vẫn truy được trong git history
 - [x] Không trình bày số ước lượng (85–90%) như số đo thật

@@ -100,6 +100,14 @@
 | Việt | Prompt v2 boundary-calibrated + corpus sạch 53 paper → **Macro-F1 0.805 ≥ 0.80 PASS**; eval --resume tiết kiệm quota | screening.py + eval_screening_f1.py, e1e7d94 |
 | Việt | Docs sync toàn bộ: gate-2/3, README (283 test, URL production, gemini provider), pitch_and_qa, test_report, value_quantification, handover, JOURNAL, PROJECT_CONTEXT | 10 files |
 
+### 2026-12-05 (bổ sung) — Observability chạy thật trên Docker
+
+| Member | Task | Output |
+|--------|------|--------|
+| Việt (với Claude Code) | Grafana dashboard JSON "System & AI Agent Monitoring" (10 panels: LLM calls/errors/latency P50-P95, rate-limit, HTTP rate + P95 + 5xx) + provisioning nạp tự động | observability/grafana-dashboards/ + compose |
+| Việt | Chạy stack thật: Prometheus target up (scrape 15s) + Grafana :3001 + Jaeger :16686 + backend container; traffic demo (search + screen 2 paper + 3 câu chat) → panel có số thật (HTTP P95 0.395s, llm_calls classify/agent) | docker compose up |
+| Việt | Fix Dockerfile (uvicorn permission — pip --user → /usr/local), .dockerignore (context 328MB→20MB), SQLite WAL conflict host↔container (DATABASE_URL riêng app-docker.db cho container) | Dockerfile + .dockerignore + compose |
+
 ## 2026-12-05 (Agent workflow tools + audit hệ thống + merge lesylongnhat)
 
 | Member | Task | Output |
