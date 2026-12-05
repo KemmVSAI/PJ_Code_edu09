@@ -353,7 +353,8 @@
     "abstract": "Abstract",
     "metadata": "Metadata",
     "failedTitle": "Tóm tắt thất bại",
-    "failedHint": "Lỗi kỹ thuật khi gọi LLM (trạng thái: {{status}}) — không gán nội dung giả. Kiểm tra quota rồi thử lại."
+    "failedHint": "Lỗi kỹ thuật khi gọi LLM (trạng thái: {{status}}) — không gán nội dung giả. Kiểm tra quota rồi thử lại.",
+    "expandedTitle": "Tóm tắt bài báo (phóng to)"
   },
   "fields": {
     "objective": "Mục tiêu nghiên cứu",
@@ -397,7 +398,8 @@
     "removeColumnAria": "Xóa cột {{label}}",
     "allColumnsHidden": "Tất cả cột đang bị ẩn. Khôi phục một cột hoặc thêm cột tùy chỉnh.",
     "editCellAria": "Sửa {{label}} của {{title}}",
-    "cellAria": "{{label}} của {{title}}"
+    "cellAria": "{{label}} của {{title}}",
+    "expandedTitle": "Ma trận so sánh (phóng to)"
   },
   "evidenceRag": {
     "etAl": "và cs."
@@ -418,7 +420,6 @@
     "newConversation": "Hội thoại mới",
     "emptyTitle": "Bắt đầu với một câu hỏi nghiên cứu",
     "emptyDescription": "Câu trả lời được tổng hợp từ các bài bạn chọn, với citation đánh số liên kết tới văn bản và bằng chứng nguồn.",
-    "userQuestionLabel": "Câu hỏi nghiên cứu",
     "corpusNote": "Trợ lý trả lời theo Research Question của session — để hỏi đáp có citation trên corpus, dùng tab Evidence RAG.",
     "askPlaceholder": "Hỏi về phương pháp, kết quả, hoặc khoảng trống trong các bài đã chọn…",
     "askAria": "Câu hỏi nghiên cứu",
@@ -527,6 +528,8 @@
     "status": "{{ready}}/{{total}} bài đã có tóm tắt — Ma trận đọc từ tóm tắt",
     "missing": "còn {{count}} bài chưa tạo",
     "summariesTab": "Tóm tắt",
-    "matrixTab": "Ma trận"
+    "matrixTab": "Ma trận",
+    "expandSummaries": "Phóng to phần Tóm tắt",
+    "expandMatrix": "Phóng to bảng Ma trận"
   }
 }

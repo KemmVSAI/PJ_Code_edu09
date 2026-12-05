@@ -463,18 +463,9 @@ export function SmartScreening({
                           value={decision}
                           onChange={(next) => setDecision(paper.id, next)}
                         />
-                        {decision === undefined && paper.aiClassification && (
-                          <p className="mt-2 text-[11px] leading-4 text-muted-foreground">
-                            {t("screening.aiLabel", {
-                              label: classificationLabel(
-                                paper.aiClassification,
-                              ),
-                            })}
-                            {paper.aiRationale
-                              ? ` — ${rationaleFor(paper)}`
-                              : ""}
-                          </p>
-                        )}
+                        {/* Nhãn "AI: Relevant" + lý do chỉ nằm ở khối thông tin
+                            AI bên trái (audit 05/12: bên phải lặp cả nhãn lẫn
+                            lý do — chữ dài trùng nhau 2 lần trên 1 card). */}
                       </div>
                     </div>
                   </li>

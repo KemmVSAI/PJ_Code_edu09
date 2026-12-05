@@ -289,16 +289,15 @@ export function ChatView({
 
           {messages.map((message) =>
             message.role === "user" ? (
-              <div
-                key={message.id}
-                className="rounded-xl border border-border bg-card px-4 py-3"
-              >
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  {t("chat.userQuestionLabel")}
-                </p>
-                <p className="mt-1 text-sm leading-relaxed text-foreground">
-                  {message.content}
-                </p>
+              // Tin nhắn user THU GỌN (feedback 05/12): bubble nhỏ căn phải,
+              // tách biệt rõ với khối AI synthesis lớn — user khó nhận ra tin
+              // của mình khi nó dài bằng khối trả lời.
+              <div key={message.id} className="flex justify-end">
+                <div className="max-w-[75%] rounded-2xl rounded-br-sm bg-accent px-4 py-2.5 text-accent-foreground">
+                  <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">
+                    {message.content}
+                  </p>
+                </div>
               </div>
             ) : (
               <AssistantMessage

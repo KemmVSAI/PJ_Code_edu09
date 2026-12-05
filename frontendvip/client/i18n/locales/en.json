@@ -353,7 +353,8 @@
     "abstract": "Abstract",
     "metadata": "Metadata",
     "failedTitle": "Summary failed",
-    "failedHint": "Technical error calling the LLM (status: {{status}}) — no content was fabricated. Check quota and retry."
+    "failedHint": "Technical error calling the LLM (status: {{status}}) — no content was fabricated. Check quota and retry.",
+    "expandedTitle": "Paper Summaries (expanded)"
   },
   "fields": {
     "objective": "Research objective",
@@ -397,7 +398,8 @@
     "removeColumnAria": "Remove column {{label}}",
     "allColumnsHidden": "All columns are hidden. Restore a column or add a custom one.",
     "editCellAria": "Edit {{label}} for {{title}}",
-    "cellAria": "{{label}} for {{title}}"
+    "cellAria": "{{label}} for {{title}}",
+    "expandedTitle": "Comparison Matrix (expanded)"
   },
   "evidenceRag": {
     "etAl": "et al."
@@ -418,7 +420,6 @@
     "newConversation": "New conversation",
     "emptyTitle": "Start with a research question",
     "emptyDescription": "Responses are synthesized from the papers you select, with numbered citations that link to source text and evidence.",
-    "userQuestionLabel": "Research question",
     "corpusNote": "The assistant answers along the session's Research Question — for cited Q&A over the corpus use the Evidence RAG tab.",
     "askPlaceholder": "Ask about methods, findings, or gaps in the selected papers…",
     "askAria": "Research question",
@@ -527,6 +528,8 @@
     "status": "{{ready}}/{{total}} papers summarized — Matrix reads from summaries",
     "missing": "{{count}} still missing",
     "summariesTab": "Summaries",
-    "matrixTab": "Matrix"
+    "matrixTab": "Matrix",
+    "expandSummaries": "Expand Summaries",
+    "expandMatrix": "Expand Matrix"
   }
 }
