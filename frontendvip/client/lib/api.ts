@@ -808,6 +808,8 @@ export interface ChatResponse {
   session_id: string;
   /** Keywords search_openalex vừa chạy — FE hiện nút "Mở trong Academic Search" */
   openalex_query?: string;
+  /** Tab gợi ý mở sau workflow tool (run_screening→screening, generate_synthesis→compare) */
+  action_hint?: string;
 }
 
 export interface ChatHistoryMessage {
@@ -874,6 +876,7 @@ export async function chatAgentStream(
         response?: string;
         analysis?: string;
         openalex_query?: string;
+        action_hint?: string;
         stage?: string;
         label?: string;
         message?: string;
@@ -886,12 +889,15 @@ export async function chatAgentStream(
           analysis: event.analysis ?? "",
           session_id: sessionId,
           openalex_query: event.openalex_query ?? "",
+          action_hint: event.action_hint ?? "",
         };
       } else if (event.type === "error") {
         throw new Error(event.message ?? "AI service error");
       }
     }
   }
+  // HITL interrupt (stream path): done event analysis="HITL interrupt" — response
+  // bắt đầu "[CẦN PHÊ DUYỆT]" (cùng contract với /chat non-stream).
   if (!final) throw new Error("Không nhận được câu trả lời từ AI");
   return final;
 }

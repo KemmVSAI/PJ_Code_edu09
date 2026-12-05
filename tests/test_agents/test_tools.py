@@ -11,6 +11,12 @@ def test_registry_lists_every_tool():
         "calculate",
         "mcp_knowledge_lookup",
         "send_email",
+        # Workflow tools (feedback 05/12): đọc trạng thái + điều phối pipeline
+        "get_session_status",
+        "list_corpus",
+        "list_screening_pending",
+        "run_screening",
+        "generate_synthesis",
     }
 
 

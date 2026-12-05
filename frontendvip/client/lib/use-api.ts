@@ -4,28 +4,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 
-import {
-  addPapers,
-  approveDraft,
-  createSession,
-  deleteSession,
-  exportDocx,
-  generateDraft,
-  getCorpus,
-  getDraft,
-  getScreeningResults,
-  getSession,
-  getSummaries,
-  getWorkingSet,
-  listSessions,
-  screenPapers,
-  submitReviewDecision,
-  type Paper,
-  type ScreeningItem,
-  type SessionInfo,
-  type SummaryInfo,
-  type DraftInfo,
-} from "./api";
+import { createSession, deleteSession, listSessions, type SessionInfo } from "./api";
 
 /** Session shape dùng chung cho UI frontendvip — map từ SessionInfo API. */
 export interface LiveSession {
@@ -112,72 +91,3 @@ export function useSessions() {
   return { sessions, loading, error, refresh, createNew, removeSession };
 }
 
-export function useSessionDetail(sessionId: string | null) {
-  const [session, setSession] = useState<LiveSession | null>(null);
-  const [workingSet, setWorkingSet] = useState<Paper[]>([]);
-  const [screening, setScreening] = useState<ScreeningItem[]>([]);
-  const [summaries, setSummaries] = useState<SummaryInfo[]>([]);
-  const [corpus, setCorpus] = useState<Paper[]>([]);
-  const [draft, setDraft] = useState<DraftInfo | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  const refresh = useCallback(async () => {
-    if (!sessionId) return;
-    setLoading(true);
-    try {
-      const [
-        detail,
-        papers,
-        screeningItems,
-        summaryItems,
-        corpusPapers,
-        draftInfo,
-      ] = await Promise.all([
-        getSession(sessionId),
-        getWorkingSet(sessionId),
-        getScreeningResults(sessionId).catch(() => []),
-        getSummaries(sessionId).catch(() => []),
-        getCorpus(sessionId).catch(() => []),
-        getDraft(sessionId).catch(() => null),
-      ]);
-      setSession(mapSession(detail));
-      setWorkingSet(papers);
-      setScreening(screeningItems);
-      setSummaries(summaryItems);
-      setCorpus(corpusPapers);
-      setDraft(
-        draftInfo && draftInfo.generation_status !== "no_draft"
-          ? draftInfo
-          : null,
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [sessionId]);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-
-  return {
-    session,
-    workingSet,
-    screening,
-    summaries,
-    corpus,
-    draft,
-    loading,
-    refresh,
-    setScreening,
-    setSummaries,
-    setDraft,
-  };
-}
-
-export {
-  approveDraft,
-  exportDocx,
-  generateDraft,
-  screenPapers,
-  submitReviewDecision,
-};

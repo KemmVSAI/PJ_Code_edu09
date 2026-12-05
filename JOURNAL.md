@@ -106,6 +106,35 @@
 - Anti-spam: tái sử dụng session trống + rate limit bucket session; GET exempt
   (chuyển tab không còn 429)
 
+### Đã hoàn thành (03–05/12)
+- Vòng audit hệ thống (chuyển tab khi đang chạy, spam, bảo mật, edge case):
+  10+ bug tìm và sửa — Bug 1 preview draft rỗng, Bug 2 gap_note phủ định,
+  evidence-match citation fallback, summaryPaper chỉ tính corpus (feedback
+  "So sánh hiện nhầm paper ngoài corpus"), SSE mất tool_trace (action_hint
+  rỗng trên streaming), format braces crash reason node lượt 2, test
+  pollution (mock rò sang test khác), authz `/invalidate-approvals`,
+  i18n single-brace, dead code dọn an toàn
+- Agent chatbot tất cả chức năng (feedback "mọi người rất thích chatbot"):
+  +5 workflow tools (get_session_status, list_corpus, list_screening_pending,
+  run_screening, generate_synthesis) — không tự hành động vô luận: dedupe +
+  skip ALREADY_DECIDED + defense-in-depth re-check; HITL giữ nguyên;
+  action_hint → nút deep-link "Mở tab Screening/So sánh" trên chat
+- Claim verification chặt (merge lesylongnhat): contiguous verbatim check
+  (chuẩn hóa `\W_+`, ≥3 từ) — snippet phải chép nguyên văn từ abstract/summary;
+  evidence-match fallback resolve paper_ids khi citation thiếu; gap_note NLI
+  bỏ qua; claim editor (PATCH /draft/claims + verify) — sửa claim → draft
+  Pending Review + snapshot Active → Invalidated
+- Search mới-first: "mới nhất/gần đây" → sort=publication_date:desc + chips
+  gợi ý thuật ngữ học thuật; năm động (datetime) thay hard-code 2028
+- Merge nhánh lesylongnhat (claim verification + search mới-first + claim
+  editor + Vite proxy) — giải 2 conflict (api.ts SSE event type, generator_service
+  evidence verification: contiguous cho VERIFY + fuzzy evidence-match cho TÌM
+  paper); pytest 334/334 · ruff · tsc · vitest 13 · vite build · api_match 0 miss
+- Docs sync: 283→334 test (README, test_report, gate-2/3, checklist,
+  architecture_diagram, PROJECT_CONTEXT), 43 endpoint + 10 tools + claim editor
+  (handover), feedback_to_changes mục 5 (10 thay đổi vòng audit 05/12),
+  env var LLM_MAX_TOKENS_* trong README khớp .env.example mới
+
 ### Mục tiêu tuần này
 - [x] Gate 3 deliverables: **6/6 ✅** — Deployed URL (litreview-107.vercel.app + Railway, smoke test pass 04/12) + Metrics + Guardrails + Reliability + Cost + Pilot=15 FB
 - [x] Pilot user: 15 phản hồi (5 vai user test nội bộ 01–02/12) — product_feedback.md + feedback_to_changes.md mục 4

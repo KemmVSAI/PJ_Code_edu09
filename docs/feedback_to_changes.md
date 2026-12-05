@@ -67,9 +67,28 @@
 Tỷ lệ: **14/15 đã giải quyết hoặc có sẵn** · 1 một phần (FB-04 ghi chú UI) ·
 1 defer có lý do (FB-05 — score thuộc OpenAlex).
 
+## 5. Phản hồi vòng audit + agent-chatbot 05/12 → thay đổi
+
+Vòng audit hệ thống (chuyển tab khi đang chạy, spam, bảo mật, edge case) +
+feedback "mọi người rất thích chatbot — làm luôn agent chatbot với tất cả chức
+năng". Thay đổi đã trong working tree (commit kèm merge lesylongnhat):
+
+| # | Phản hồi / phát hiện | Thay đổi thiết kế/code |
+|---|---|---|
+| 21 | Tab So sánh hiện nhầm paper ngoài corpus | summaryPaper tính trên `corpusPapers` (use-review-tools nhận corpusPapers) — RAGAs không nhầm working set |
+| 22 | "Làm luôn agent chatbot với tất cả chức năng" | +5 workflow tools trong TOOL_REGISTRY: get_session_status, list_corpus, list_screening_pending, run_screening, generate_synthesis — agent điều phối pipeline qua chat |
+| 23 | Agent tự hành động vô luận | run_screening chỉ screen paper chưa quyết định (dedupe, skip ALREADY_DECIDED, re-check defense-in-depth); generate_synthesis fail → không lưu draft; HITL giữ nguyên (send_email vẫn interrupt) |
+| 24 | Chat xong không biết đi tiếp đâu | `action_hint` (BE extract tool_trace) → FE render nút deep-link "Mở tab Screening/So sánh" — cả non-stream lẫn SSE |
+| 25 | Claim "supported" nhưng evidence model tự bịa | Verification contiguous verbatim (chuẩn hóa `\W_+`, ≥3 từ) — snippet phải chép nguyên văn từ abstract/summary mới được tính has_evidence; kèm evidence-match fallback resolve paper_ids khi citation thiếu |
+| 26 | Claim phủ định (gap note) bị NLI chấm sai | claim_type gap_note → NLI bỏ qua, support tính riêng; prompt cấm sinh negative claim |
+| 27 | Chat nhiều lượt crash sau tool call | Prompt example JSON `{{"paper_ids": ...}}` va `.format()` — escape braces + test regression |
+| 28 | `/invalidate-approvals` no-token đọc/sửa session người khác | Bắt buộc Bearer + owner check (401 nếu thiếu) |
+| 29 | Claim không sửa được sau generate | Claim editor trong Draft Editor (PATCH /draft/claims + POST /draft/claims/verify) — sửa claim → draft về Pending Review, snapshot Active → Invalidated |
+| 30 | Search "mới nhất" không sort theo năm | Query preprocess phát hiện recency → `newest_first` (sort=publication_date:desc) + chips gợi ý term học thuật; năm động (datetime.now) thay hard-code |
+
 ## Kết luận
 
 Mỗi thay đổi lớn của hệ thống đều truy được về một phản hồi cụ thể (người
 dùng thử, bot review, mentor, BTC) — không có thay đổi "làm vì thấy hay".
 Danh sách này tiếp tục cập nhật sau Pilot Gate 3 (phản hồi từ người dùng ngoài
-nhóm).
+nhóm) và sau các vòng audit nội bộ (mục 5 — 05/12).

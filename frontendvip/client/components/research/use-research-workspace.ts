@@ -368,6 +368,13 @@ export function useResearchWorkspace(sessionId: string) {
     () => collectedPapers.filter((paper) => selectedIds.includes(paper.id)),
     [collectedPapers, selectedIds],
   );
+  // Corpus papers (user report 05/12): paper đã Include (decisions === include) —
+  // Confirmed Corpus của PRD flow. Expose để useReviewTools tính summaryPaper trên
+  // đúng tập này (paper chỉ xem ở bước trước không còn fallback hiển thị nhầm).
+  const corpusPapers = useMemo(
+    () => collectedPapers.filter((paper) => decisions[paper.id] === "include"),
+    [collectedPapers, decisions],
+  );
   // activePaper: ưu tiên working set; fallback registry (search results đã
   // populate — fix View Details, audit 29/11). Panel tự xử lý inSession.
   const activePaper = activePaperId
@@ -805,6 +812,9 @@ export function useResearchWorkspace(sessionId: string) {
                     // Cầu nối Trợ lý → Search: agent vừa search OpenAlex →
                     // hiện nút prefill (feedback 02/12)
                     openalexQuery: answer.openalex_query ?? "",
+                    // Cầu nối Trợ lý → tab chức năng (feedback 05/12): agent
+                    // vừa chạy workflow tool → nút mở đúng tab xem kết quả
+                    actionHint: answer.action_hint ?? "",
                   }
                 : message,
             ),
@@ -926,6 +936,7 @@ export function useResearchWorkspace(sessionId: string) {
     collectedPapers,
     selectedIds,
     selectedPapers,
+    corpusPapers,
     decisions,
     activePaper,
     selectPaper,

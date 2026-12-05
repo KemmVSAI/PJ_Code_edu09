@@ -69,6 +69,10 @@ export interface ChatMessage {
    *  Search" (cầu nối Trợ lý → Search, feedback 02/12). Không persist qua
    *  history — nút chỉ hiện ở lượt vừa trả lời. */
   openalexQuery?: string;
+  /** Tab gợi ý mở sau workflow tool (feedback 05/12): run_screening →
+   *  "screening", generate_synthesis → "compare". Nút deep-link chỉ hiện ở
+   *  lượt vừa trả lời (không persist qua history, như openalexQuery). */
+  actionHint?: string;
   /** Streaming progress label (feedback 03/12) — "AI đang đọc corpus..." */
   progressLabel?: string;
 }

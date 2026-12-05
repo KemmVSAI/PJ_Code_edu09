@@ -74,9 +74,9 @@ Kiểm tra `curl http://localhost:8000/health` → `openalex_mode` phải là `l
 ### 2.4. Test tự động (chạy lại được, không cần API key)
 
 ```powershell
-pytest tests/ -v          # 283 tests — mock LLM, không tốn quota
+pytest tests/ -v          # 334 tests — mock LLM, không tốn quota
 ruff check src/ tests/    # lint
-cd frontendvip; pnpm test # vitest 10
+cd frontendvip; pnpm test # vitest 13
 ```
 
 ---
@@ -92,7 +92,7 @@ cd frontendvip; pnpm test # vitest 10
 | Manual acceptance: 15 TC đã định nghĩa; MT-01…05 đã chạy (2 lượt) | 5/5 PASS sau fix; MT-06…15 chưa chạy | **5/15 có bằng chứng** | eval-evidence-report.md; manual-test-cases.md |
 | Security test (3 injection × 2 đường) | 0 leak | **100%** | raw/MT-04.txt |
 | Fault injection OpenAlex | B1–B7 PASS, khôi phục OK | **100%** | raw/MT-05.txt |
-| pytest unit/integration | 283/283 | **100%** | CI (gồm 40 test Guardrails & Safety + 20 test auth + 6 test rate limit + 4 test over-block/prevention) |
+| pytest unit/integration | 334/334 | **100%** | CI (gồm 58 test Guardrails & Safety + 20 test auth + 8 test rate limit + 10 test over-block/prevention + 30 test agent-workflow/HITL/hội-thoại-đa-lượt) |
 
 ### 3.2. So sánh với baseline
 
@@ -152,7 +152,7 @@ cd frontendvip; pnpm test # vitest 10
 | LLM calls / review 20 paper | ~35–40 | 50/ngày free tier |
 | Tỷ lệ failed (screening 15 paper) | 0/15 | > 10% |
 | E2E pass | 14/14 | regression bất kỳ |
-| pytest | 283/283 | regression bất kỳ |
+| pytest | 334/334 | regression bất kỳ |
 
 > Sau deploy, các chỉ số này tổng hợp thành dashboard đơn giản (query DB) —
 > thiết kế metric + ngưỡng đã sẵn trong `docs/tradeoffs_and_operations.md` mục 3.

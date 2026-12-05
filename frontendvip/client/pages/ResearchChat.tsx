@@ -105,6 +105,10 @@ function ResearchWorkspace({
       confirmedCorpus.some((confirmed) => confirmed.id === paper.id),
     ),
     session.id,
+    // PRD flow: Confirmed Corpus → Summary/Matrix (user report 05/12): panel
+    // summary chỉ tính paper trên corpus — paper chỉ xem ở bước trước không
+    // còn fallback hiển thị nhầm, nút Sinh tóm tắt không bấm được bài ngoài corpus.
+    workspace.corpusPapers,
   );
   const isDetailsInline = useMediaQuery("(min-width: 1536px)");
   const [isToolsOpen, setIsToolsOpen] = useState(true);

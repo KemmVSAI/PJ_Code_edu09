@@ -26,6 +26,13 @@ Accept/Reject/Override để tạo **Confirmed Corpus** → tóm tắt 5 trườ
 citation, so sánh matrix → sinh **Draft synthesis** có claims → phê duyệt →
 **export DOCX**. Mọi bước AI đều có Human-in-the-Loop kiểm soát.
 
+**Trò chuyện với agent** (tab Trợ lý): một chat duy nhất điều phối được cả
+pipeline — hỏi trạng thái, liệt kê corpus, chạy AI screening, sinh bản tổng hợp
+— rồi gợi ý nút nhảy thẳng tới tab tương ứng sau khi chạy xong. Draft có
+**claim editor**: sửa từng claim và chạy verify lại (claim không còn evidence
+chặn phê duyệt). Search nhận câu "mới nhất/gần đây" → sort theo ngày xuất bản
+kèm gợi ý thuật ngữ học thuật.
+
 ## Yêu cầu
 
 - Python 3.11+ (CI dùng 3.11)
@@ -67,7 +74,7 @@ Các biến bắt buộc / hay dùng:
 | `MODEL_CLASSIFY` | model rẻ cho screening/routing (vd `particle-ai/particle-1:free`) | nên đặt |
 | `MODEL_GENERATE` | model mạnh cho summary/RAG/generate (vd `recursive/flint-v1.0:free`) | nên đặt |
 | `MODEL_JUDGE` | model chấm eval — **phải khác** `MODEL_GENERATE` | nên đặt |
-| `OPENAI_MAX_TOKENS_CLASSIFY` / `OPENAI_MAX_TOKENS_GENERATE` | max_tokens theo task (model reasoning cần cao) | mặc định ổn |
+| `LLM_MAX_TOKENS_CLASSIFY` / `LLM_MAX_TOKENS_GENERATE` | max_tokens theo task (model reasoning cần cao) | mặc định ổn |
 | `OPENALEX_MOCK` | `true` = dữ liệu mẫu 3 paper, không cần network (UI sẽ hiện banner cảnh báo) | tuỳ chọn |
 | `AI_LOG_API_KEY` | key log AI từ [dashboard Phoenix](https://phoenix.note.transformerlabs.ai/api-keys) | ✅ cho chấm điểm |
 | `CORS_ORIGINS` | origin frontend được phép gọi API | mặc định ổn |
@@ -164,7 +171,7 @@ export) tốn ~8-10 calls. Nếu giữa demo gặp 429 → hệ thống trả `c
 ### 9. Chạy test + eval
 
 ```bash
-make test                # pytest 283 test (không cần API key)
+make test                # pytest 334 test (không cần API key)
 make lint                # ruff
 make eval                # eval offline stub
 python scripts/run_e2e_scenarios.py   # E2E 8 kịch bản — cần backend + key (≈20 LLM calls)
@@ -249,7 +256,7 @@ src/
                      auth_service, llm, docx
   config.py          Pydantic Settings
   main.py            App entry point
-tests/               pytest suite (283 test, mock LLM)
+tests/               pytest suite (334 test, mock LLM)
 scripts/             Hook ghi log AI + eval/E2E scripts
 frontendvip/         Frontend React 18 + Vite + TS (pnpm)
   client/pages/      Route components
@@ -315,7 +322,7 @@ bằng bất kỳ markdown viewer nào.
 | Backend | FastAPI ≥0.141 + Uvicorn |
 | LLM | OpenRouter / Gemini / OpenAI-compatible API, key rotation CSV, cascade classify/generate/judge |
 | Giao diện | React 18 + Vite + TypeScript + TailwindCSS (frontendvip/, pnpm) |
-| Lint / test | ruff + pytest (283 test) + vitest + tsc |
+| Lint / test | ruff + pytest (334 test) + vitest + tsc |
 | DevOps | Docker + GitHub Actions (self-hosted runner) |
 
 ## AI usage logging

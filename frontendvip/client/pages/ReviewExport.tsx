@@ -266,6 +266,12 @@ export default function ReviewExport() {
       setDraft(d);
       setSelectedClaim(null);
       setApproval(null);
+      // Fix bug user report 05/12: khung draft trơ chữ mờ sau Generate —
+      // content state không được đổ (chỉ load() mới set) → article rỗng.
+      // Đồng bộ content + thoát editing để preview hiện NGAY, không cần F5.
+      setContent(d.generation_status === "completed" ? d.content : "");
+      setEditing(false);
+      setDirty(false);
       toast.success(
         d.generation_status === "completed"
           ? t("reviewExport.generateDone", {

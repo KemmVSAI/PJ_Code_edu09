@@ -197,7 +197,7 @@ def get_llm(task_type: TaskType = "generate") -> ChatOpenAI:
     # → finish_reason=length với content rỗng (lỗi 21/11/2025: screening/
     # summary failed 100% chỉ vì max_tokens 600/2000 < reasoning budget).
     # Mức an toàn cho model reasoning: classify/judge 3000, generate 12000.
-    # Cấu hình được qua .env (OPENAI_MAX_TOKENS_CLASSIFY / OPENAI_MAX_TOKENS_GENERATE)
+    # Cấu hình được qua .env (LLM_MAX_TOKENS_CLASSIFY / LLM_MAX_TOKENS_GENERATE)
     # — model non-reasoning (particle, gemma) chỉ cần ~600/2000, tiết kiệm quota.
     if task_type in ("classify", "judge"):
         task_max_tokens = settings.llm_max_tokens_classify

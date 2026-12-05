@@ -7,7 +7,15 @@ hook = open(
 ).read()
 
 fe_calls = set(re.findall(r"API_BASE\}([^\"`]+)", fe))
-fe_calls |= set(re.findall(r"/api/v1[^\"`$]*", hook))
+# Hook dùng `${BASE}/api/v1/...` trực tiếp (không qua API_BASE const). Regex
+# "/api/v1[^\"`$]*" dừng tại `${` đầu tiên, để lại fragment mảnh không đủ path
+# ("/api/v1/sessions/" từ "/api/v1/sessions/${sid}/papers" — audit 05/12:
+# false positive MISS). Bắt thêm biến thể qua ${...}; bỏ fragment prefix mảnh
+# khi nó chỉ là phần đầu của một path đầy đủ đã bắt được.
+hook_full = set(re.findall(r"/api/v1[^\"`$]*\$\{[^}]*\}[^\"`$]*", hook))
+hook_prefix = set(re.findall(r"/api/v1[^\"`$]*", hook))
+fe_calls |= hook_full
+fe_calls |= {p for p in hook_prefix if not any(f.startswith(p) for f in hook_full)}
 
 be = open("src/api/routes.py", encoding="utf-8").read()
 be_routes = re.findall(r'@router\.(get|post|patch|delete|put)\("([^"]+)"', be)

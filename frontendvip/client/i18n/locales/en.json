@@ -20,7 +20,6 @@
   "nav": {
     "dashboard": "Dashboard",
     "researchChat": "Research Chat",
-    "draftEditor": "Draft Editor",
     "reviewExport": "Review & Export",
     "openNavigation": "Open navigation",
     "showSidebar": "Show sidebar",
@@ -112,36 +111,6 @@
     "pendingReview": "Pending review",
     "completed": "Completed"
   },
-  "newSessionDialog": {
-    "title": "New research session",
-    "description": "Define the scope so the agent can plan searches and screening criteria.",
-    "topic": "Topic",
-    "topicPlaceholder": "e.g. Large language models in clinical decision support",
-    "topicError": "Add a topic of at least 3 characters",
-    "researchQuestion": "Research question",
-    "questionPlaceholder": "What exactly do you want the review to answer?",
-    "questionError": "Describe the research question in more detail",
-    "objective": "Objective",
-    "objectivePlaceholder": "Select objective",
-    "objectiveError": "Choose an objective",
-    "domain": "Research domain",
-    "domainPlaceholder": "Select domain",
-    "domainError": "Choose a research domain",
-    "keywords": "Keywords",
-    "keywordsPlaceholder": "clinical NLP, large language models, decision support",
-    "keywordsError": "Add at least one keyword",
-    "keywordsHelper": "Separate keywords with commas.",
-    "startYear": "Start year",
-    "endYear": "End year",
-    "yearError": "End year must be on or after the start year",
-    "createSession": "Create session"
-  },
-  "objectives": {
-    "systematicReview": "Systematic review",
-    "scopingReview": "Scoping review",
-    "narrativeReview": "Narrative review",
-    "metaAnalysis": "Meta-analysis"
-  },
   "domains": {
     "medicineHealth": "Medicine & Health",
     "computerScience": "Computer Science",
@@ -216,8 +185,6 @@
     "detailsSr": "Details",
     "searchTab": "Academic search",
     "screeningTab": "Smart screening",
-    "summariesTab": "Paper summaries",
-    "matrixTab": "Comparison matrix",
     "pendingReplyNote": "⚠️ The response for this question may still be processing, or was interrupted when you left the page. Re-send the question if you have not received an answer.",
     "qaTab": "Q&A",
     "compareTab": "Compare & Summaries",
@@ -432,36 +399,7 @@
     "editCellAria": "Edit {{label}} for {{title}}",
     "cellAria": "{{label}} for {{title}}"
   },
-  "qa": {
-    "corpusMode": "Verbatim evidence (RAG)",
-    "assistantMode": "Synthesis assistant",
-    "modeAria": "Choose Q&A mode"
-  },
   "evidenceRag": {
-    "questionPlaceholder": "Ask a question answered only by the selected papers…",
-    "questionAria": "Evidence question",
-    "loadingPassages": "Loading passages…",
-    "retrievesFrom": "Retrieves from {{count}} selected papers",
-    "retrievesFromOne": "Retrieves from {{count}} selected paper",
-    "answering": "Answering…",
-    "ask": "Ask",
-    "suggestion1": "How many papers report a reduction in hallucination?",
-    "suggestion2": "Does retrieval grounding reduce unsupported statements?",
-    "suggestion3": "Which benchmarks are used to evaluate RAG?",
-    "noPapersSelected": "No papers are selected. Select collected papers in Research tools so answers can draw on their passages.",
-    "idleTitle": "Ask the selected papers",
-    "idleDescription": "Each answer cites the passages it relies on. If the selected papers cannot support an answer, you will see a warning instead.",
-    "retrieving": "Retrieving passages from selected papers",
-    "errorTitle": "The evidence answer could not be generated.",
-    "retry": "Retry",
-    "questionLabel": "Question:",
-    "insufficientTitle": "Insufficient evidence",
-    "insufficientDescription": "The selected papers do not contain enough support for this question. Review the closest passages below before drawing any conclusion.",
-    "aiAnswer": "AI answer",
-    "noSupportedAnswer": "No supported answer",
-    "supportingPassages": "Supporting passages",
-    "closestPassages": "Closest passages",
-    "openPaperDetails": "Open paper details",
     "etAl": "et al."
   },
   "chat": {
@@ -481,17 +419,15 @@
     "emptyTitle": "Start with a research question",
     "emptyDescription": "Responses are synthesized from the papers you select, with numbered citations that link to source text and evidence.",
     "userQuestionLabel": "Research question",
-    "suggestion1": "What techniques for reducing hallucination in RAG appear across the selected papers?",
-    "suggestion2": "Which studies report limitations or evidence gaps?",
-    "suggestion3": "How do the evaluation methods differ between these studies?",
-    "suggestion4": "Which dataset or benchmark is used the most?",
     "corpusNote": "The assistant answers along the session's Research Question — for cited Q&A over the corpus use the Evidence RAG tab.",
     "askPlaceholder": "Ask about methods, findings, or gaps in the selected papers…",
     "askAria": "Research question",
     "workingSetCount": "{{count}} papers in Working Set",
     "answering": "Answering…",
     "ask": "Ask",
-    "openInSearch": "Open in Academic Search"
+    "openInSearch": "Open in Academic Search",
+    "openScreening": "Open Screening tab",
+    "openCompare": "Open Compare & Summaries tab"
   },
   "draftEditor": {
     "title": "Draft Editor",
@@ -578,11 +514,6 @@
     "claimSaveFailed": "Could not save claim changes.",
     "claimVerifyFailed": "Could not verify claims right now. Please try again."
   },
-  "claimStatus": {
-    "supported": "supported",
-    "partially_supported": "partially_supported",
-    "unsupported": "unsupported"
-  },
   "pdfViewer": {
     "sourceNote": "PDF source: OpenAlex best_oa_location (publisher/repository) — respecting each source license",
     "loading": "Loading PDF…",
@@ -593,8 +524,8 @@
     "noPdfHint": "OpenAlex does not provide a verifiable PDF for this paper. You can still view metadata, abstract, and open the source page / DOI below."
   },
   "compare": {
-    "status": "{ready}/{total} papers summarized — Matrix reads from summaries",
-    "missing": "{count} still missing",
+    "status": "{{ready}}/{{total}} papers summarized — Matrix reads from summaries",
+    "missing": "{{count}} still missing",
     "summariesTab": "Summaries",
     "matrixTab": "Matrix"
   }

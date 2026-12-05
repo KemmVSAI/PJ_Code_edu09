@@ -94,6 +94,7 @@ export function useReviewTools(
   collectedPapers: Paper[],
   selectedPapers: Paper[],
   sessionId: string,
+  corpusPapers: Paper[] = [],
 ) {
   const [summaries, setSummaries] = useState<Record<string, SummaryInfo>>({});
   const [summariesLoading, setSummariesLoading] = useState(false);
@@ -191,9 +192,16 @@ export function useReviewTools(
 
   const isLoading = summariesLoading;
 
+  // summaryPaper chỉ tính trên corpus papers — danh sách CompareView truyền
+  // xuống (đã lọc include). Fallback về working set (collectedPapers) bị bỏ
+  // (user report 05/12): paper chỉ XEM ở bước trước (chưa Include) vẫn còn
+  // trong working set → panel phải hiển thị nhầm paper ngoài corpus, nút
+  // "Sinh tóm tắt" bấm được rồi backend chặn 404 "not in Confirmed Corpus"
+  // → user bối rối vì tưởng đang thao tác bài đã chọn. Corpus rỗng → null
+  // (PaperSummaries đã có EmptyState riêng cho papers.length === 0).
   const summaryPaper =
-    collectedPapers.find((paper) => paper.id === summaryPaperId) ??
-    collectedPapers[0] ??
+    corpusPapers.find((paper) => paper.id === summaryPaperId) ??
+    corpusPapers[0] ??
     null;
 
   /** Provenance của 1 trường — dùng làm "passage" nguồn (section + page 0). */

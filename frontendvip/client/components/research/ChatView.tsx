@@ -1,4 +1,4 @@
-import { AlertCircle, Search, Send, Sparkles, TriangleAlert } from "lucide-react";
+import { AlertCircle, ListChecks, Search, Send, Sparkles, Table2, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useRef, type KeyboardEvent } from "react";
 
 import { getChatSuggestions, getPerspectiveQuestions } from "@/lib/research-suggestions";
@@ -331,6 +331,32 @@ export function ChatView({
                 >
                   <Search className="size-4" />
                   {t("chat.openInSearch")}
+                </Button>
+              </div>
+            );
+          })()}
+          {/* Cầu nối Trợ lý → tab chức năng (feedback 05/12): message cuối có
+              actionHint (agent vừa chạy run_screening/generate_synthesis qua
+              pipeline thật) → nút 1-click mở đúng tab xem kết quả. Không persist
+              qua history — như openalexQuery. */}
+          {(() => {
+            const last = messages[messages.length - 1];
+            if (!last || last.role !== "assistant" || !last.actionHint) return null;
+            const isScreening = last.actionHint === "screening";
+            return (
+              <div className="flex justify-center">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={isAnswering}
+                  onClick={() => workspace.setView(isScreening ? "screening" : "compare")}
+                >
+                  {isScreening ? (
+                    <ListChecks className="size-4" />
+                  ) : (
+                    <Table2 className="size-4" />
+                  )}
+                  {t(isScreening ? "chat.openScreening" : "chat.openCompare")}
                 </Button>
               </div>
             );

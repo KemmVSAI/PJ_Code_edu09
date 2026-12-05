@@ -69,7 +69,11 @@ bịa nhãn), không "fix" bằng cách fallback im lặng.
    entry → guardrail → reason → act (tool thường → assess; tool trong
    `RISKY_TOOL_NAMES` → human_review `interrupt()` → resume qua `POST /chat/resume`
    với `Command(resume=...)`) → assess → finalize / finalize_with_partial (escape hatch
-   khi hết `agent_max_iterations`, default 8). Conditional edges THẬT (`route_after_*`
+   khi hết `agent_max_iterations`, default 8). 10 tools trong `TOOL_REGISTRY`
+   (`src/agents/tools/`) gồm 5 workflow tools (feedback 05/12: get_session_status,
+   list_corpus, list_screening_pending, run_screening, generate_synthesis) — chỉ screen
+   paper chưa quyết định, fail → không lưu draft; FE nhận `action_hint` (extract từ
+   tool_trace) hiển thị nút deep-link sang tab Screening/So sánh. Conditional edges THẬT (`route_after_*`
    đọc state); checkpointer MemorySaver — invoke bắt buộc `thread_id`. `build_graph()`
    nhận `reason_fn`/`generate_fn` injectable để test không cần API key.
 2. **Research pipeline** (W1–W5, các endpoint còn lại của `src/api/routes.py`): services

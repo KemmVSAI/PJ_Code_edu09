@@ -1120,21 +1120,6 @@ def get_draft_by_id(session_id: str, draft_id: int) -> dict | None:
     return _draft_row(row) if row else None
 
 
-def invalidate_approval_for_session(session_id: str) -> int:
-    """FR-APR-08: corpus_version đổi → invalidate mọi snapshot Active của session.
-
-    Trả số snapshot bị invalidate. Gọi ở route khi screen/review làm membership đổi.
-    """
-    conn = _conn()
-    cur = conn.execute(
-        "UPDATE approval_snapshot SET status = 'Invalidated' "
-        "WHERE session_id = ? AND status = 'Active'",
-        (session_id,),
-    )
-    conn.commit()
-    return cur.rowcount
-
-
 def _approval_row(row) -> dict:
     return {
         "approval_id": row["approval_id"],

@@ -20,7 +20,6 @@
   "nav": {
     "dashboard": "Bảng điều khiển",
     "researchChat": "Research Chat",
-    "draftEditor": "Soạn thảo",
     "reviewExport": "Review & Export",
     "openNavigation": "Mở điều hướng",
     "showSidebar": "Hiện thanh bên",
@@ -112,36 +111,6 @@
     "pendingReview": "Chờ duyệt",
     "completed": "Hoàn thành"
   },
-  "newSessionDialog": {
-    "title": "Session nghiên cứu mới",
-    "description": "Xác định phạm vi để agent lập kế hoạch tìm kiếm và tiêu chí sàng lọc.",
-    "topic": "Chủ đề",
-    "topicPlaceholder": "vd. Mô hình ngôn ngữ lớn trong hỗ trợ quyết định lâm sàng",
-    "topicError": "Nhập chủ đề ít nhất 3 ký tự",
-    "researchQuestion": "Câu hỏi nghiên cứu",
-    "questionPlaceholder": "Bạn muốn bản review trả lời chính xác câu hỏi gì?",
-    "questionError": "Mô tả câu hỏi nghiên cứu chi tiết hơn",
-    "objective": "Mục tiêu",
-    "objectivePlaceholder": "Chọn mục tiêu",
-    "objectiveError": "Chọn một mục tiêu",
-    "domain": "Lĩnh vực",
-    "domainPlaceholder": "Chọn lĩnh vực",
-    "domainError": "Chọn một lĩnh vực nghiên cứu",
-    "keywords": "Từ khóa",
-    "keywordsPlaceholder": "clinical NLP, large language models, decision support",
-    "keywordsError": "Nhập ít nhất một từ khóa",
-    "keywordsHelper": "Phân tách từ khóa bằng dấu phẩy.",
-    "startYear": "Năm bắt đầu",
-    "endYear": "Năm kết thúc",
-    "yearError": "Năm kết thúc phải bằng hoặc sau năm bắt đầu",
-    "createSession": "Tạo session"
-  },
-  "objectives": {
-    "systematicReview": "Systematic review",
-    "scopingReview": "Scoping review",
-    "narrativeReview": "Narrative review",
-    "metaAnalysis": "Meta-analysis"
-  },
   "domains": {
     "medicineHealth": "Y tế & Sức khỏe",
     "computerScience": "Khoa học máy tính",
@@ -216,8 +185,6 @@
     "detailsSr": "Chi tiết",
     "searchTab": "Tìm kiếm học thuật",
     "screeningTab": "Sàng lọc thông minh",
-    "summariesTab": "Tóm tắt bài báo",
-    "matrixTab": "Ma trận so sánh",
     "pendingReplyNote": "⚠️ Phản hồi cho câu hỏi này có thể vẫn đang được xử lý hoặc đã bị gián đoạn khi bạn rời trang. Gửi lại câu hỏi nếu chưa nhận được câu trả lời.",
     "qaTab": "Hỏi đáp",
     "compareTab": "So sánh & Tóm tắt",
@@ -432,36 +399,7 @@
     "editCellAria": "Sửa {{label}} của {{title}}",
     "cellAria": "{{label}} của {{title}}"
   },
-  "qa": {
-    "corpusMode": "Trích dẫn gốc (RAG)",
-    "assistantMode": "Trợ lý tổng hợp",
-    "modeAria": "Chọn chế độ hỏi đáp"
-  },
   "evidenceRag": {
-    "questionPlaceholder": "Đặt câu hỏi chỉ được trả lời từ các bài đã chọn…",
-    "questionAria": "Câu hỏi bằng chứng",
-    "loadingPassages": "Đang tải đoạn trích…",
-    "retrievesFrom": "Truy vấn từ {{count}} bài đã chọn",
-    "retrievesFromOne": "Truy vấn từ {{count}} bài đã chọn",
-    "answering": "Đang trả lời…",
-    "ask": "Hỏi",
-    "suggestion1": "Có bao nhiêu bài báo cáo mức giảm hallucination?",
-    "suggestion2": "Grounding bằng truy xuất có giảm phát biểu không có căn cứ không?",
-    "suggestion3": "Benchmark nào được dùng để đánh giá RAG?",
-    "noPapersSelected": "Chưa chọn bài nào. Chọn bài trong Công cụ nghiên cứu để câu trả lời dựa trên đoạn trích của chúng.",
-    "idleTitle": "Hỏi các bài đã chọn",
-    "idleDescription": "Mọi câu trả lời đều trích dẫn đoạn trích nó dựa vào. Nếu các bài đã chọn không đủ căn cứ, bạn sẽ thấy cảnh báo thay vì câu trả lời.",
-    "retrieving": "Đang truy xuất đoạn trích từ các bài đã chọn",
-    "errorTitle": "Không thể tạo câu trả lời bằng chứng.",
-    "retry": "Thử lại",
-    "questionLabel": "Câu hỏi:",
-    "insufficientTitle": "Bằng chứng không đủ",
-    "insufficientDescription": "Các bài đã chọn không chứa đủ căn cứ cho câu hỏi này. Xem các đoạn trích gần nhất bên dưới trước khi kết luận.",
-    "aiAnswer": "Câu trả lời AI",
-    "noSupportedAnswer": "Không có câu trả lời có căn cứ",
-    "supportingPassages": "Đoạn trích hỗ trợ",
-    "closestPassages": "Đoạn trích gần nhất",
-    "openPaperDetails": "Mở chi tiết bài báo",
     "etAl": "và cs."
   },
   "chat": {
@@ -481,17 +419,15 @@
     "emptyTitle": "Bắt đầu với một câu hỏi nghiên cứu",
     "emptyDescription": "Câu trả lời được tổng hợp từ các bài bạn chọn, với citation đánh số liên kết tới văn bản và bằng chứng nguồn.",
     "userQuestionLabel": "Câu hỏi nghiên cứu",
-    "suggestion1": "Kỹ thuật giảm hallucination trong RAG nào xuất hiện trong các bài đã chọn?",
-    "suggestion2": "Những nghiên cứu nào báo cáo hạn chế hoặc khoảng trống bằng chứng?",
-    "suggestion3": "Phương pháp đánh giá khác nhau thế nào giữa các nghiên cứu?",
-    "suggestion4": "Dataset hoặc benchmark nào được dùng nhiều nhất?",
     "corpusNote": "Trợ lý trả lời theo Research Question của session — để hỏi đáp có citation trên corpus, dùng tab Evidence RAG.",
     "askPlaceholder": "Hỏi về phương pháp, kết quả, hoặc khoảng trống trong các bài đã chọn…",
     "askAria": "Câu hỏi nghiên cứu",
     "workingSetCount": "{{count}} bài trong Working Set",
     "answering": "Đang trả lời…",
     "ask": "Hỏi",
-    "openInSearch": "Mở trong Academic Search"
+    "openInSearch": "Mở trong Academic Search",
+    "openScreening": "Mở tab Screening",
+    "openCompare": "Mở tab So sánh & Tóm tắt"
   },
   "draftEditor": {
     "title": "Soạn thảo",
@@ -578,11 +514,6 @@
     "claimSaveFailed": "Không thể lưu thay đổi claim.",
     "claimVerifyFailed": "Không thể kiểm chứng claim lúc này. Vui lòng thử lại."
   },
-  "claimStatus": {
-    "supported": "supported",
-    "partially_supported": "partially_supported",
-    "unsupported": "unsupported"
-  },
   "pdfViewer": {
     "sourceNote": "Nguồn PDF: OpenAlex best_oa_location (publisher/repository) — tôn trọng giấy phép từng nguồn",
     "loading": "Đang tải PDF…",
@@ -593,8 +524,8 @@
     "noPdfHint": "OpenAlex không cung cấp bản PDF xác minh được cho bài này. Bạn vẫn xem metadata, abstract và mở trang nguồn/DOI bên dưới."
   },
   "compare": {
-    "status": "{ready}/{total} bài đã có tóm tắt — Ma trận đọc từ tóm tắt",
-    "missing": "còn {count} bài chưa tạo",
+    "status": "{{ready}}/{{total}} bài đã có tóm tắt — Ma trận đọc từ tóm tắt",
+    "missing": "còn {{count}} bài chưa tạo",
     "summariesTab": "Tóm tắt",
     "matrixTab": "Ma trận"
   }

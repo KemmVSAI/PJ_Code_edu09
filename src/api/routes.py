@@ -90,11 +90,20 @@ def _to_chat_response(result: dict, session_id: str) -> ChatResponse:
         (str(t.get("args", {}).get("query", "")) for t in reversed(trace) if t.get("tool") == "search_openalex"),
         "",
     )
+    # Cầu nối Trợ lý → tab chức năng (feedback 05/12): agent vừa chạy workflow
+    # tool pipeline → FE hiện nút mở đúng tab xem kết quả (deep-link pattern
+    # openalex_query). Lấy tool workflow CUỐI CÙNG trong trace.
+    _workflow_tab = {"run_screening": "screening", "generate_synthesis": "compare"}
+    action_hint = next(
+        (_workflow_tab[t["tool"]] for t in reversed(trace) if t.get("tool") in _workflow_tab),
+        "",
+    )
     return ChatResponse(
         response=result.get("response", ""),
         analysis=analysis,
         session_id=session_id,
         openalex_query=openalex_query,
+        action_hint=action_hint,
     )
 
 
@@ -141,6 +150,11 @@ async def chat_stream(request: ChatRequest, http: Request):
             if request.session_id:
                 session_store.save_chat_message(request.session_id, "user", request.message)
             final_result: dict = {}
+            # Tool trace gom từ updates node act (delta) — finalize update KHÔNG
+            # chứa tool_trace (chỉ response+stage): không gom thì action_hint +
+            # openalex_query luôn rỗng trên streaming path (audit 05/12 — non-
+            # stream ainvoke trả state đầy đủ nên không gặp).
+            streamed_tool_trace: list[dict] = []
             config = _config(request.session_id)
             async for chunk in agent.astream(
                 {"query": request.message, "session_id": request.session_id,
@@ -152,6 +166,8 @@ async def chat_stream(request: ChatRequest, http: Request):
                     label = _NODE_PROGRESS_LABELS.get(node_name)
                     if label:
                         yield _sse({'type': 'progress', 'stage': node_name, 'label': label})
+                    if node_name == "act" and update and update.get("tool_trace"):
+                        streamed_tool_trace = update["tool_trace"]
                     if node_name in ("finalize", "finalize_with_partial", "human_review"):
                         final_result = update or {}
                     if node_name == "human_review" and update and update.get("pending_action"):
@@ -160,13 +176,15 @@ async def chat_stream(request: ChatRequest, http: Request):
                         msg = f"[CẦN PHÊ DUYỆT] {payload}. POST /chat/resume với resume='approve' hoặc 'reject'."
                         if request.session_id:
                             session_store.save_chat_message(request.session_id, "assistant", msg)
-                        yield _sse({'type': 'done', 'response': msg, 'analysis': 'HITL interrupt', 'openalex_query': ''})
+                        yield _sse({'type': 'done', 'response': msg, 'analysis': 'HITL interrupt', 'openalex_query': '', 'action_hint': ''})
                         return
+            if final_result and streamed_tool_trace and "tool_trace" not in final_result:
+                final_result["tool_trace"] = streamed_tool_trace
             response = _to_chat_response(final_result, request.session_id) if final_result else ChatResponse(
                 response="(không có kết quả)", analysis="", session_id=request.session_id)
             if request.session_id:
                 session_store.save_chat_message(request.session_id, "assistant", response.response)
-            yield _sse({'type': 'done', 'response': response.response, 'analysis': response.analysis, 'openalex_query': response.openalex_query})
+            yield _sse({'type': 'done', 'response': response.response, 'analysis': response.analysis, 'openalex_query': response.openalex_query, 'action_hint': response.action_hint})
         except Exception as exc:
             logger.error("FAILED /chat/stream — %s", exc)
             yield _sse({'type': 'error', 'message': 'The AI service is temporarily unavailable. Please try again shortly.'})
@@ -1264,7 +1282,14 @@ async def invalidate_approvals(session_id: str, http: Request):
     """FR-APR-08: corpus_version đổi → invalidate snapshot Active không khớp.
 
     Gọi tự động sau mỗi review decision; endpoint này để admin/debug.
+    Bảo mật (audit 05/12): bắt buộc Bearer + owner — no-token không được gọi
+    (trước đây _session_or_404 cho no-token đụng session legacy user_id='').
     """
-    session = _session_or_404(session_id, http)
+    user = _current_user(http)
+    if user is None:
+        raise HTTPException(status_code=401, detail="Admin/debug endpoint — Bearer token required")
+    session = session_store.get_session(session_id, user_id=user["user_id"])
+    if session is None:
+        raise HTTPException(status_code=404, detail="Session does not exist")
     count = session_store.invalidate_stale_approvals(session_id, session["corpus_version"])
     return {"session_id": session_id, "invalidated": count}

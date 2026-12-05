@@ -77,6 +77,7 @@ flowchart LR
 | Processing → Results | Agent trả schema hợp lệ; lưu result/evidence |
 | Results → Confirmed Corpus | Người dùng xác nhận quyết định và server validate session |
 | Draft → Approval | Mọi claim hiện hành có validation/evidence hợp lệ |
+| Draft edit → Draft | Sửa nội dung/claim (claim editor) → draft về Pending Review, snapshot Active → Invalidated |
 | Approval → Export | Approval snapshot khớp corpus hiện tại, không stale |
 | Bất kỳ processing → Error | Timeout, quota, upstream/API failure hoặc output không hợp lệ sau retry |
 

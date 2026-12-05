@@ -10,10 +10,10 @@
 src/
   main.py                  App entry, mount /api/v1, /health (openalex_mode)
   config.py                Pydantic Settings — mọi env var, giá trị mặc định
-  api/routes.py            41 endpoint: auth(4) + session/ownership + W1–W5 + chat + SSE stream
+  api/routes.py            43 endpoint: auth(4) + session/ownership + W1–W5 + chat/SSE + claim mgmt (draft/claims PATCH + verify)
   models/schemas.py        Pydantic contracts: PaperOut, SessionOut, Rank*, Draft*, Auth*
   services/
-    session_store.py       NƠI DUY NHẤT chạm SQLite (47 hàm; WAL, per-thread conn)
+    session_store.py       NƠI DUY NHẤT chạm SQLite (46 hàm; WAL, per-thread conn)
     openalex.py            Connector search/get_by_id; normalize work JSON
     venue_quality.py       Bảng tra hạng venue (CORE A*/A/B/C + SJR Q1/Q2), lru_cache
     ranking_service.py     Ranking 4 tiêu chí — DETERMINISTIC, 0 LLM
@@ -21,19 +21,24 @@ src/
                            prompt v2 boundary-calibrated (F1 0.805)
     summary_service.py     Tóm tắt 5 trường; "Not mentioned" khi thiếu
     rag_service.py         RAG trên Confirmed Corpus; abstain khi thiếu evidence
-    generator_service.py   Matrix (không LLM) + Draft + claim resolve/verify + NLI check
+    generator_service.py   Matrix (không LLM) + Draft + claim resolve/verify
+                           (contiguous verbatim + evidence-match fallback) + NLI check
     auth_service.py        scrypt + token hash-at-rest + ownership
     llm.py                 get_llm(task) — cascade classify/generate/judge + fallback
                            + key rotation (OPENROUTER_API_KEYS / GEMINI_API_KEYS CSV)
-    query_preprocess.py    Tách năm + strip cụm lệnh + LLM rewrite 3 nhóm (LRU 256)
+    query_preprocess.py    Tách năm + strip cụm lệnh + LLM rewrite 3 nhóm + gợi ý
+                           term học thuật + sort mới-first (LRU 256)
     bibtex_service.py      Xuất BibTeX + RIS từ Confirmed Corpus
   observability.py         (src/) Prometheus /metrics + 4 chỉ số LLM/rate-limit + OTel → Jaeger (OTEL_ENABLED)
   agents/
     graph.py               LangGraph ReAct: entry→guardrail→reason→act→(HITL)→finalize
     state.py               AgentState — THÊM NODE PHẢI SỬA STATE (CLAUDE.md)
     nodes/                 reason/act/assess/finalize (HITL human_review_node)
-    tools/                 TOOL_REGISTRY: search_knowledge (corpus thật), calculate,
-                           mcp_knowledge_lookup (ủy quyền corpus), send_email (demo HITL)
+    tools/                 TOOL_REGISTRY (10 tools): search_knowledge (corpus thật),
+                           calculate, mcp_knowledge_lookup (ủy quyền corpus),
+                           send_email (demo HITL) + 5 workflow tools (get_session_status,
+                           list_corpus, list_screening_pending, run_screening,
+                           generate_synthesis — feedback 05/12)
 frontendvip/client/
   lib/api.ts               ĐIỂM DUY NHẤT gọi backend — mọi fetch qua đây
   lib/paper-adapter.ts     Map Paper BE → UI shape
@@ -61,7 +66,7 @@ frontendvip/client/
 ```powershell
 ruff check src/ tests/        # CI dùng ruff MỚI HƠN local — nếu local pass mà
                               # CI fail I001: chạy `ruff --fix` rồi xem lại
-pytest tests/ -q              # 283 test, không cần API key
+pytest tests/ -q              # 334 test, không cần API key
 cd frontendvip; npx tsc --noEmit; npx vitest --run   # FE
 ```
 

@@ -29,6 +29,13 @@ class ChatResponse(BaseModel):
     # search_openalex → keywords đã dùng, FE hiện nút "Mở trong Academic
     # Search" prefill ô search. Rỗng = lượt chat không search OpenAlex.
     openalex_query: str = Field(default="", description="Keywords search_openalex vừa chạy (nếu có)")
+    # Cầu nối Trợ lý → tab chức năng (feedback 05/12): agent vừa chạy tool pipeline
+    # (run_screening/generate_synthesis) → FE hiện nút mở đúng tab xem kết quả.
+    # Rỗng = lượt chat không chạy workflow tool.
+    action_hint: str = Field(
+        default="",
+        description='Tab gợi ý mở sau tool pipeline: "screening" | "compare" | ""',
+    )
 
 
 class ChatMessageOut(BaseModel):

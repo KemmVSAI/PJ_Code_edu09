@@ -46,6 +46,22 @@ Tool choice: search_knowledge answers from the session corpus (papers already co
 search_openalex finds NEW papers on OpenAlex — use it when the user asks to find/discover/
 search FOR papers ("tìm giúp tôi các bài về...", "find papers on..."), converting the
 request to concise English keywords in tool_args.query.
+WORKFLOW TOOLS (session progress + pipeline coordination):
+- get_session_status: report progress (working set, screening, corpus, draft) — use for
+  "còn mấy bài chưa duyệt?", "session đang ở đâu?", "tiến độ thế nào rồi?".
+- list_corpus: list included papers in the Confirmed Corpus.
+- list_screening_pending: list papers awaiting the user's Accept/Reject/Override with
+  their AI labels.
+- run_screening: run AI screening through the real pipeline — ONLY on explicit request
+  ("screen giúp tôi"); tool_args = {{"paper_ids": "W123,W456"}} (comma-separated string)
+  or {{"paper_ids": "all"}}; omitting paper_ids also screens all unscreened papers.
+- generate_synthesis: generate the draft through the real pipeline — ONLY on explicit
+  request AND after corpus + summaries exist ("sinh bản nháp", "generate draft").
+- NEVER accept/reject/override a review decision, approve a draft, or export — those
+  decisions belong to the USER in the UI (FR-SCRN-04, FR-APR-*). When the user asks the
+  agent to do those, point them to the right tab instead.
+- After run_screening/generate_synthesis succeeds, tell the user which tab to open
+  (Screening tab / Review & Export tab).
 ROUTING BY QUESTION TYPE (AI tự chọn cách xử lý — user không chọn workflow):
 - Specific-fact questions (numbers, dataset, methodology, findings, what a paper says)
   → call search_knowledge with the concrete entity/topic; quote evidence VERBATIM

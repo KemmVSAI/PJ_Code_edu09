@@ -89,7 +89,7 @@ Requirements:
 - WRITE THE SYNTHESIS IN {output_language}. Keep source titles and verbatim evidence snippets unchanged.
 - Every information-bearing sentence (claim) must cite its source as [P1], [P2]... (paper index in the list above).
 - Do NOT use outside knowledge; when facts are missing state the limitation clearly, no inference.
-- Research gap only within the papers above ("no paper covers X").
+- Research gap only within the papers above — but GAP STATEMENTS BELONG IN THE SYNTHESIS TEXT ONLY.
 - NO REPETITION: each sentence introduces NEW information. Never restate the same
   limitation/gap in different words. If the corpus has one paper, say the limitation ONCE,
   then spend the rest on what that paper DOES report (objective, methodology, findings).
@@ -108,6 +108,12 @@ Requirements:
 Claim rules:
 - factual: one source, quotes specific information; synthesis: combines >=2 sources; interpretation:
   your reading BASED on the evidence (must have citation_titles).
+- Every claim must assert something a source DOES say — ABSOLUTELY NO NEGATIVE CLAIMS
+  in the claims list. Do NOT create claims like "no paper covers X", "the reviewed
+  literature does not mention X", "none of the studies address X" — even when true.
+  State such gaps ONLY in the synthesis text (draft_markdown) inside a clearly-marked
+  "Research gap" sentence; negative claims cannot be verified against verbatim
+  evidence and would block the approval gate.
 - Every claim needs at least one citation_titles pointing to a paper title in the list.
 - Do not create claims without support in the data above.
 """
@@ -157,11 +163,19 @@ Return EXACTLY one JSON: {{"verdict": "supported"|"weak"|"contradicted", "reason
 async def nli_check_claims(claims: list[dict]) -> list[dict]:
     """LLM-judge song song từng claim (có citation) vs evidence. Fail-safe:
     lỗi judge → giữ nguyên grade. Claim weak → partially_supported;
-    contradicted → unsupported (approval gate chặn theo FR-APR-09)."""
+    contradicted → unsupported (approval gate chặn theo FR-APR-09).
+
+    gap_note (claim phủ định có nguồn, user report 05/12) BỎ QUA NLI —
+    không thể verify bằng verbatim evidence, grade đã gán ở gap-note step.
+    """
     import asyncio
     import json as _json
 
-    to_check = [c for c in claims if c["support_status"] != "unsupported" and c["evidence_snippets"]]
+    to_check = [
+        c
+        for c in claims
+        if c["support_status"] != "unsupported" and c.get("claim_type") != "gap_note" and c["evidence_snippets"]
+    ]
     if not to_check:
         return claims
 
@@ -190,8 +204,6 @@ async def nli_check_claims(claims: list[dict]) -> list[dict]:
     return claims
 
 
-
-
 def _resolve_claim_citations(
     claims: list[GeneratedClaim], papers: list[PaperOut], summaries: dict[str, dict]
 ) -> list[dict]:
@@ -201,6 +213,9 @@ def _resolve_claim_citations(
     Model free đôi khi bỏ citation_titles và chỉ nhúng chỉ-dẫn vào claim_text —
     fallback trích các format phổ biến (review PR #11): [P1], [1], (Paper 1),
     Ref 1, Paper 1. Chỉ số > số paper trong corpus bị bỏ qua (không bịa nguồn).
+
+    Negative claim (user report 05/12) được phân loại ở
+    `_apply_gap_note_to_negative_claims` — chạy SAU hàm này trong generate_draft.
     """
     by_lower_title = {p.title.strip().lower(): p for p in papers}
     by_index: dict[str, PaperOut] = {}
@@ -240,19 +255,47 @@ def _resolve_claim_citations(
         # title của paper trong corpus → resolve về paper đó — không phải bịa:
         # tên được trích từ chính claim + tồn tại trong corpus.
         if not paper_ids:
+            # Fallback title-mention (feedback PR #11): claim nhắc tên paper.
             for p in papers:
                 t = p.title.strip().lower()
                 if len(t) >= 10 and t in text_lower:
                     _add_paper(p)
                     break
+        # Fallback thứ 3 (audit live 05/12 — draft 1237): model free thi thoảng bỏ cả
+        # citation_titles lẫn chỉ-dẫn nhúng, nhưng evidence_snippets là TRÍCH DẪN THẬT
+        # từ summary/abstract của một paper trong corpus. Match fuzzy mọi từ ≥4 ký tự
+        # của snippet đầu vào từng paper → resolve về paper đó. Không phải bịa nguồn:
+        # snippet có thật trong dữ liệu của chính paper → nguồn xác định từ corpus.
+        # (Kết hợp merge lesy: contiguous-check của lesy dùng cho VERIFY quote — chặt
+        # hơn fuzzy; evidence-match fallback giữ fuzzy vì mục đích là TÌM paper.)
+        if not paper_ids and claim.evidence_snippets:
+            snip_words = [
+                w
+                for w in re.findall(r"[a-zA-Z]{4,}", claim.evidence_snippets[0].lower())
+            ]
+            if snip_words:
+                abstracts_fb = {p.paper_id: (p.abstract or "").lower() for p in papers}
+                summary_texts_fb = {
+                    pid: " ".join(
+                        (f.get("value") or "")
+                        for f in (summaries.get(pid, {}).get("fields", {}) or {}).values()
+                    ).lower()
+                    for pid in abstracts_fb
+                }
+                for p in papers:
+                    src_texts = [abstracts_fb[p.paper_id], summary_texts_fb.get(p.paper_id, "")]
+                    if any(all(w in src for w in snip_words) for src in src_texts if src):
+                        _add_paper(p)
+                        break
         # A source citation alone is not evidence. Only retain verbatim snippets
-        # that can be found in the cited paper's abstract or extracted summary.
+        # that can be found in the cited paper's abstract or extracted summary
+        # (merge lesylongnhat: contiguous check sau chuẩn hóa punctuation — chặt
+        # hơn fuzzy word-presence, chặn snippet "ghép từ").
         verified_snippets: list[str] = []
         abstracts = {p.paper_id: (p.abstract or "").lower() for p in papers}
         summary_texts = {
             pid: " ".join(
-                (f.get("value") or "")
-                for f in (summaries.get(pid, {}).get("fields", {}) or {}).values()
+                (f.get("value") or "") for f in (summaries.get(pid, {}).get("fields", {}) or {}).values()
             ).lower()
             for pid in abstracts
         }
@@ -299,6 +342,42 @@ def _resolve_claim_citations(
     return resolved
 
 
+def _apply_gap_note_to_negative_claims(resolved_claims: list[dict]) -> list[dict]:
+    """Negative claim (user report 05/12): claim phủ định tuyệt đối không thể
+    verify bằng evidence verbatim → không bao giờ được coi là Supported.
+
+    - Có citation hợp lệ → claim_type "gap_note" + partially_supported + nli_note
+      (gap là nhận định phán đoán trong phạm vi corpus, người đọc tự xác nhận) —
+      KHÔNG chặn export.
+    - Không citation → unsupported (giữ hành vi chặn FR-APR-09: không có nguồn
+      thì không vào nội dung duyệt).
+    """
+    negative_pattern = re.compile(
+        r"(?:no paper|none of the (?:papers|studies|works)|the (?:reviewed |studied )?"
+        r"(?:literature|papers|studies|corpus)|the corpus|the sources?)\s+(?:does\s+not|do\s+not|did\s+not|doesn'?t|don'?t|"
+        r"never|fails? to|omits?|lack[s]?|lack(?:ed|ing)?|cannot|can\s?not)\b"
+        r"|(?:does not|do not|doesn'?t|don'?t)\s+(?:cover|mention|address|report|discuss|include|study|examine|investigate|evaluate)\b"
+        r"|(?:not|no)\s+(?:mentioned|discussed|covered|addressed|reported|studied|examined|investigated|evaluated)\s+(?:by|in|across)\b"
+        r"|(?:không|chưa)\s+(?:tài liệu|bài báo|nghiên cứu|công trình)\s+nào\s+(?:đề cập|nói|trình bày|bàn|nghiên cứu|phân tích|đánh giá|xem xét|khảo sát)\b"
+        r"|không\s+(?:đề cập|nói đến|trình bày|phân tích|đánh giá)\s+(?:về|thông tin)\b"
+        r"|(?:tài liệu|bài báo)\s+(?:đều\s+)?không\s+(?:đề cập|nói|trình bày|phân tích|bàn|nghiên cứu)\b",
+        re.IGNORECASE,
+    )
+    for claim in resolved_claims:
+        if claim.get("claim_type") == "gap_note":
+            continue  # idempotent — đã xử lý
+        if not negative_pattern.search(claim["claim_text"]):
+            continue
+        if claim.get("paper_ids"):
+            claim["claim_type"] = "gap_note"
+            claim["support_status"] = "partially_supported"
+            claim["nli_note"] = (
+                "Research gap — claim phủ định phạm vi corpus, không thể chứng minh "
+                "bằng evidence verbatim; người đọc tự xác nhận khi đọc synthesis."
+            )
+    return resolved_claims
+
+
 async def generate_draft(
     research_question: str,
     papers: list[PaperOut],
@@ -329,6 +408,9 @@ async def generate_draft(
                 text = text.split("```")[1].removeprefix("json").strip()
             out = SynthesisDraft.model_validate_json(text)
             claims = _resolve_claim_citations(out.claims, papers, summaries)
+            # Negative claim (user report 05/12): phân loại gap_note TRƯỚC NLI —
+            # NLI không chấm gap_note (không thể verify bằng verbatim evidence).
+            claims = _apply_gap_note_to_negative_claims(claims)
             # NLI judge song song (FB-10): hạ grade claim evidence không hỗ trợ
             claims = await nli_check_claims(claims)
             unsupported = [c for c in claims if c["support_status"] == "unsupported"]

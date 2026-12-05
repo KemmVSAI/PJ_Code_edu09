@@ -99,3 +99,13 @@
 | Việt | F1 kế hoạch nâng: annotate tool 2-annotator + few-shot prompt + sample 30 + live run 54 paper adjudicated (0.756) | annotate_labels.py + screening.py |
 | Việt | Prompt v2 boundary-calibrated + corpus sạch 53 paper → **Macro-F1 0.805 ≥ 0.80 PASS**; eval --resume tiết kiệm quota | screening.py + eval_screening_f1.py, e1e7d94 |
 | Việt | Docs sync toàn bộ: gate-2/3, README (283 test, URL production, gemini provider), pitch_and_qa, test_report, value_quantification, handover, JOURNAL, PROJECT_CONTEXT | 10 files |
+
+## 2026-12-05 (Agent workflow tools + audit hệ thống + merge lesylongnhat)
+
+| Member | Task | Output |
+|--------|------|--------|
+| Việt (với Claude Code) | Vòng audit hệ thống (chuyển tab khi đang chạy, spam, bảo mật, edge case) — 10+ bug sửa: Bug 1 preview rỗng, SSE mất tool_trace, format braces, test pollution, authz /invalidate-approvals, i18n single-brace | generator_service.py + routes.py + use-review-tools.ts + FE |
+| Việt | Agent chatbot đủ chức năng: +5 workflow tools (get_session_status, list_corpus, list_screening_pending, run_screening, generate_synthesis) + action_hint deep-link + HITL giữ nguyên | tools/workflow.py + TOOL_REGISTRY, 334 test |
+| Việt | Merge nhánh lesylongnhat: claim verification contiguous verbatim + evidence-match fallback, claim editor, search mới-first + term suggestions, Vite proxy — giải 2 conflict (api.ts, generator_service.py) | generator_service.py + api.ts + ReviewExport.tsx |
+| lesylongnhat | Claim management endpoints (PATCH /draft/claims + verify), query preprocess recency/date-sort, claim editor UI, auth error i18n | routes.py + query_preprocess.py + AcademicSearch.tsx |
+| Việt | Docs sync: 334 test toàn docs + 43 endpoint + 10 tools + feedback_to_changes mục 5 + JOURNAL | 12 files docs |
