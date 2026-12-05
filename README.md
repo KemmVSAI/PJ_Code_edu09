@@ -306,7 +306,7 @@ bằng bất kỳ markdown viewer nào.
 | 1 | Source code | `src/` | ✅ Hoàn thiện |
 | 2 | README | `README.md` | ✅ Viết riêng cho LitReview Agent |
 | 3 | Architecture diagram | `docs/architecture_diagram.md` | ✅ Khớp hệ thống thật |
-| 4 | AI logs | LangSmith (3 biến môi trường) + auto AI usage logging | ✅ Hook 6 tool hoạt động, pre-push đẩy server |
+| 4 | AI logs | LangSmith (3 biến môi trường) + auto AI usage logging | ✅ Hook 6 tool hoạt động, pre-push đẩy server; trace thật: 10 traces project ai20k-agent ([screenshots](eval/results/langsmith/screenshots/)) |
 | 5 | Live URL | [FE https://litreview-107.vercel.app](https://litreview-107.vercel.app) · [BE https://pjcodeedu09-production-c28315b6.up.railway.app/health](https://pjcodeedu09-production-c28315b6.up.railway.app/health) | ✅ Deploy 04/12, smoke test pass |
 | 6 | Video demo | [Google Drive](https://drive.google.com/file/d/1N_WBlErEW4P9sCbdTrIZkeILd4tMFh2t/view?usp=sharing) | ✅ 3 phút, flow end-to-end |
 | 7 | Pitch deck | `presentation/` + [docs/pitch_and_qa.md](docs/pitch_and_qa.md) | ✅ Slide + kịch bản Q&A phản biện |

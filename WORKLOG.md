@@ -100,6 +100,13 @@
 | Việt | Prompt v2 boundary-calibrated + corpus sạch 53 paper → **Macro-F1 0.805 ≥ 0.80 PASS**; eval --resume tiết kiệm quota | screening.py + eval_screening_f1.py, e1e7d94 |
 | Việt | Docs sync toàn bộ: gate-2/3, README (283 test, URL production, gemini provider), pitch_and_qa, test_report, value_quantification, handover, JOURNAL, PROJECT_CONTEXT | 10 files |
 
+### 2026-12-06 — Bằng chứng LangSmith trace + fix retry transient
+
+| Member | Task | Output |
+|--------|------|--------|
+| Việt | Cấp LANGCHAIN_API_KEY thật + chạy luồng thật (screen + chat) → 10 traces trên smith.langchain.com (project ai20k-agent): LangGraph agent node tree + ChatOpenAI prompt/response/tokens; screenshot nộp bài | eval/results/langsmith/screenshots/ |
+| Việt | Fix ⚡ AI suggestion lỗi transient: classify_paper retry theo loại lỗi — schema giữ 2 attempts (PRD AC-03), transient 429/402/403/503/timeout → 3 attempts backoff tăng dần (không bắt user bấm tay) | screening.py, 334 test |
+
 ### 2026-12-05 (bổ sung) — Observability chạy thật trên Docker
 
 | Member | Task | Output |

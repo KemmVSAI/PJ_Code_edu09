@@ -106,6 +106,19 @@
 - Anti-spam: tái sử dụng session trống + rate limit bucket session; GET exempt
   (chuyển tab không còn 429)
 
+### Đã hoàn thành (06/12)
+- Bằng chứng LangSmith trace (deliverable #4 AI Logs): user cấp key thật → chạy
+  luồng thật → 10 traces trên smith.langchain.com (project ai20k-agent) —
+  LangGraph agent node tree (entry→guardrail→reason→act→assess, 22 runs/turn),
+  ChatOpenAI prompt/response/tokens/latency, cả run lỗi OpenAIPermissionDenied
+  (fail-loudly); 2 screenshot nộp bài trong eval/results/langsmith/screenshots/
+- Fix ⚡ AI suggestion transient (user report): Gemini 403/429/503 trước đây
+  retry 1 lần rồi failed — giờ retry theo loại lỗi (schema 2 attempts đúng PRD,
+  transient 3 attempts backoff tăng dần) — hết việc bấm tay khi lỗi thoáng
+- Grafana dashboard "System & AI Agent Monitoring" chạy thật trên Docker
+  (10 panels, traffic demo: HTTP P95 0.395s) + 3 fix infra (Dockerfile uvicorn
+  permission, .dockerignore context, SQLite WAL host↔container)
+
 ### Đã hoàn thành (03–05/12)
 - Vòng audit hệ thống (chuyển tab khi đang chạy, spam, bảo mật, edge case):
   10+ bug tìm và sửa — Bug 1 preview draft rỗng, Bug 2 gap_note phủ định,
@@ -137,7 +150,7 @@
 
 ### Mục tiêu tuần này
 - [x] Gate 3 deliverables: **6/6 ✅** — Deployed URL (litreview-107.vercel.app + Railway, smoke test pass 04/12) + Metrics + Guardrails + Reliability + Cost + Pilot=15 FB
-- [x] Pilot user: 15 phản hồi (5 vai user test nội bộ 01–02/12) — product_feedback.md + feedback_to_changes.md mục 4
+- [x] Pilot user: 15 phản hồi từ 5 người thật ngoài nhóm (sinh viên/học viên/giáo viên, 01–02/12) — product_feedback.md + feedback_to_changes.md mục 4
 - [x] Streaming Trợ lý (SSE stage-progress) + NLI check evidence↔claim (FB-10)
 - [x] F1 kế hoạch nâng: dual annotation + adjudication (54 paper, 0.756) → prompt v2
   boundary-calibrated + corpus sạch (53 paper) → **Macro-F1 0.805 đạt target ≥ 0.80**

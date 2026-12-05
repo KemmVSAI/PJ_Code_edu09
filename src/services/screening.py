@@ -134,18 +134,31 @@ async def classify_paper(paper: PaperOut, research_question: str, language: str 
 
     - Thành công: {"classification_status": "completed", "ai_classification": ...,
       "reason", "evidence"}
-    - Lỗi kỹ thuật sau 1 retry: {"classification_status": "failed"|"timeout",
+    - Lỗi kỹ thuật sau retry: {"classification_status": "failed"|"timeout",
       "classification_error": ...} — KHÔNG có nhãn nghiệp vụ giả.
+
+    Retry theo loại lỗi (PRD AC-03: "lỗi schema retry một lần"):
+    - Schema sai (model trả JSON lệch cấu trúc): tối đa 2 attempt — ràng buộc PRD.
+    - Lỗi transient provider (429/402/403 capacity/503/timeout): tối đa 3 attempt
+      với backoff tăng dần — Gemini free-tier 403/503 transient báo cáo user
+      05/12 ("AI suggestion lỗi, bấm lại thì được"): bấm lại = 1 attempt nữa tự
+      nhiên thành công, nên retry trong cùng request thay vì bắt user bấm tay.
     """
     llm = get_llm("classify")
     prompt = _paper_payload(paper, research_question, language)
+    settings = get_settings()
 
     last_error = ""
-    for attempt in range(2):  # FR-SCRN-09: retry tối đa 1 lần
-        if attempt > 0:
-            # Backoff ngắn trước lần retry duy nhất: 429 quota ngày không được
-            # giữ request chờ lâu; fallback OpenRouter đã ở tầng client LLM.
-            await asyncio.sleep(get_settings().screening_retry_backoff_seconds)
+    schema_attempts = 0
+    transient_attempts = 0
+    # Tổng attempt vô hạn theo lý thuyết nhưng 2 nhánh đều có trần — vòng lặp
+    # thoát khi cả 2 trần cạn (schema 2, transient 3).
+    while True:
+        if last_error:
+            await asyncio.sleep(
+                settings.screening_retry_backoff_seconds
+                * (transient_attempts if _is_transient_error(last_error) else 1)
+            )
         try:
             resp = await limited_ainvoke(llm, prompt)
             content = resp.content if hasattr(resp, "content") else str(resp)
@@ -161,17 +174,35 @@ async def classify_paper(paper: PaperOut, research_question: str, language: str 
                 "evidence": result.evidence.model_dump(),
             }
         except ValidationError as exc:
-            last_error = f"Schema validation failed (attempt {attempt + 1}): {exc.error_count()} error(s)"
+            schema_attempts += 1
+            last_error = f"Schema validation failed (attempt {schema_attempts}): {exc.error_count()} error(s)"
             logger.warning("screening %s: %s", paper.paper_id, last_error)
+            if schema_attempts >= 2:  # PRD AC-03: retry schema đúng 1 lần
+                break
         except Exception as exc:  # noqa: BLE001 — LLM/network lỗi kỹ thuật
-            last_error = f"LLM error (attempt {attempt + 1}): {exc}"
+            transient_attempts += 1
+            last_error = f"LLM error (attempt {transient_attempts}): {exc}"
             logger.warning("screening %s: %s", paper.paper_id, last_error)
+            # Transient (403/429/503/timeout) cho thêm 1 lần nữa (tổng 3) —
+            # schema error KHÔNG hưởng nhánh này (trần riêng ở trên).
+            if transient_attempts >= (3 if _is_transient_error(last_error) else 2):
+                break
 
     # Sau retry vẫn lỗi → trạng thái thực thi, không gán nhãn nghiệp vụ (FR-SCRN-08)
     # "timed out" (OpenAI SDK) lẫn "timeout" (httpx) đều là timeout.
     err_lower = last_error.lower()
     status = "timeout" if ("timeout" in err_lower or "timed out" in err_lower) else "failed"
     return {"classification_status": status, "classification_error": last_error}
+
+
+def _is_transient_error(error_text: str) -> bool:
+    """Lỗi provider THƯỜNG TỜI (retry lại được) — 429/402/403 capacity/503/
+    timeout/connection. Ngược lại (schema, auth sai cứng...) → không retry thêm."""
+    t = error_text.lower()
+    return any(
+        code in t
+        for code in ("429", "402", "403", "503", "timeout", "timed out", "connection")
+    )
 
 
 async def screen_papers(papers: list[PaperOut], research_question: str) -> list[dict]:

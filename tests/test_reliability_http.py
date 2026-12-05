@@ -105,7 +105,8 @@ class TestFaultInjectionHTTP:
         item = next(item for item in response.json()["results"] if item["paper_id"] == "W-TIMEOUT")
         assert item["classification_status"] == "timeout"
         assert item["ai_classification"] is None
-        assert llm.calls == 2
+        # 05/12: timeout là transient → 3 attempts (như 429)
+        assert llm.calls == 3
 
     async def test_429_terminal_after_bounded_retry_and_fallback_config(self, isolated_http_db, monkeypatch):
         from src.config import get_settings
@@ -131,8 +132,11 @@ class TestFaultInjectionHTTP:
         assert outcome["classification_status"] == "failed"
         assert outcome.get("ai_classification") is None
         assert "429" in outcome["classification_error"]
-        assert fake.calls == 2
-        assert len(sleeps) == 1
+        # 05/12: transient 429 → 3 attempts (backoff tăng dần) — Gemini
+        # capacity transient 403/429 là 90% lỗi retry-thành-công khi user
+        # bấm lại; 3 attempts trong 1 request thay vì bắt user bấm tay.
+        assert fake.calls == 3
+        assert len(sleeps) == 2
 
         configured = get_llm("classify")
         settings = get_settings()
