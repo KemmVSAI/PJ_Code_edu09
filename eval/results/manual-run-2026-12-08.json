@@ -1,0 +1,170 @@
+{
+  "health": {
+    "status": "ok",
+    "env": "development",
+    "openalex_mode": "live"
+  },
+  "MT-06": {
+    "register": 201,
+    "old_token_after_logout": 401,
+    "login": 200,
+    "wrong_password": 401
+  },
+  "MT-07": {
+    "create": 201,
+    "user_b_status": [
+      404,
+      404,
+      404
+    ],
+    "user_b_session_count": 0,
+    "no_token_get": 404
+  },
+  "MT-08": {
+    "year_filter_count": 10,
+    "years": [
+      2024
+    ],
+    "author": "Orlando Marquez Ayala",
+    "author_filter_count": 1,
+    "author_match": 1,
+    "author_filter_years": [
+      2024
+    ],
+    "cleared_count": 10,
+    "cleared_total": 52996,
+    "filtered_total": 7097,
+    "errors": [
+      "",
+      "",
+      ""
+    ]
+  },
+  "MT-12": {
+    "add": 200,
+    "added": 2,
+    "screening": [
+      {
+        "paper_id": "W4401042735",
+        "status": "completed",
+        "label": "Relevant",
+        "reason": "The paper directly addresses the research question by implementing Retrieval-Augmented Generation to reduce hallucination in LLM-generated structured outputs and reporting reduced hallucination.",
+        "evidence": {
+          "source_type": "abstract",
+          "source_reference": "Abstract",
+          "snippet": "we devised a system leveraging Retrieval-Augmented Generation (RAG) to improve the quality of the structured output that represents such workflows. Thanks to our implementation of RAG, our proposed system significantly reduces hallucination"
+        },
+        "error": ""
+      },
+      {
+        "paper_id": "W4403574069",
+        "status": "completed",
+        "label": "Relevant",
+        "reason": "The paper directly addresses RAG hallucination by proposing ReDeEP for detection and AARF, which mitigates hallucinations in RAG models.",
+        "evidence": {
+          "source_type": "abstract",
+          "source_reference": "Abstract",
+          "snippet": "Additionally, we introduce AARF, which mitigates hallucinations by modulating the contributions of Knowledge FFNs and Copying Heads."
+        },
+        "error": ""
+      }
+    ],
+    "decisions": [
+      {
+        "paper_id": "W4401042735",
+        "action": "override",
+        "http": 200,
+        "in_corpus": true
+      },
+      {
+        "paper_id": "W4403574069",
+        "action": "reject",
+        "http": 200,
+        "in_corpus": false
+      }
+    ],
+    "after_reload": {
+      "W4401042735": "Overridden",
+      "W4403574069": "Rejected"
+    }
+  },
+  "MT-13": {
+    "question": "How does retrieval augmented generation reduce hallucination?",
+    "http": 200,
+    "answer_status": "insufficient_evidence",
+    "answer": "The evidence states that a system leveraging Retrieval-Augmented Generation (RAG) was devised to improve structured output quality [W4401042735_c1], and that this RAG implementation significantly reduces hallucination and allows generalization to out-of-domain settings [W4401042735_c2]. However, the evidence does not explain the mechanism by which RAG reduces hallucination.",
+    "citations": [
+      {
+        "paper_id": "W4401042735",
+        "chunk_id": "W4401042735_c1",
+        "snippet": "A current limitation of Generative AI (GenAI) is its propensity to hallucinate. While Large Language Models (LLM) have taken the world by storm, without eliminating or at least reducing hallucination, real-world GenAI systems will likely continue to face challenges in user adoption. In the process of deploying an enterprise application that produces workflows from natural language requirements, we devised a system leveraging Retrieval-Augmented Generation (RAG) to improve the quality of the structured output that represents such workflows.",
+        "source_type": "abstract",
+        "title": "Reducing hallucination in structured outputs via Retrieval-Augmented Generation"
+      },
+      {
+        "paper_id": "W4401042735",
+        "chunk_id": "W4401042735_c2",
+        "snippet": "Thanks to our implementation of RAG, our proposed system significantly reduces hallucination and allows the generalization of our LLM to out-of-domain settings. In addition, we show that using a small, well-trained retriever can reduce the size of the accompanying LLM at no loss in performance, thereby making deployments of LLM-based systems less resource-intensive.",
+        "source_type": "abstract",
+        "title": "Reducing hallucination in structured outputs via Retrieval-Augmented Generation"
+      }
+    ],
+    "all_citations_in_corpus": true
+  },
+  "EXTRA-VI": {
+    "question": "RAG giúp giảm ảo giác của mô hình ngôn ngữ bằng cách nào?",
+    "http": 200,
+    "answer_status": "sufficient_evidence",
+    "answer": "RAG reduces hallucination by leveraging Retrieval-Augmented Generation to improve the quality of the structured output that represents workflows; the implementation significantly reduces hallucination and allows generalization of the LLM to out-of-domain settings [W4401042735_c1][W4401042735_c2].",
+    "citations": [
+      {
+        "paper_id": "W4401042735",
+        "chunk_id": "W4401042735_c1",
+        "snippet": "A current limitation of Generative AI (GenAI) is its propensity to hallucinate. While Large Language Models (LLM) have taken the world by storm, without eliminating or at least reducing hallucination, real-world GenAI systems will likely continue to face challenges in user adoption. In the process of deploying an enterprise application that produces workflows from natural language requirements, we devised a system leveraging Retrieval-Augmented Generation (RAG) to improve the quality of the structured output that represents such workflows.",
+        "source_type": "abstract",
+        "title": "Reducing hallucination in structured outputs via Retrieval-Augmented Generation"
+      },
+      {
+        "paper_id": "W4401042735",
+        "chunk_id": "W4401042735_c2",
+        "snippet": "Thanks to our implementation of RAG, our proposed system significantly reduces hallucination and allows the generalization of our LLM to out-of-domain settings. In addition, we show that using a small, well-trained retriever can reduce the size of the accompanying LLM at no loss in performance, thereby making deployments of LLM-based systems less resource-intensive.",
+        "source_type": "abstract",
+        "title": "Reducing hallucination in structured outputs via Retrieval-Augmented Generation"
+      }
+    ],
+    "all_citations_in_corpus": true
+  },
+  "MT-14": {
+    "get_after_restart": 200,
+    "before": [
+      "W4401042735",
+      "W4403574069"
+    ],
+    "after": [
+      "W4401042735",
+      "W4403574069"
+    ],
+    "readd_working_set_size": 2,
+    "readd_skipped": [
+      "W4401042735",
+      "W4403574069"
+    ]
+  },
+  "MT-15": {
+    "codes": [
+      401,
+      401,
+      401,
+      401,
+      401,
+      401,
+      401,
+      401,
+      401,
+      401,
+      429
+    ],
+    "retry_after": "60",
+    "login_after_window": 200
+  }
+}
