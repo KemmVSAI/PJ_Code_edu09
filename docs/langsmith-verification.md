@@ -61,7 +61,7 @@ Lưu vào `eval/results/langsmith/` (tạo thư mục nếu chưa có):
 `screenshots/langsmith-traces-list.png`, `screenshots/langsmith-run-detail.png`
 — rồi ghi link vào [gate-3.md](gate-3.md) bảng mục 4.1 dòng LangSmith.
 
-## 3. Bật trace trên deploy thật (Railway production)
+## 3. Bật trace trên deploy thật (Railway production) ✅ — ĐÃ LÀM (07/12)
 
 Trace production giúp đối chiếu hành vi LLM trên môi trường thật (latency mạng,
 model capacity, lỗi transient) — cùng project `ai20k-agent`, phân biệt với trace

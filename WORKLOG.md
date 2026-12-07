@@ -100,6 +100,12 @@
 | Việt | Prompt v2 boundary-calibrated + corpus sạch 53 paper → **Macro-F1 0.805 ≥ 0.80 PASS**; eval --resume tiết kiệm quota | screening.py + eval_screening_f1.py, e1e7d94 |
 | Việt | Docs sync toàn bộ: gate-2/3, README (283 test, URL production, gemini provider), pitch_and_qa, test_report, value_quantification, handover, JOURNAL, PROJECT_CONTEXT | 10 files |
 
+### 2026-12-07 — LangSmith production đã bật
+
+| Member | Task | Output |
+|--------|------|--------|
+| Việt | Thêm 3 biến LANGCHAIN_* vào Railway Variables → trace production tự đẩy về project ai20k-agent trên smith.langchain.com (deliverable #4 phủ cả local lẫn production) | Railway Variables (ops) |
+
 ### 2026-12-06 (bổ sung) — Vá 2 gap bằng chứng G3
 
 | Member | Task | Output |
