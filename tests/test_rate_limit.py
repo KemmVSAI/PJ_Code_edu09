@@ -1,8 +1,7 @@
 """Rate limit tests — Security & Anti-spam (yêu cầu hoàn thiện trước pilot).
 
-Rate limit bị BYPASS khi APP_ENV=test (conftest set để suite không vỡ) — test
-này override APP_ENV=development tạm thời + dùng limiter instance riêng để
-không đếm chéo.
+Rate limit is bypassed in development/test. The HTTP test switches to
+production temporarily to verify that login protection remains active.
 """
 from __future__ import annotations
 
@@ -68,8 +67,26 @@ def test_buckets_have_positive_limits():
 
 
 # ---------------------------------------------------------------------------
-# Integration — 429 thật qua HTTP (override APP_ENV=development tạm thời)
+# Integration — production still returns 429 through HTTP
 # ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_http_login_attempts_not_rate_limited_in_development(monkeypatch):
+    from httpx import ASGITransport, AsyncClient
+
+    monkeypatch.setenv("APP_ENV", "development")
+    get_settings.cache_clear()
+    from src.main import app
+
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            payload = {"email": "spam@t.dev", "password": "x"}
+            for _ in range(BUCKET_LIMITS["auth"][0] + 2):
+                response = await ac.post("/api/v1/auth/login", json=payload)
+                assert response.status_code == 401
+    finally:
+        get_settings.cache_clear()
 
 
 @pytest.mark.asyncio
@@ -78,7 +95,7 @@ async def test_http_429_on_login_spam(monkeypatch):
 
     from httpx import ASGITransport, AsyncClient
 
-    monkeypatch.setenv("APP_ENV", "development")  # bật rate limit
+    monkeypatch.setenv("APP_ENV", "production")  # rate limit only in production
     get_settings.cache_clear()  # Settings lru_cache — phải clear để đọc env mới
 
     from src.api.rate_limit import limiter
@@ -86,7 +103,7 @@ async def test_http_429_on_login_spam(monkeypatch):
 
     transport = ASGITransport(app=app)
     try:
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="https://test") as ac:
             payload = {"email": "spam@t.dev", "password": "x"}
             codes = []
             for _ in range(BUCKET_LIMITS["auth"][0] + 2):

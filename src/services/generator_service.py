@@ -89,7 +89,7 @@ Requirements:
 - WRITE THE SYNTHESIS IN {output_language}. Keep source titles and verbatim evidence snippets unchanged.
 - Every information-bearing sentence (claim) must cite its source as [P1], [P2]... (paper index in the list above).
 - Do NOT use outside knowledge; when facts are missing state the limitation clearly, no inference.
-- Research gap only within the papers above — but GAP STATEMENTS BELONG IN THE SYNTHESIS TEXT ONLY.
+- Do not assert any research gap or absence of studies. Confirmed gap findings are attached separately by the application.
 - NO REPETITION: each sentence introduces NEW information. Never restate the same
   limitation/gap in different words. If the corpus has one paper, say the limitation ONCE,
   then spend the rest on what that paper DOES report (objective, methodology, findings).
@@ -111,9 +111,8 @@ Claim rules:
 - Every claim must assert something a source DOES say — ABSOLUTELY NO NEGATIVE CLAIMS
   in the claims list. Do NOT create claims like "no paper covers X", "the reviewed
   literature does not mention X", "none of the studies address X" — even when true.
-  State such gaps ONLY in the synthesis text (draft_markdown) inside a clearly-marked
-  "Research gap" sentence; negative claims cannot be verified against verbatim
-  evidence and would block the approval gate.
+   Do not put such claims anywhere in draft_markdown or claims. They require
+   a separate bounded search and researcher review.
 - Every claim needs at least one citation_titles pointing to a paper title in the list.
 - Do not create claims without support in the data above.
 """
@@ -383,6 +382,7 @@ async def generate_draft(
     papers: list[PaperOut],
     summaries: dict[str, dict],
     language: str = "en",
+    verified_gaps: list[dict] | None = None,
 ) -> dict:
     """Tạo Synthesis Draft + claims từ Summary của corpus (FR-GEN-02/03).
 
@@ -407,16 +407,28 @@ async def generate_draft(
             if text.startswith("```"):
                 text = text.split("```")[1].removeprefix("json").strip()
             out = SynthesisDraft.model_validate_json(text)
+            if re.search(
+                r"research\s+gap|khoảng\s+trống\s+nghiên\s+cứu"
+                r"|(?:no\s+papers?|none\s+of\s+the\s+(?:papers|studies))\s+(?:address|study|examine|cover)"
+                r"|(?:chưa\s+có|không\s+có)\s+(?:bài\s+báo|nghiên\s+cứu)\s+nào",
+                out.draft_markdown,
+                re.IGNORECASE,
+            ):
+                raise ValueError("Model generated an unverified research-gap statement")
             claims = _resolve_claim_citations(out.claims, papers, summaries)
             # Negative claim (user report 05/12): phân loại gap_note TRƯỚC NLI —
             # NLI không chấm gap_note (không thể verify bằng verbatim evidence).
             claims = _apply_gap_note_to_negative_claims(claims)
+            for claim in claims:
+                if claim.get("claim_type") == "gap_note":
+                    claim["support_status"] = "unsupported"
+                    claim["nli_note"] = "Gap cần quy trình tìm phản chứng và người dùng duyệt riêng."
             # NLI judge song song (FB-10): hạ grade claim evidence không hỗ trợ
             claims = await nli_check_claims(claims)
             unsupported = [c for c in claims if c["support_status"] == "unsupported"]
             return {
                 "generation_status": "completed",
-                "draft_markdown": out.draft_markdown,
+                "draft_markdown": _append_verified_gaps(out.draft_markdown, verified_gaps or [], language),
                 "matrix": matrix,
                 "claims": claims,
                 "unsupported_count": len(unsupported),
@@ -435,3 +447,24 @@ async def generate_draft(
         "claims": [],
         "unsupported_count": 0,
     }
+
+
+def _append_verified_gaps(draft: str, gaps: list[dict], language: str) -> str:
+    """Attach only user-finalized findings, with bounded scope and audit IDs."""
+    if not gaps:
+        return draft
+    heading = "Khoảng trống đã kiểm tra" if language == "vi" else "Reviewed gap hypotheses"
+    lines = [draft.rstrip(), f"\n## {heading}"]
+    for gap in gaps:
+        statement = gap["hypothesis"].strip().replace("\n", " ")
+        if language == "vi":
+            lines.append(
+                f"- Gap #{gap['gap_id']}: {statement}. Chưa thấy bài phản chứng trong các kết quả OpenAlex "
+                f"đã tải và duyệt; không khẳng định toàn lĩnh vực chưa có nghiên cứu."
+            )
+        else:
+            lines.append(
+                f"- Gap #{gap['gap_id']}: {statement}. No counterexample was found among the loaded "
+                f"and reviewed OpenAlex results; this does not establish absence across the field."
+            )
+    return "\n".join(lines)

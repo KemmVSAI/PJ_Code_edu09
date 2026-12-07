@@ -2,12 +2,14 @@
  * Review & Export — nối backend thật: draft + claims + approval + DOCX export.
  * Thay seed claims bằng DraftInfo từ API; giữ layout 3 cột của frontendvip.
  */
-import { Check, FileDown, FileText, ShieldCheck, X } from "lucide-react";
+import { Check, FileText, ShieldCheck, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
+import "./workspace-pages.css";
 
 import { Badge } from "@/components/ui/badge";
+import { LucianExportButton } from "@/components/review/LucianExportButton";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
@@ -105,6 +107,9 @@ export default function ReviewExport() {
   const [exports, setExports] = useState<ExportRecord[]>([]);
   const [selectedClaim, setSelectedClaim] = useState<ClaimRow | null>(null);
   const [busy, setBusy] = useState(false);
+  const [exportState, setExportState] = useState<"idle" | "run" | "done">(
+    "idle",
+  );
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   // Draft Editor tích hợp (yêu cầu gộp 30/11): sửa nội dung ngay trong trang —
@@ -158,6 +163,10 @@ export default function ReviewExport() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    setExportState("idle");
+  }, [sessionId, draft?.draft_id, approval?.approval_id]);
 
   // Draft Editor tích hợp (yêu cầu gộp 30/11): save content qua PATCH —
   // BE hash tính lại + status về Pending Review → approval stale chặn export.
@@ -214,11 +223,13 @@ export default function ReviewExport() {
   async function handleExport() {
     if (!draft?.draft_id || !sessionId) return;
     setBusy(true);
+    setExportState("run");
     setError("");
     setMessage("");
     try {
       const result = await exportDocx(sessionId, draft.draft_id);
       downloadDocx(result);
+      setExportState("done");
       setExports(await getExportHistory(sessionId, result.approval_id));
       setMessage(
         t("reviewExport.exportedMessage", {
@@ -228,6 +239,7 @@ export default function ReviewExport() {
         }),
       );
     } catch (err) {
+      setExportState("idle");
       setError(err instanceof Error ? err.message : "Export failed");
     } finally {
       setBusy(false);
@@ -261,26 +273,31 @@ export default function ReviewExport() {
     if (!sessionId) return;
     setBusy(true);
     setError("");
+    setMessage("");
     try {
       const d = await generateDraft(sessionId);
+      if (d.generation_status !== "completed" || !d.draft_id) {
+        const failure = t("reviewExport.generateFailed", {
+          error: d.generation_error || d.generation_status || "unknown",
+        });
+        setError(failure);
+        toast.error(failure);
+        return;
+      }
       setDraft(d);
       setSelectedClaim(null);
       setApproval(null);
       // Fix bug user report 05/12: khung draft trơ chữ mờ sau Generate —
       // content state không được đổ (chỉ load() mới set) → article rỗng.
       // Đồng bộ content + thoát editing để preview hiện NGAY, không cần F5.
-      setContent(d.generation_status === "completed" ? d.content : "");
+      setContent(d.content);
       setEditing(false);
       setDirty(false);
       toast.success(
-        d.generation_status === "completed"
-          ? t("reviewExport.generateDone", {
-              id: d.draft_id,
-              count: d.unsupported_count,
-            })
-          : t("reviewExport.generateFailed", {
-              error: d.generation_error ?? d.generation_status,
-            }),
+        t("reviewExport.generateDone", {
+          id: d.draft_id,
+          count: d.unsupported_count,
+        }),
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Generate failed");
@@ -401,8 +418,11 @@ export default function ReviewExport() {
 
   if (!sessionId) {
     return (
-      <div className="flex h-full items-center justify-center bg-background p-6">
-        <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+      <div className="workspace-backdrop flex h-full items-center justify-center bg-background p-6">
+        <div className="workspace-empty flex max-w-lg flex-col items-center gap-3 rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+          <span className="flex size-12 items-center justify-center rounded-2xl bg-accent text-primary">
+            <FileText className="size-5" />
+          </span>
           {t("reviewExport.noSession")}{" "}
           <Link to="/" className="underline">
             {t("reviewExport.dashboard")}
@@ -414,9 +434,9 @@ export default function ReviewExport() {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-background">
+    <div className="review-workspace ux flex h-full min-h-0 flex-col bg-background">
       {/* Header */}
-      <div className="flex shrink-0 flex-wrap items-center gap-3 border-b bg-card px-5 py-3">
+      <div className="review-header flex shrink-0 flex-wrap items-center gap-3 border-b bg-card px-5 py-3">
         <div className="min-w-[240px] flex-1">
           <p className="text-xs text-muted-foreground">
             {t("reviewExport.title")}
@@ -546,7 +566,7 @@ export default function ReviewExport() {
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
         {/* Claims list */}
-        <aside className="max-h-48 w-full shrink-0 overflow-y-auto border-b bg-card p-4 lg:max-h-none lg:w-72 lg:border-b-0 lg:border-r">
+        <aside className="review-claims max-h-48 w-full shrink-0 overflow-y-auto border-b bg-card p-4 lg:max-h-none lg:w-72 lg:border-b-0 lg:border-r">
           <div className="mb-4 flex items-center justify-between">
             <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
               {t("reviewExport.claims")} · {claims.length}
@@ -595,19 +615,26 @@ export default function ReviewExport() {
         </aside>
 
         {/* Draft content */}
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 sm:p-6">
+        <main className="review-canvas min-h-0 min-w-0 flex-1 overflow-y-auto p-4 sm:p-6">
           <div className="mx-auto max-w-3xl">
             {!draft?.draft_id ? (
               <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-                {draft?.generation_status &&
-                draft.generation_status !== "completed"
-                  ? t("reviewExport.generationFailed", {
-                      status: draft.generation_status,
-                    })
-                  : t("reviewExport.draftContentEmpty")}
+                <p>{error || t("reviewExport.draftContentEmpty")}</p>
+                {corpusCount !== null && corpusCount > 0 && (
+                  <Button
+                    className="mt-4"
+                    size="sm"
+                    onClick={() => void handleGenerate()}
+                    disabled={busy}
+                  >
+                    {busy
+                      ? t("reviewExport.generating")
+                      : t("reviewExport.generateRebuild")}
+                  </Button>
+                )}
               </div>
             ) : (
-              <Card className="overflow-hidden border-border shadow-sm">
+              <Card className="review-document overflow-hidden border-border shadow-sm">
                 <div className="flex items-center justify-between border-b bg-muted/60 px-6 py-3">
                   <span className="text-xs font-medium text-muted-foreground">
                     {t("reviewExport.synthesisLabel")}
@@ -668,7 +695,7 @@ export default function ReviewExport() {
         </main>
 
         {/* Evidence inspector + export */}
-        <aside className="max-h-72 w-full shrink-0 overflow-y-auto border-t bg-card p-4 xl:max-h-none xl:w-80 xl:border-l xl:border-t-0">
+        <aside className="review-evidence max-h-72 w-full shrink-0 overflow-y-auto border-t bg-card p-4 xl:max-h-none xl:w-80 xl:border-l xl:border-t-0">
           <div className="mb-4 flex items-center gap-2">
             <div className="flex size-8 items-center justify-center rounded-lg bg-accent text-primary">
               <ShieldCheck className="size-4" />
@@ -814,12 +841,24 @@ export default function ReviewExport() {
 
       {/* Footer actions */}
       <div className="flex shrink-0 flex-wrap items-center gap-3 border-t bg-card px-5 py-3">
-        <div className="mr-auto flex items-center gap-2 text-xs text-muted-foreground">
-          <FileText className="size-4" />{" "}
-          {t("reviewExport.hashOnly", {
-            hash: draft?.content_hash.slice(0, 16) ?? "—",
-          })}
-        </div>
+        {draft && !canExport && (
+          <p
+            role="status"
+            className="w-full rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning-soft-foreground"
+          >
+            {unsupported.length > 0
+              ? t("reviewExport.resolveToExport")
+              : t("reviewExport.approveToExport")}
+          </p>
+        )}
+        {draft && (
+          <div className="mr-auto flex items-center gap-2 text-xs text-muted-foreground">
+            <FileText className="size-4" />{" "}
+            {t("reviewExport.hashOnly", {
+              hash: draft.content_hash.slice(0, 16),
+            })}
+          </div>
+        )}
         <Button
           variant="outline"
           size="sm"
@@ -836,9 +875,14 @@ export default function ReviewExport() {
             ? t("reviewExport.approvedWithId", { id: approval.approval_id })
             : t("reviewExport.approveButton")}
         </Button>
-        <Button size="sm" onClick={handleExport} disabled={busy || !canExport}>
-          <FileDown className="size-4" /> {t("reviewExport.exportDocx")}
-        </Button>
+        <LucianExportButton
+          state={exportState}
+          disabled={busy || !canExport}
+          label={t("reviewExport.exportDocx")}
+          runningLabel={t("reviewExport.exportingDocx")}
+          doneLabel={t("reviewExport.exportDone")}
+          onClick={() => void handleExport()}
+        />
         <Button
           variant="outline"
           size="sm"
@@ -856,16 +900,6 @@ export default function ReviewExport() {
           {t("reviewExport.exportRis")}
         </Button>
       </div>
-      {!canExport && (
-        <div
-          role="status"
-          className="pointer-events-none fixed bottom-16 left-1/2 -translate-x-1/2 rounded-full bg-navy px-4 py-2 text-xs text-white shadow-lg dark:bg-primary dark:text-primary-foreground"
-        >
-          {unsupported.length > 0
-            ? t("reviewExport.resolveToExport")
-            : t("reviewExport.approveToExport")}
-        </div>
-      )}
     </div>
   );
 }

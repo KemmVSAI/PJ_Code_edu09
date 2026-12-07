@@ -1,5 +1,7 @@
+// Lucian UX/UI Prompt #404 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#404
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight } from "lucide-react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import { z } from "zod";
@@ -9,10 +11,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useTranslation } from "@/i18n";
 import { useAuth } from "@/lib/auth";
+import { cn } from "@/lib/utils";
+import "./lucian-auth.css";
 
 export default function Register() {
   const { t } = useTranslation();
   const { register: registerAccount } = useAuth();
+  const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
   const registerSchema = z
     .object({
@@ -31,6 +36,7 @@ export default function Register() {
     register,
     handleSubmit,
     setError,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
@@ -41,6 +47,27 @@ export default function Register() {
       confirmPassword: "",
     },
   });
+  const passwordValue = watch("password") ?? "";
+  const passwordRules = [
+    { label: t("auth.passwordMinError"), valid: passwordValue.length >= 8 },
+    { label: t("auth.passwordHasNumber"), valid: /\d/.test(passwordValue) },
+    {
+      label: t("auth.passwordHasSymbol"),
+      valid: /[^A-Za-z0-9\s]/.test(passwordValue),
+    },
+  ];
+  const passwordStrength = passwordValue
+    ? Math.max(
+        1,
+        Number(passwordRules[0].valid) +
+          Number(passwordRules[1].valid) +
+          Number(passwordRules[2].valid) +
+          Number(
+            passwordValue.length >= 12 ||
+              (/[a-z]/.test(passwordValue) && /[A-Z]/.test(passwordValue)),
+          ),
+      )
+    : 0;
 
   const fieldClass =
     "h-11 rounded-xl border-input bg-background/70 px-4 text-sm focus-visible:ring-2";
@@ -52,7 +79,7 @@ export default function Register() {
         {t("auth.registerEyebrow")}
       </div>
 
-      <div className="relative overflow-hidden rounded-[1.75rem] border border-border bg-card p-6 shadow-[0_24px_80px_-40px_hsl(var(--navy)/0.38)] sm:p-8">
+      <div className="lucian-auth-card ux relative overflow-hidden rounded-[1.75rem] border border-border bg-card p-6 sm:p-8">
         <div
           aria-hidden="true"
           className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-indigo-400 to-transparent"
@@ -140,22 +167,68 @@ export default function Register() {
             )}
           </div>
 
-          <div className="space-y-1.5">
-            <Label
-              htmlFor="register-password"
-              className="font-semibold text-foreground"
-            >
-              {t("auth.password")}
-            </Label>
-            <Input
-              id="register-password"
-              type="password"
-              autoComplete="new-password"
-              placeholder={t("auth.passwordHint")}
-              aria-invalid={!!errors.password}
-              className={fieldClass}
-              {...register("password")}
-            />
+          <div className="u404 space-y-1.5" data-lv={passwordStrength}>
+            <div className={cn("u404-f", passwordValue && "is-up")}>
+              <Input
+                id="register-password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                placeholder=" "
+                aria-invalid={!!errors.password}
+                aria-describedby="register-password-rules"
+                className="u404-in"
+                {...register("password")}
+              />
+              <label htmlFor="register-password">{t("auth.password")}</label>
+              <button
+                type="button"
+                className="u404-eye"
+                onClick={() => setShowPassword((value) => !value)}
+                aria-label={
+                  showPassword ? t("auth.hidePassword") : t("auth.showPassword")
+                }
+                aria-pressed={showPassword}
+              >
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <g className="lid">
+                    <path d="M2 10s3-5.2 8-5.2S18 10 18 10s-3 5.2-8 5.2S2 10 2 10z" />
+                    <circle cx="10" cy="10" r="2.4" />
+                  </g>
+                  <g className="lash">
+                    <path d="M3 10.4c2 2.4 4.4 3.4 7 3.4s5-1 7-3.4M6 13l-1 1.6M10 14v1.8M14 13l1 1.6" />
+                  </g>
+                </svg>
+              </button>
+            </div>
+            <div className="u404-st">
+              <div
+                className="u404-bars"
+                role="meter"
+                aria-label={t("auth.passwordStrengthLabel")}
+                aria-valuemin={0}
+                aria-valuemax={4}
+                aria-valuenow={passwordStrength}
+              >
+                {[0, 1, 2, 3].map((index) => (
+                  <i
+                    key={index}
+                    className={index < passwordStrength ? "is-on" : ""}
+                  />
+                ))}
+              </div>
+              <em>{t(`auth.passwordStrength${passwordStrength}`)}</em>
+            </div>
+            <ul id="register-password-rules" className="u404-rules">
+              {passwordRules.map((rule) => (
+                <li key={rule.label} className={rule.valid ? "is-ok" : ""}>
+                  <svg viewBox="0 0 18 18" aria-hidden="true">
+                    <circle cx="9" cy="9" r="8" />
+                    <path d="M5.6 9.3l2.3 2.3 4.6-4.8" />
+                  </svg>
+                  <span>{rule.label}</span>
+                </li>
+              ))}
+            </ul>
             {errors.password && (
               <p
                 className="text-xs text-destructive-soft-foreground"
@@ -195,7 +268,7 @@ export default function Register() {
           <Button
             type="submit"
             size="lg"
-            className="group mt-2 h-11 w-full justify-between rounded-xl px-5 text-sm font-semibold shadow-lg shadow-primary/15 transition-[background-color,box-shadow] hover:shadow-xl hover:shadow-primary/20"
+            className="register-create-button group mt-2 h-11 w-full justify-between rounded-xl px-5 text-sm font-semibold transition-[background-color,box-shadow,transform]"
             disabled={isSubmitting}
           >
             {isSubmitting

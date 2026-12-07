@@ -1,0 +1,240 @@
+/* Lucian UX/UI Prompt #004 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#004 */
+.u004 {
+  --bar: linear-gradient(
+    90deg,
+    var(--ux-accent),
+    var(--ux-accent-2) 60%,
+    var(--ux-mint)
+  );
+  position: relative;
+  width: 220px;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.u004-btn {
+  position: relative;
+  width: 220px;
+  max-width: 100%;
+  height: 44px;
+  border: 0;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--ux-ink);
+  color: var(--ux-page);
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow: 0 22px 36px -22px var(--ux-shadow-strong);
+  transition:
+    width 0.6s var(--ux-ease),
+    transform 0.5s var(--ux-spring),
+    background-color 0.5s var(--ux-ease);
+}
+.u004-btn:not(:disabled):hover {
+  transform: translateY(-2px);
+}
+.u004-btn:not(:disabled):active {
+  transform: scale(0.97);
+}
+.u004-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.52;
+}
+.u004-btn:focus-visible {
+  outline: 2px solid var(--ux-accent);
+  outline-offset: 4px;
+}
+.u004-idle,
+.u004-run,
+.u004-ok {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  transition:
+    opacity 0.35s var(--ux-ease),
+    transform 0.5s var(--ux-ease);
+}
+.u004-idle {
+  gap: 11px;
+  padding: 0 16px 0 5px;
+}
+.u004-arw {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--ux-page) 14%, transparent);
+  overflow: hidden;
+}
+.u004-arw svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.u004-arw .u004-a {
+  transition: transform 0.5s var(--ux-ease);
+}
+.u004-btn:not(:disabled):hover .u004-arw .u004-a {
+  animation: u004-bob 1s var(--ux-ease) infinite;
+}
+@keyframes u004-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+.u004-idle b {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.u004-track {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--ux-ink) 88%, var(--ux-page));
+  opacity: 0;
+  transition: opacity 0.4s var(--ux-ease);
+}
+.u004-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 42%;
+  background: var(--bar);
+  border-radius: inherit;
+  animation: u004-indeterminate 1.3s var(--ux-ease) infinite;
+}
+@keyframes u004-indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+.u004-run {
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 16px;
+  opacity: 0;
+  transform: translateY(12px);
+  color: #fff;
+}
+.u004-run b {
+  font-size: 12px;
+  font-weight: 760;
+  white-space: nowrap;
+}
+.u004-run small {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.82;
+}
+.u004-ok {
+  justify-content: center;
+  gap: 8px;
+  opacity: 0;
+  transform: scale(0.6);
+  color: var(--ux-accent-ink);
+}
+.u004-ok i {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+.u004-ok svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.u004-ok path {
+  stroke-dasharray: 18;
+  stroke-dashoffset: 18;
+  transition: stroke-dashoffset 0.45s var(--ux-ease) 0.25s;
+}
+.u004-ok span {
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    max-width 0.6s var(--ux-ease),
+    opacity 0.4s var(--ux-ease);
+}
+.u004[data-state="run"] .u004-idle {
+  opacity: 0;
+  transform: translateY(-12px);
+}
+.u004[data-state="run"] .u004-arw .u004-a {
+  transform: translateY(26px);
+}
+.u004[data-state="run"] .u004-track {
+  opacity: 1;
+}
+.u004[data-state="run"] .u004-run {
+  opacity: 1;
+  transform: none;
+}
+.u004[data-state="fold"] .u004-idle,
+.u004[data-state="done"] .u004-idle {
+  opacity: 0;
+}
+.u004[data-state="fold"] .u004-btn {
+  width: 44px;
+  background: var(--ux-mint);
+}
+.u004[data-state="fold"] .u004-bar {
+  opacity: 0;
+}
+.u004[data-state="fold"] .u004-ok,
+.u004[data-state="done"] .u004-ok {
+  opacity: 1;
+  transform: none;
+}
+.u004[data-state="fold"] .u004-ok path,
+.u004[data-state="done"] .u004-ok path {
+  stroke-dashoffset: 0;
+}
+.u004[data-state="done"] .u004-btn {
+  background: var(--ux-mint);
+  transition-timing-function: var(--ux-spring);
+}
+.u004[data-state="done"] .u004-ok span {
+  max-width: 180px;
+  opacity: 1;
+}
+.u004-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .u004-bar,
+  .u004-arw .u004-a {
+    animation: none;
+  }
+}

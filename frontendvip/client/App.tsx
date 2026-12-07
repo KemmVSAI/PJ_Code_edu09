@@ -1,4 +1,5 @@
 import "./global.css";
+import "./lucian-app.css";
 
 import { lazy, Suspense, type ReactElement } from "react";
 import { Toaster } from "@/components/ui/toaster";

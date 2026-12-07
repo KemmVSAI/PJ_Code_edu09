@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { translate } from "@/i18n";
-import { authHeaders } from "@/lib/api";
+import { API_BASE, authHeaders } from "@/lib/api";
 import {
   addPapers,
   askRAG,
@@ -17,10 +17,13 @@ import {
   getScreeningResults,
   rankPapers,
   removePaperFromSession,
+  screenPapers,
   searchPapers,
   updateSessionQuestion,
   type Paper as ApiPaper,
   type RankResponse,
+  type ReviewDecisionResponse,
+  type ScreeningItem,
 } from "@/lib/api";
 import { mapApiPaper } from "@/lib/paper-adapter";
 import {
@@ -30,41 +33,27 @@ import {
   type PaperDecision,
   type SearchForm,
 } from "@/lib/research-papers";
+import { isConfirmedCorpusMember } from "./corpus-membership";
+import {
+  combineSearchHistory,
+  EMPTY_SEARCH_STATE,
+  readSearchHistory,
+  searchStateForFilter,
+  type SearchHistoryEntry,
+  type SearchState,
+} from "./search-history";
 
-export type WorkspaceView = "qa" | "search" | "screening" | "compare";
+export type { SearchHistoryEntry, SearchState } from "./search-history";
+
+export type WorkspaceView = "qa" | "search" | "screening" | "compare" | "gaps";
 // "chat" + "evidence" đã GỘP thành tab "qa" (audit UI 01/12) — gỡ khỏi type
 // để tsc chặn mọi setView("chat"/"evidence") gây màn hình trống (Tabs không có
 // TabsContent khớp). Mode RAG/Assistant là local state của QaView.
 
-export interface SearchHistoryEntry {
-  id: string;
-  form: SearchForm;
-  resultCount: number;
-  ranAt: string;
-}
-
-export interface SearchState {
-  status: "idle" | "loading" | "success" | "error";
-  results: Paper[];
-  ranForm: SearchForm | null;
-  error: string | null;
-  /** Keywords AI đã dịch từ câu tự nhiên (quyết định 1) — rỗng khi câu gốc là keywords */
-  interpretedQuery?: string;
-  /** primary/broader/adjacent chip gợi ý — chỉ có khi AI rewrite */
-  variations?: { primary?: string; broader?: string; adjacent?: string };
-  dateSortApplied?: boolean;
-  termSuggestions?: string[];
-}
-
 const formatTime = (date: Date) =>
   date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
-const EMPTY_WORKSPACE: SearchState = {
-  status: "idle",
-  results: [],
-  ranForm: null,
-  error: null,
-};
+const EMPTY_WORKSPACE = EMPTY_SEARCH_STATE;
 
 /**
  * useResearchWorkspaceLive — phiên bản nối backend.
@@ -106,24 +95,42 @@ export function useResearchWorkspace(sessionId: string) {
     }
   }, [selectedIds, selectedKey]);
 
-  const [searchForm, setSearchForm] = useState<SearchForm>(EMPTY_SEARCH_FORM);
-  const [search, setSearch] = useState<SearchState>(EMPTY_WORKSPACE);
-  const [searchHistory, setSearchHistory] = useState<SearchHistoryEntry[]>([]);
+  const [searchHistory, setSearchHistory] = useState<SearchHistoryEntry[]>(() =>
+    readSearchHistory(sessionId),
+  );
+  const [activeSearchId, setActiveSearchId] = useState<string | null>(
+    searchHistory[0]?.id ?? null,
+  );
+  const [searchForm, setSearchForm] = useState<SearchForm>(
+    searchHistory[0]?.form ?? EMPTY_SEARCH_FORM,
+  );
+  const [search, setSearch] = useState<SearchState>(
+    searchHistory[0]?.state ?? EMPTY_WORKSPACE,
+  );
   const searchRequestId = useRef(0);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        `litreview.searchHistory.${sessionId}`,
+        JSON.stringify(searchHistory),
+      );
+    } catch {
+      // Browser storage can be disabled or full; the current tab still works.
+    }
+  }, [searchHistory, sessionId]);
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [isAnswering, setIsAnswering] = useState(false);
-  const [screeningItems, setScreeningItems] = useState<
-    {
-      paper_id: string;
-      ai_classification: string | null;
-      reason: string;
-      review_status: string;
-      classification_status?: string;
-      classification_error?: string;
-    }[]
-  >([]); // shape khớp ScreeningItem (api.ts) — giữ draft-local cho nhẹ dependency
+  const [screeningItems, setScreeningItems] = useState<ScreeningItem[]>([]);
+  const screeningItemsRef = useRef<ScreeningItem[]>([]);
+  screeningItemsRef.current = screeningItems;
+  const [screeningPendingIds, setScreeningPendingIds] = useState<string[]>([]);
+  const [screeningErrors, setScreeningErrors] = useState<
+    Record<string, string>
+  >({});
+  const pendingScreenings = useRef(new Map<string, Promise<ScreeningItem>>());
 
   const screenByPaper = useMemo(() => {
     const map = new Map<string, (typeof screeningItems)[number]>();
@@ -204,23 +211,42 @@ export function useResearchWorkspace(sessionId: string) {
   }, [sessionId, collectedPapers.length]);
 
   // Refresh data KHÔNG đụng chat/view/decisions — dùng sau screening/addPapers
-  // (bug vòng 3 audit 29/11: runAIScreening gọi reloadSessionData làm MẤT CHAT
+  // (bug vòng 3 audit 29/11: reloadSessionData sau screening làm MẤT CHAT
   // vì reload reset messages + getChatHistory đè).
   const refreshSessionData = useCallback(async (sid: string) => {
     try {
-      const resp = await fetch(
-        `${import.meta.env.VITE_API_URL ?? "http://localhost:8000"}/api/v1/sessions/${sid}/papers`,
-        { headers: authHeaders() },
-      );
+      const resp = await fetch(`${API_BASE}/api/v1/sessions/${sid}/papers`, {
+        headers: authHeaders(),
+      });
       if (!resp.ok) return;
       const papers = (await resp.json()) as ApiPaper[];
+      if (sessionIdRef.current !== sid) return;
       // Dọn selection: bỏ ID không còn trong working set (paper bị remove)
       setSelectedIds((prev) => {
         const valid = new Set(papers.map((p) => p.paper_id));
+        for (const id of pendingAdds.current.keys()) valid.add(id);
         const cleaned = prev.filter((pid) => valid.has(pid));
         return cleaned.length === prev.length ? prev : cleaned;
       });
-      const screening = await getScreeningResults(sid).catch(() => []);
+      const fetchedScreening: ScreeningItem[] = await getScreeningResults(
+        sid,
+      ).catch(() => []);
+      if (sessionIdRef.current !== sid) return;
+      const screeningMap = new Map<string, ScreeningItem>(
+        fetchedScreening.map((item) => [item.paper_id, item]),
+      );
+      const paperIds = new Set(papers.map((paper) => paper.paper_id));
+      for (const item of screeningItemsRef.current) {
+        if (
+          paperIds.has(item.paper_id) &&
+          item.classification_status === "completed" &&
+          screeningMap.get(item.paper_id)?.classification_status !== "completed"
+        ) {
+          screeningMap.set(item.paper_id, item);
+        }
+      }
+      const screening = [...screeningMap.values()];
+      screeningItemsRef.current = screening;
       setScreeningItems(screening);
       collectedPapersRegistry.clear();
       const uiPapers = papers.map((p) => {
@@ -238,21 +264,29 @@ export function useResearchWorkspace(sessionId: string) {
         collectedPapersRegistry.set(ui.id, ui);
         return ui;
       });
-      setCollectedPapers(
-        uiPapers.filter((paper) => !pendingRemovals.current.has(paper.id)),
-      );
+      setCollectedPapers((current) => {
+        const returned = new Set(uiPapers.map((paper) => paper.id));
+        const pending = current.filter(
+          (paper) =>
+            pendingAdds.current.has(paper.id) && !returned.has(paper.id),
+        );
+        return [...uiPapers, ...pending].filter(
+          (paper) => !pendingRemovals.current.has(paper.id),
+        );
+      });
       // decisions rebuild từ BE (review_status) — KHÔNG merge với state cũ,
       // nhưng đây là refresh trong cùng session nên BE là nguồn chuẩn.
-      setDecisions(() => {
+      setDecisions((current) => {
         const next: Record<string, PaperDecision> = {};
         for (const item of screening) {
-          if (
-            item.review_status === "Accepted" ||
-            item.review_status === "Overridden"
-          )
-            next[item.paper_id] = "include";
+          if (isConfirmedCorpusMember(item)) next[item.paper_id] = "include";
           else if (item.review_status === "Rejected")
             next[item.paper_id] = "exclude";
+        }
+        for (const id of Object.keys(current)) {
+          if (pendingScreenings.current.has(`${sid}:${id}`)) {
+            next[id] = current[id];
+          }
         }
         return next;
       });
@@ -283,8 +317,11 @@ export function useResearchWorkspace(sessionId: string) {
       } catch {
         setSelectedIds([]);
       }
-      setSearch(EMPTY_WORKSPACE);
-      setSearchHistory([]);
+      const savedSearches = readSearchHistory(sid);
+      setSearchHistory(savedSearches);
+      setActiveSearchId(savedSearches[0]?.id ?? null);
+      setSearch(savedSearches[0]?.state ?? EMPTY_WORKSPACE);
+      setSearchForm(savedSearches[0]?.form ?? EMPTY_SEARCH_FORM);
       // Chat persistence (audit 29/11): khôi phục hội thoại từ GET /chat/history —
       // navigate đi rồi quay lại / F5 không còn trắng tinh. Fail-silent (session
       // mới chưa có log → hội thoại trống là đúng).
@@ -335,50 +372,105 @@ export function useResearchWorkspace(sessionId: string) {
     void reloadSessionData(sessionId);
   }, [sessionId, reloadSessionData]);
 
-  /** runAIScreening → POST /screen cho Working Set (BUG-F: trước đây UI không có
-   *  nút chạy AI screening → không tạo được corpus từ UI → RAG/Generate chết). */
-  // Per-paper auto-screen guard (audit vòng 6): chặn double-click — user bấm
-  // Include 2 lần nhanh khi auto-screen đang chạy → 2 screenPapers calls → 2x quota
-  const autoScreeningIds = useRef<Set<string>>(new Set());
   const sessionIdRef = useRef(sessionId);
-  const [screeningStatus, setScreeningStatus] = useState<
-    "idle" | "loading" | "success" | "error"
-  >("idle");
-  const [screeningError, setScreeningError] = useState<string | null>(null);
 
-  const runAIScreening = useCallback(async () => {
-    if (!sessionId || !collectedPapers.length) return;
-    setScreeningStatus("loading");
-    setScreeningError(null);
-    try {
-      const ids = collectedPapers.map((p) => p.id);
-      const { screenPapers } = await import("@/lib/api");
-      await screenPapers(sessionId, ids);
-      await refreshSessionData(sessionId);
-      setScreeningStatus("success");
-    } catch (err) {
-      setScreeningError(
-        err instanceof Error ? err.message : "AI screening thất bại",
-      );
-      setScreeningStatus("error");
-    }
-  }, [sessionId, collectedPapers, refreshSessionData]);
+  /** One AI request per paper; adding and an immediate Include share the same promise. */
+  const screenPaperOnce = useCallback((sid: string, id: string) => {
+    const cached = screeningItemsRef.current.find(
+      (item) =>
+        item.paper_id === id && item.classification_status === "completed",
+    );
+    if (cached) return Promise.resolve(cached);
+    const key = `${sid}:${id}`;
+    const running = pendingScreenings.current.get(key);
+    if (running) return running;
+
+    setScreeningPendingIds((current) =>
+      current.includes(id) ? current : [...current, id],
+    );
+    setScreeningErrors((current) => {
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
+    const task = screenPapers(sid, [id])
+      .then((response) => {
+        const item = response.results.find((result) => result.paper_id === id);
+        if (!item) throw new Error("AI screening returned no paper result");
+        if (sessionIdRef.current === sid && !pendingRemovals.current.has(id)) {
+          screeningItemsRef.current = [
+            ...screeningItemsRef.current.filter(
+              (result) => result.paper_id !== id,
+            ),
+            item,
+          ];
+          setScreeningItems(screeningItemsRef.current);
+          setCollectedPapers((current) =>
+            current.map((paper) =>
+              paper.id === id
+                ? {
+                    ...paper,
+                    aiClassification: item.ai_classification,
+                    aiRationale: item.reason,
+                  }
+                : paper,
+            ),
+          );
+        }
+        if (item.classification_status !== "completed") {
+          throw new Error(item.classification_error || "AI screening failed");
+        }
+        return item;
+      })
+      .catch((error: unknown) => {
+        if (sessionIdRef.current === sid && !pendingRemovals.current.has(id)) {
+          setScreeningErrors((current) => ({
+            ...current,
+            [id]:
+              error instanceof Error ? error.message : "AI screening failed",
+          }));
+        }
+        throw error;
+      })
+      .finally(() => {
+        pendingScreenings.current.delete(key);
+        if (sessionIdRef.current === sid) {
+          setScreeningPendingIds((current) =>
+            current.filter((paperId) => paperId !== id),
+          );
+        }
+      });
+    pendingScreenings.current.set(key, task);
+    return task;
+  }, []);
+
+  const retryScreening = useCallback(
+    (id: string) => {
+      if (!sessionId) return;
+      void screenPaperOnce(sessionId, id).catch(() => {});
+    },
+    [sessionId, screenPaperOnce],
+  );
 
   const selectedPapers = useMemo(
     () => collectedPapers.filter((paper) => selectedIds.includes(paper.id)),
     [collectedPapers, selectedIds],
   );
-  // Corpus papers (user report 05/12): paper đã Include (decisions === include) —
-  // Confirmed Corpus của PRD flow. Expose để useReviewTools tính summaryPaper trên
-  // đúng tập này (paper chỉ xem ở bước trước không còn fallback hiển thị nhầm).
+  // Use persisted screening results, not optimistic Include clicks. Accepted
+  // Not Relevant is not a Confirmed Corpus member and cannot be summarized.
   const corpusPapers = useMemo(
-    () => collectedPapers.filter((paper) => decisions[paper.id] === "include"),
-    [collectedPapers, decisions],
+    () =>
+      collectedPapers.filter((paper) => {
+        const item = screenByPaper.get(paper.id);
+        return item && isConfirmedCorpusMember(item);
+      }),
+    [collectedPapers, screenByPaper],
   );
   // activePaper: ưu tiên working set; fallback registry (search results đã
   // populate — fix View Details, audit 29/11). Panel tự xử lý inSession.
   const activePaper = activePaperId
     ? (collectedPapers.find((p) => p.id === activePaperId) ??
+      search.results.find((paper) => paper.id === activePaperId) ??
       collectedPapersRegistry.get(activePaperId) ??
       null)
     : null;
@@ -463,21 +555,12 @@ export function useResearchWorkspace(sessionId: string) {
       setSelectedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
 
       const addRequest = addPapers(sessionId, [id])
-        .then(() =>
-          fetch(
-            `${import.meta.env.VITE_API_URL ?? "http://localhost:8000"}/api/v1/sessions/${sessionId}/papers`,
-            { headers: authHeaders() },
-          ).then((resp) =>
-            resp.ok ? (resp.json() as Promise<ApiPaper[]>) : [],
-          ),
-        )
-        .then((papers: ApiPaper[]) => {
-          // Đồng bộ lại từ backend — dedupe/session isolation là nguồn chuẩn
-          collectedPapersRegistry.clear();
-          const uiPapers = papers.map((p) => mapApiPaper(p));
-          setCollectedPapers(
-            uiPapers.filter((paper) => !pendingRemovals.current.has(paper.id)),
-          );
+        .then(async () => {
+          if (sessionIdRef.current !== sessionId) return false;
+          await refreshSessionData(sessionId);
+          if (!pendingRemovals.current.has(id)) {
+            void screenPaperOnce(sessionId, id).catch(() => {});
+          }
           return true;
         })
         .catch((err: unknown) => {
@@ -490,7 +573,14 @@ export function useResearchWorkspace(sessionId: string) {
       pendingAdds.current.set(id, addRequest);
       void addRequest.finally(() => pendingAdds.current.delete(id));
     },
-    [sessionId, search.results, collectedPapers, removeFromSession],
+    [
+      sessionId,
+      search.results,
+      collectedPapers,
+      removeFromSession,
+      refreshSessionData,
+      screenPaperOnce,
+    ],
   );
 
   const toggleSelected = useCallback((id: string) => {
@@ -519,14 +609,26 @@ export function useResearchWorkspace(sessionId: string) {
           sessionId,
           id,
           backendDecision,
-          (reviewStatus) => {
+          (response) => {
             setScreeningItems((prev) =>
               prev.map((item) =>
                 item.paper_id === id
-                  ? { ...item, review_status: reviewStatus }
+                  ? {
+                      ...item,
+                      review_status: response.review_status,
+                      final_classification: response.final_classification,
+                    }
                   : item,
               ),
             );
+            if (decision === "include" && !response.in_corpus) {
+              setDecisions((previous) => {
+                const next = { ...previous };
+                delete next[id];
+                return next;
+              });
+              toast.error(translate("screening.notInCorpus"));
+            }
           },
         ).then(({ ok, error }) => {
           if (!ok) {
@@ -579,36 +681,23 @@ export function useResearchWorkspace(sessionId: string) {
             : null;
       if (!backendDecision) return; // "maybe" → không có endpoint tương ứng, giữ UI-only
 
-      const screened = screeningItems.some(
+      const screened = screeningItemsRef.current.some(
         (item) =>
           item.paper_id === id && item.classification_status === "completed",
       );
       if (!screened) {
-        // Per-paper guard: paper này đang auto-screen → bỏ lần bấm thứ 2
-        if (autoScreeningIds.current.has(id)) return;
-        autoScreeningIds.current.add(id);
-        setScreeningStatus("loading");
-        import("@/lib/api")
-          .then(({ screenPapers }) => screenPapers(sessionId, [id]))
+        void (async () => {
+          const added = await pendingAdds.current.get(id);
+          if (added === false) throw new Error("Add to session failed");
+          return screenPaperOnce(sessionId, id);
+        })()
           .then(() => {
-            // Session đổi giữa chừng → dừng chuỗi: KHÔNG refresh session cũ
-            // (đè state session mới) và KHÔNG apply decision cũ
-            if (sessionIdRef.current !== sessionId) return null;
-            return refreshSessionData(sessionId);
-          })
-          .then(() => {
-            autoScreeningIds.current.delete(id);
             if (sessionIdRef.current !== sessionId) return;
-            setScreeningStatus("success");
             applyDecision(id, decision);
           })
-          .catch((err: unknown) => {
-            autoScreeningIds.current.delete(id);
-            setScreeningStatus("error");
-            setScreeningError(
-              err instanceof Error ? err.message : "AI screening thất bại",
-            );
+          .catch(() => {
             setDecisions((previous) => {
+              if (previous[id] !== decision) return previous;
               const next = { ...previous };
               delete next[id];
               return next;
@@ -619,59 +708,7 @@ export function useResearchWorkspace(sessionId: string) {
 
       applyDecision(id, decision);
     },
-    [sessionId, screeningItems, refreshSessionData, applyDecision],
-  );
-
-  /** suggestScreening (feedback 02/12 — "⚡ Đề xuất AI" trên search card):
-   *  paper chưa Add → add trước (cần Working Set cho /screen), rồi screen 1
-   *  bài — nhãn đọc TỪ RESPONSE của screenPapers (không stale closure). HITL giữ nguyên: nhãn chỉ là ĐỀ XUẤT, user vẫn bấm
-   *  quyết định (auto-screen + rollback + toast Insufficient Evidence đã có
-   *  trong setDecision path). */
-  const suggestScreening = useCallback(
-    async (id: string): Promise<{ ok: boolean; error?: string }> => {
-      if (!sessionId) return { ok: false, error: "no session" };
-      const inSession = collectedPapers.some((p) => p.id === id);
-      try {
-        if (!inSession) {
-          await addPapers(sessionId, [id]);
-          await refreshSessionData(sessionId);
-        }
-        const screened = screeningItems.some(
-          (item) =>
-            item.paper_id === id && item.classification_status === "completed",
-        );
-        if (!screened) {
-          const { screenPapers } = await import("@/lib/api");
-          // Đọc kết quả TỪ RESPONSE (fix bug 02/12: screenByPaper là closure
-          // cũ — refreshSessionData set state mới nhưng callback này vẫn thấy
-          // giá trị lúc render → "screening failed" oan, nhãn chỉ hiện sau
-          // khi chuyển tab).
-          const resp = await screenPapers(sessionId, [id]);
-          const item = resp.results.find((r) => r.paper_id === id);
-          if (!item || item.classification_status !== "completed") {
-            const errText =
-              item?.classification_error ||
-              (item
-                ? `status: ${item.classification_status}`
-                : "screening failed");
-            return { ok: false, error: errText };
-          }
-          // Merge item mới vào state cục bộ — card render lại thấy nhãn ngay
-          setScreeningItems((prev) => {
-            const others = prev.filter((p) => p.paper_id !== id);
-            return [...others, item];
-          });
-          await refreshSessionData(sessionId);
-        }
-        return { ok: true };
-      } catch (err: unknown) {
-        return {
-          ok: false,
-          error: err instanceof Error ? err.message : "AI screening thất bại",
-        };
-      }
-    },
-    [sessionId, collectedPapers, screeningItems, refreshSessionData],
+    [sessionId, screenPaperOnce, applyDecision],
   );
 
   /** runSearch → POST /search (OpenAlex) — kết quả map sang UiPaper.
@@ -684,6 +721,7 @@ export function useResearchWorkspace(sessionId: string) {
       if (!form.query.trim()) return;
       const requestId = ++searchRequestId.current;
       setSearchForm(form);
+      setActiveSearchId("pending");
       setView("search");
       setSearch((previous) => ({
         ...previous,
@@ -723,7 +761,7 @@ export function useResearchWorkspace(sessionId: string) {
             });
             return;
           }
-          setSearch({
+          const nextSearch: SearchState = {
             status: "success",
             results: resp.results.map((p) => mapApiPaper(p)),
             ranForm: form,
@@ -732,24 +770,30 @@ export function useResearchWorkspace(sessionId: string) {
             variations: resp.query_variations,
             dateSortApplied: Boolean(resp.date_sort_applied),
             termSuggestions: resp.term_suggestions ?? [],
-          });
+          };
+          setSearch(nextSearch);
           // Populate registry với search results (fix View Details, audit
           // 29/11): trước đây registry chỉ có working set → View Details trên
           // paper chưa Add to session → activePaper null → panel trống.
           for (const p of resp.results) {
             collectedPapersRegistry.set(p.paper_id, mapApiPaper(p));
           }
-          setSearchHistory((previous) =>
-            [
-              {
-                id: `h-${Date.now()}`,
-                form,
-                resultCount: resp.results.length,
-                ranAt: formatTime(new Date()),
-              },
-              ...previous.filter((entry) => entry.form.query !== form.query),
-            ].slice(0, 6),
-          );
+          const historyId = crypto.randomUUID();
+          setSearchHistory((previous) => [
+            {
+              id: historyId,
+              form,
+              resultCount: nextSearch.results.length,
+              ranAt: formatTime(new Date()),
+              state: nextSearch,
+            },
+            ...previous.filter(
+              (entry) =>
+                entry.form.query.trim().toLocaleLowerCase() !==
+                form.query.trim().toLocaleLowerCase(),
+            ),
+          ]);
+          setActiveSearchId(historyId);
         })
         .catch((error: unknown) => {
           if (requestId !== searchRequestId.current) return;
@@ -767,7 +811,44 @@ export function useResearchWorkspace(sessionId: string) {
     [sessionId],
   );
 
-  const clearSearchHistory = useCallback(() => setSearchHistory([]), []);
+  const selectSearchHistory = useCallback(
+    (id: string | null) => {
+      searchRequestId.current += 1;
+      if (id === null) {
+        setActiveSearchId(null);
+        setSearch(searchStateForFilter(searchHistory, null));
+        setSearchForm(EMPTY_SEARCH_FORM);
+        return;
+      }
+      const entry = searchHistory.find((item) => item.id === id);
+      if (!entry) return;
+      setActiveSearchId(id);
+      setSearch(searchStateForFilter(searchHistory, id));
+      setSearchForm(entry.form);
+    },
+    [searchHistory],
+  );
+
+  const removeSearchHistory = useCallback(
+    (id: string) => {
+      const remaining = searchHistory.filter((entry) => entry.id !== id);
+      setSearchHistory(remaining);
+      if (activeSearchId === id || activeSearchId === null) {
+        setActiveSearchId(null);
+        setSearch(combineSearchHistory(remaining));
+        if (activeSearchId === id) setSearchForm(EMPTY_SEARCH_FORM);
+      }
+    },
+    [activeSearchId, searchHistory],
+  );
+
+  const clearSearchHistory = useCallback(() => {
+    searchRequestId.current += 1;
+    setSearchHistory([]);
+    setActiveSearchId(null);
+    setSearch(EMPTY_WORKSPACE);
+    setSearchForm(EMPTY_SEARCH_FORM);
+  }, []);
 
   /** Chat qua agent thật — HITL resume khi agent interrupt. */
   const requestAnswer = useCallback(
@@ -949,6 +1030,9 @@ export function useResearchWorkspace(sessionId: string) {
     search,
     runSearch,
     searchHistory,
+    activeSearchId,
+    selectSearchHistory,
+    removeSearchHistory,
     clearSearchHistory,
     messages,
     draft,
@@ -964,11 +1048,10 @@ export function useResearchWorkspace(sessionId: string) {
     customWeights,
     setWeights,
     refreshRanking,
-    runAIScreening,
-    screeningStatus,
-    screeningError,
     screenByPaper,
-    suggestScreening,
+    screeningPendingIds,
+    screeningErrors,
+    retryScreening,
     resumeAnswer,
   };
 }
@@ -1001,12 +1084,12 @@ async function submitReviewDecisionSafe(
   sessionId: string,
   paperId: string,
   decision: "accept" | "reject",
-  onDone?: (reviewStatus: string) => void,
+  onDone?: (response: ReviewDecisionResponse) => void,
 ): Promise<{ ok: boolean; error?: string }> {
   try {
     const { submitReviewDecision } = await import("@/lib/api");
     const resp = await submitReviewDecision(sessionId, paperId, decision);
-    onDone?.(resp.review_status);
+    onDone?.(resp);
     return { ok: true };
   } catch (err) {
     console.error("Review decision failed:", err);

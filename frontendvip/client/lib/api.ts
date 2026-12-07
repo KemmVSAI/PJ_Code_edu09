@@ -27,6 +27,61 @@ export const API_BASE =
   import.meta.env.VITE_API_URL ??
   (import.meta.env.DEV ? "" : "http://localhost:8000");
 
+export interface GapPaper {
+  paper_id: string;
+  title: string;
+  year: number | null;
+  doi: string;
+  abstract: string;
+  source_type: "abstract" | "metadata_only";
+  openalex_url: string;
+  review: { decision: "addresses" | "does_not_address" | "unclear"; note: string; reviewed_at: string } | null;
+}
+
+export interface GapInvestigation {
+  gap_id: number;
+  hypothesis: string;
+  eligibility_criteria: string;
+  rationale: string;
+  source_paper_ids: string[];
+  assessment: "stale_corpus" | "search_incomplete" | "counterexample_found" | "review_needed" | "no_counterexample_in_searched_results";
+  status: "unreviewed" | "bounded_gap" | "refuted";
+  stale: boolean;
+  scope_note: string;
+  created_at: string;
+  search_runs: Array<{ query: string; source: string; searched_at: string; total_results: number; max_results: number; year_from: number | null; year_to: number | null; error: string; result_ids: string[] }>;
+  papers: GapPaper[];
+}
+
+export async function suggestResearchGap(sessionId: string): Promise<{ hypothesis: string; search_query: string; rationale: string; source_paper_ids: string[] }> {
+  return handle(await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/gaps/suggest`, {
+    method: "POST", headers: authHeaders(),
+  }));
+}
+
+export async function checkResearchGap(sessionId: string, hypothesis: string, searchQuery: string, eligibilityCriteria: string, yearFrom?: number, yearTo?: number, rationale = "", sourcePaperIds: string[] = []): Promise<GapInvestigation> {
+  return handle(await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/gaps`, {
+    method: "POST", headers: authHeaders(),
+    body: JSON.stringify({ session_id: sessionId, hypothesis, search_query: searchQuery, eligibility_criteria: eligibilityCriteria, year_from: yearFrom, year_to: yearTo, rationale, source_paper_ids: sourcePaperIds }),
+  }));
+}
+
+export async function listResearchGaps(sessionId: string): Promise<GapInvestigation[]> {
+  return handle(await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/gaps`, { headers: authHeaders() }));
+}
+
+export async function reviewResearchGapPaper(sessionId: string, gapId: number, paperId: string, decision: string, note: string): Promise<GapInvestigation> {
+  return handle(await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/gaps/${gapId}/papers/${encodeURIComponent(paperId)}`, {
+    method: "PUT", headers: authHeaders(), body: JSON.stringify({ decision, note }),
+  }));
+}
+
+export async function finalizeResearchGap(sessionId: string, gapId: number, status: "bounded_gap" | "refuted"): Promise<GapInvestigation> {
+  return handle(await fetch(`${API_BASE}/api/v1/sessions/${sessionId}/gaps/${gapId}/finalize`, {
+    method: "POST", headers: authHeaders(), body: JSON.stringify({ status }),
+  }));
+}
+
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
     super(message);
@@ -755,6 +810,7 @@ export async function getExportHistory(
   return handle<ExportRecord[]>(
     await fetch(
       `${API_BASE}/api/v1/sessions/${sessionId}/exports?approval_id=${approvalId}`,
+      { headers: authHeaders() },
     ),
   );
 }

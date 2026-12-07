@@ -54,15 +54,9 @@ export function SessionsTable({
   return (
     <section
       aria-labelledby="sessions-heading"
-      className="overflow-hidden rounded-xl border border-border bg-card shadow-card"
+      className="dashboard-sessions-table overflow-hidden rounded-xl border border-border bg-card shadow-card"
     >
       <div className="flex flex-col gap-1 border-b border-border px-5 py-4">
-        <h2
-          id="sessions-heading"
-          className="text-base font-semibold text-foreground"
-        >
-          {t("dashboard.researchSessions")}
-        </h2>
         <p className="text-sm text-muted-foreground">
           {t("dashboard.trackProgress")}
         </p>
@@ -74,15 +68,11 @@ export function SessionsTable({
             <TableHead className="w-[36%]">
               {t("sessionsTable.topic")}
             </TableHead>
-            <TableHead className="w-24">
-              {t("sessionsTable.papers")}
-            </TableHead>
+            <TableHead className="w-24">{t("sessionsTable.papers")}</TableHead>
             <TableHead className="w-56">
               {t("sessionsTable.progress")}
             </TableHead>
-            <TableHead className="w-40">
-              {t("sessionsTable.status")}
-            </TableHead>
+            <TableHead className="w-40">{t("sessionsTable.status")}</TableHead>
             <TableHead className="w-44 text-right">
               {t("sessionsTable.actions")}
             </TableHead>

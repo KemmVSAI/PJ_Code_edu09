@@ -551,6 +551,99 @@ async def search_papers(request: SearchRequest, http: Request):
     )
 
 
+class GapCheckRequest(BaseModel):
+    session_id: str
+    hypothesis: str = Field(..., min_length=10, max_length=1500)
+    search_query: str = Field(..., min_length=3, max_length=300)
+    eligibility_criteria: str = Field(..., min_length=5, max_length=1500)
+    rationale: str = Field(default="", max_length=1500)
+    source_paper_ids: list[str] = Field(default_factory=list, max_length=20)
+    year_from: int | None = Field(default=None, ge=1900, le=2100)
+    year_to: int | None = Field(default=None, ge=1900, le=2100)
+    max_results: int = Field(default=10, ge=1, le=50)
+
+
+class GapPaperReviewRequest(BaseModel):
+    decision: str = Field(..., pattern="^(addresses|does_not_address|unclear)$")
+    note: str = Field(default="", max_length=2000)
+
+
+class GapFinalizeRequest(BaseModel):
+    status: str = Field(..., pattern="^(bounded_gap|refuted)$")
+
+
+@router.post("/sessions/{session_id}/gaps/suggest")
+async def suggest_gap(session_id: str, http: Request):
+    _session_or_404(session_id, http)
+    from src.services.gap_service import suggest_gap as suggest
+
+    try:
+        return await suggest(session_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.warning("Gap suggestion failed: %s", exc)
+        raise HTTPException(status_code=502, detail="Không thể tạo giả thuyết lúc này.") from exc
+
+
+@router.post("/sessions/{session_id}/gaps")
+async def check_gap(session_id: str, payload: GapCheckRequest, http: Request):
+    _session_or_404(session_id, http)
+    if payload.session_id != session_id:
+        raise HTTPException(status_code=422, detail="Session ID không khớp.")
+    from src.services.gap_service import investigate_gap
+
+    try:
+        return await investigate_gap(
+            session_id, payload.hypothesis, payload.search_query,
+            payload.year_from, payload.year_to, payload.max_results, payload.eligibility_criteria,
+            payload.rationale, payload.source_paper_ids,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/sessions/{session_id}/gaps")
+async def list_gaps(session_id: str, http: Request):
+    _session_or_404(session_id, http)
+    return session_store.list_gap_investigations(session_id)
+
+
+@router.get("/sessions/{session_id}/gaps/{gap_id}")
+async def get_gap(session_id: str, gap_id: int, http: Request):
+    _session_or_404(session_id, http)
+    result = session_store.get_gap_investigation(session_id, gap_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Không tìm thấy gap investigation.")
+    return result
+
+
+@router.put("/sessions/{session_id}/gaps/{gap_id}/papers/{paper_id}")
+async def review_gap_paper(
+    session_id: str, gap_id: int, paper_id: str, payload: GapPaperReviewRequest, http: Request,
+):
+    _session_or_404(session_id, http)
+    try:
+        result = session_store.review_gap_paper(session_id, gap_id, paper_id, payload.decision, payload.note)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if result is None:
+        raise HTTPException(status_code=404, detail="Bài báo không thuộc cuộc kiểm tra này.")
+    return result
+
+
+@router.post("/sessions/{session_id}/gaps/{gap_id}/finalize")
+async def finalize_gap(session_id: str, gap_id: int, payload: GapFinalizeRequest, http: Request):
+    _session_or_404(session_id, http)
+    try:
+        result = session_store.finalize_gap_investigation(session_id, gap_id, payload.status)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if result is None:
+        raise HTTPException(status_code=404, detail="Không tìm thấy gap investigation.")
+    return result
+
+
 # ---------------------------------------------------------------------------
 # Paper Ranking Engine — điểm 0–100, sắp xếp theo RQ. TÁCH BIỆT với Screening:
 # ranking chỉ tính điểm + sắp xếp, KHÔNG Accept/Reject (quyết định thuộc
@@ -1004,8 +1097,13 @@ async def generate(request: GenerateRequest, http: Request):
         )
 
     summaries = {s["paper_id"]: s for s in session_store.list_summaries(request.session_id)}
+    verified_gaps = [
+        gap for gap in session_store.list_gap_investigations(request.session_id)
+        if gap["status"] == "bounded_gap" and not gap["stale"]
+    ]
     result = await generator_service.generate_draft(
-        session["research_question"], corpus, summaries, _output_language(http)
+        session["research_question"], corpus, summaries, _output_language(http),
+        **({"verified_gaps": verified_gaps} if verified_gaps else {}),
     )
     if result["generation_status"] != "completed":
         return GenerateResponse(

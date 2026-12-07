@@ -41,10 +41,11 @@ export function AppLayout() {
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const isWorkspace = WORKSPACE_ROUTES.includes(pathname);
+  const isResearchChat = pathname === "/research-chat";
   const openalexMode = useOpenAlexMode();
 
   return (
-    <div className="min-h-dvh bg-background">
+    <div className="lucian-app-surface min-h-dvh bg-background">
       {openalexMode === "mock" && (
         <div
           role="status"
@@ -97,9 +98,11 @@ export function AppLayout() {
         />
         <main
           className={cn(
-            isWorkspace
-              ? "h-[calc(100dvh-4rem)] overflow-hidden"
-              : "mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8",
+            isResearchChat
+              ? "min-h-[calc(100dvh-4rem)]"
+              : isWorkspace
+                ? "h-[calc(100dvh-4rem)] overflow-hidden"
+                : "mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8",
           )}
         >
           <Outlet context={{ searchQuery } satisfies AppOutletContext} />

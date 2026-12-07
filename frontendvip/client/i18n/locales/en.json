@@ -3,6 +3,7 @@
     "appName": "LitReview Agent",
     "loading": "Loading…",
     "retry": "Retry",
+    "screenThisPaper": "Screen this paper",
     "cancel": "Cancel",
     "save": "Save",
     "saveValue": "Save value",
@@ -60,6 +61,11 @@
     "greetingAfternoon": "Good afternoon",
     "greetingEvening": "Good evening",
     "researchDashboard": "Research Dashboard",
+    "heroDescription": "From a research question to an evidence-backed synthesis: discover, screen, compare, and verify each claim in one workspace.",
+    "ctaTitle": "Start with a new question",
+    "ctaAction": "Create research session",
+    "emptyTitle": "Your first research project starts here",
+    "emptyDone": "Opening your research session",
     "subtitle": "Metadata and abstracts from OpenAlex — no full-text PDF processing.",
     "newSession": "New session",
     "researchSessions": "Research Sessions",
@@ -148,6 +154,14 @@
     "fullNameError": "Enter your full name",
     "passwordHint": "At least 8 characters",
     "passwordMinError": "Use at least 8 characters",
+    "passwordHasNumber": "Add a number",
+    "passwordHasSymbol": "Add a symbol",
+    "passwordStrengthLabel": "Password strength",
+    "passwordStrength0": "",
+    "passwordStrength1": "Weak",
+    "passwordStrength2": "Fair",
+    "passwordStrength3": "Strong",
+    "passwordStrength4": "Very strong",
     "confirmPassword": "Confirm password",
     "confirmPlaceholder": "Re-enter your password",
     "confirmRequired": "Confirm your password",
@@ -164,7 +178,9 @@
   "notFound": {
     "title": "Page not found",
     "description": "The page you're looking for doesn't exist or has moved.",
-    "backToDashboard": "Back to dashboard"
+    "backToDashboard": "Back to dashboard",
+    "found": "Found it",
+    "shortcuts": "Shortcuts"
   },
   "placeholder": {
     "description": "This page is a placeholder. Keep prompting to describe what it should contain and it will be built out next."
@@ -178,6 +194,8 @@
     "loadingSessions": "Loading sessions…",
     "noSession": "No session yet — create one from the Dashboard.",
     "researchSession": "Research session",
+    "collectedPapers": "Saved papers",
+    "confirmedPapers": "In corpus",
     "researchTools": "Research tools",
     "paperDetails": "Paper details",
     "resizeDetails": "Drag to resize paper details",
@@ -193,7 +211,7 @@
     "compareDescription": "Summarize and compare papers accepted into the Confirmed Corpus.",
     "qaDescription": "Ask about evidence in the Confirmed Corpus; answers cite sources when available.",
     "progressLabel": "Research progress",
-    "progressStep": "Step {{step}} of 4"
+    "progressStep": "Step {{step}} of 5"
   },
   "toolsPanel": {
     "reviewExport": "Review & Export",
@@ -236,6 +254,9 @@
     "groupLabel": "Screening decision for {{title}}"
   },
   "search": {
+    "questionFilters": "Filter by searched question",
+    "allQuestions": "All",
+    "removeQuestion": "Remove “{{query}}” from filters",
     "searchPlaceholder": "Search titles, abstracts, and keywords",
     "searchAria": "Search academic papers",
     "searching": "Searching…",
@@ -259,6 +280,7 @@
     "resultsCount": "{{count}} results",
     "sortBy": "Sort by:",
     "sortRelevance": "Relevance",
+    "sortSearchOrder": "Search order",
     "sortRanking": "Highest venue ranking",
     "sortRecent": "Newest publication date",
     "termSuggestions": "Possible academic term:",
@@ -289,7 +311,7 @@
     "suggestError": "AI lacks evidence or an error occurred — try again",
     "suggestLabel": "AI suggestion:",
     "suggestAutoAdded": "Added to session so AI can read it — click Remove if you don’t want to keep it.",
-    "roleNote": "This tab finds NEW papers (OpenAlex) and gives a quick AI suggestion — final Include/Exclude decisions live in the Screening tab."
+    "roleNote": "Find papers on OpenAlex and add them to the research session. AI screens them automatically; make Include/Exclude decisions in the Screening tab."
   },
   "screening": {
     "title": "Smart screening",
@@ -316,9 +338,16 @@
     "showAbstract": "Show abstract",
     "hideAbstract": "Hide abstract",
     "awaitingDecision": "awaiting your decision",
-    "noAIScreeningYet": "No AI screening yet — click “Run AI screening” above (real LLM call).",
+    "noAIScreeningYet": "AI screens papers automatically after they are added to the research session.",
+    "autoRunning": "AI is screening this paper…",
+    "autoRunningCount": "AI is screening {{count}} papers…",
+    "autoError": "AI screening failed.",
+    "retry": "Retry",
     "aiLabel": "AI: {{label}}",
-    "relevanceScore": "Relevance score",
+    "notInCorpus": "This paper was accepted with a final Not Relevant classification. It is outside the Confirmed Corpus and cannot be summarized. Choose a paper relevant to your research topic.",
+    "relevanceScore": "Ranking score",
+    "rankingHint": "For ordering papers only.",
+    "scoreBreakdown": "See score breakdown",
     "incompleteData": "incomplete data",
     "noRankingYet": "No ranking score for this paper yet.",
     "rankingFailed": "Ranking failed: {{error}}",
@@ -331,13 +360,13 @@
     "componentRecency": "Recency",
     "weightAria": "{{component}} weight",
     "screenFirstWarning": "You made decisions but AI Screening has NOT run yet — decisions will not be saved. Click the button to run screening first.",
-    "roleNote": "This tab manages Include/Exclude decisions across all collected papers (AI already scored the ones you hit \"⚡ AI suggestion\" on in the Search tab)."
+    "roleNote": "Review AI suggestions and make Include/Exclude decisions for papers added to the research session."
   },
   "summaries": {
     "noPapers": "No papers in Confirmed Corpus",
-    "noPapersHint": "Run AI screening and Include papers — summaries only run on reviewed papers.",
+    "noPapersHint": "Add papers to the session for automatic AI screening, then Include relevant papers in the corpus.",
     "openSearch": "Open academic search",
-    "sessionPapers": "Session papers",
+    "sessionPapers": "Choose a paper in the corpus",
     "approvedOf": "{{approved}} of {{total}} approved",
     "noSummaryYet": "No summary yet",
     "noSummaryHint": "Generate a structured summary (5 fields + provenance) from the paper's abstract. Only abstract content is used — nothing is invented.",
@@ -464,9 +493,9 @@
     "unsupportedBanner": "⚠ {{count}} unsupported claim(s) — Approve is blocked (FR-APR-09). Fix or remove them in Research Chat first.",
     "claims": "Claims",
     "open": "open",
-    "noClaims": "No claims yet. Generate a draft from Research Chat first.",
+    "noClaims": "No claims yet. Select Generate / Rebuild to create a draft.",
     "claim": "Claim {{id}}",
-    "draftContentEmpty": "No draft yet — you need a Confirmed Corpus, then Generate in Research Chat.",
+    "draftContentEmpty": "No draft yet. Select Generate / Rebuild to create one from the Confirmed Corpus.",
     "synthesisLabel": "Literature Review Synthesis",
     "literatureReview": "Literature review",
     "snapshotActive": "Snapshot #{{id}} · Active",
@@ -484,6 +513,8 @@
     "approveButton": "Approve",
     "approvedWithId": "Approved ✓ #{{id}}",
     "exportDocx": "Export DOCX",
+    "exportingDocx": "Exporting DOCX…",
+    "exportDone": "DOCX exported",
     "approveTitle": "Create Approval Snapshot",
     "blockedTitle": "Unsupported claim(s) remain (FR-APR-09)",
     "resolveToExport": "Resolve unsupported claims to enable export",
@@ -523,6 +554,49 @@
     "openExternal": "Open external source",
     "noPdfTitle": "No public PDF for this paper",
     "noPdfHint": "OpenAlex does not provide a verifiable PDF for this paper. You can still view metadata, abstract, and open the source page / DOI below."
+  },
+  "gaps": {
+    "title": "Investigate a research gap",
+    "tab": "Gap check",
+    "description": "Propose a hypothesis, search for related studies, and review each result.",
+    "intro": "A proposed gap applies only to the recorded corpus and search scope. Read each paper before concluding.",
+    "suggest": "Suggest from corpus",
+    "hypothesis": "Gap hypothesis",
+    "query": "Counterexample search keywords (English preferred)",
+    "criteria": "Criteria for a paper to count as addressing this topic",
+    "reviewNote": "Reason for classification (required for a conclusion)",
+    "yearFrom": "From year",
+    "yearTo": "To year",
+    "download": "Download JSON report",
+    "limit": "load limit",
+    "check": "Search for counterexamples",
+    "working": "Working…",
+    "searchScope": "Searches OpenAlex with up to 3 queries and 10 papers per query. Queries, dates, and results are saved for review.",
+    "previous": "Previous investigation",
+    "result": "Gap investigation result",
+    "audit": "Search history",
+    "total": "total results",
+    "loaded": "papers loaded",
+    "unreviewed": "Not reviewed",
+    "approveBounded": "Confirm gap within search scope",
+    "markRefuted": "Confirm counterexample found",
+    "assessment": {
+      "stale_corpus": "Corpus changed; investigate again",
+      "search_incomplete": "Search incomplete",
+      "counterexample_found": "A paper was marked as addressing this topic",
+      "review_needed": "Read and classify the retrieved papers",
+      "no_counterexample_in_searched_results": "No counterexample found among retrieved and reviewed results"
+    },
+    "status": {
+      "unreviewed": "Not finalized",
+      "bounded_gap": "Confirmed within scope",
+      "refuted": "Refuted"
+    },
+    "decision": {
+      "addresses": "Addresses this topic",
+      "does_not_address": "Does not address it",
+      "unclear": "Unclear"
+    }
   },
   "compare": {
     "status": "{{ready}}/{{total}} papers summarized — Matrix reads from summaries",

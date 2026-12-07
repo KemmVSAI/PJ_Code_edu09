@@ -12,9 +12,10 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import { toast } from "sonner";
-import { Effect } from "@animate-ui/react/primitives/effects/effect";
 
 import { RecentProjects } from "@/components/dashboard/RecentProjects";
+import { GradientBackground } from "@/components/GradientBackground";
+import { LucianEmptyState } from "@/components/dashboard/LucianEmptyState";
 import { SessionsTable } from "@/components/dashboard/SessionsTable";
 import { type StatItem, StatCards } from "@/components/dashboard/StatCards";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ import {
 import { formatDate, useTranslation } from "@/i18n";
 import type { ResearchSession } from "@/lib/research-data";
 import { useSessions } from "@/lib/use-api";
+import "./dashboard-motion.css";
 
 function getGreetingKey(hour: number) {
   if (hour < 12) return "dashboard.greetingMorning";
@@ -147,33 +149,19 @@ export default function Index() {
   );
 
   async function handleCreate() {
-    if (creating) return; // double-click guard — tránh tạo 2 session rác
+    if (creating) return false; // Avoid duplicate requests from one click while creation is in progress.
     setCreating(true);
     try {
-      // Bỏ form New Research Session (feedback 01/12): bấm New Session → vào
-      // luôn workspace — research question chính là ô search trong tab Search
-      // (prefill, xem ResearchChat).
-      // Anti-spam (feedback 01/12 — "tạo xong không làm gì quay lại bấm tiếp"):
-      // session trống (placeholder, 0 paper) tạo rồi mà bỏ đi = rác. TÁI SỬ
-      // DỤNG session trống GẦN NHẤT thay vì tạo mới — bấm 100 lần vẫn 1 session.
       const placeholder = t("sessionsTable.newSessionPlaceholderQuestion");
-      const emptySession = sessions.find(
-        (s) =>
-          s.topic === placeholder &&
-          (s.papers ?? 0) === 0 &&
-          (s.corpus ?? 0) === 0,
-      );
-      if (emptySession) {
-        navigate(`/research-chat?session=${emptySession.id}&new=1`);
-        return;
-      }
       const created = await createNew(placeholder);
       toast.success(t("dashboard.newSession"));
       navigate(`/research-chat?session=${created.id}&new=1`);
+      return true;
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : t("dashboard.failedCreate"),
       );
+      return false;
     } finally {
       setCreating(false);
     }
@@ -200,30 +188,48 @@ export default function Index() {
   );
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            {t(getGreetingKey(now.getHours()))} · {today}
-          </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight">
+    <div className="dashboard-page ux space-y-8 pb-10">
+      <section
+        className="dashboard-hero rounded-[24px] border border-border bg-card px-6 py-5 sm:px-8 sm:py-7 lg:px-10"
+        aria-labelledby="dashboard-heading"
+      >
+        <GradientBackground className="dashboard-hero-gradient" />
+        <div className="relative z-10 max-w-4xl py-2">
+          <h1
+            id="dashboard-heading"
+            className="text-3xl font-bold leading-tight tracking-[-0.04em] text-foreground sm:text-4xl"
+          >
             {t("dashboard.researchDashboard")}
           </h1>
-          <Effect asChild fade slide={{ offset: 12 }} blur={{ initialBlur: 2 }}>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {t("dashboard.subtitle")}
-            </p>
-          </Effect>
+          <p className="dashboard-hero-greeting mt-3 text-sm font-medium text-muted-foreground">
+            {t(getGreetingKey(now.getHours()))} · {today}
+          </p>
+          <p className="dashboard-hero-description mt-4 max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
+            {t("dashboard.heroDescription")}
+          </p>
+          <div className="dashboard-hero-actions mt-7 flex flex-wrap items-center gap-3">
+            <Button
+              size="lg"
+              onClick={() => void handleCreate()}
+              disabled={creating}
+              className="dashboard-create-button min-h-11 rounded-xl border px-6 font-semibold"
+            >
+              <Plus className="size-4" /> {t("dashboard.newSession")}
+            </Button>
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={() => void refresh()}
+              className="min-h-11 rounded-xl bg-card px-5"
+            >
+              <RefreshCw className="size-4" /> {t("common.refresh")}
+            </Button>
+          </div>
+          <p className="mt-5 text-xs text-muted-foreground">
+            {t("dashboard.subtitle")}
+          </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => void refresh()}>
-            <RefreshCw className="size-4" /> {t("common.refresh")}
-          </Button>
-          <Button size="sm" onClick={() => void handleCreate()} disabled={creating}>
-            <Plus className="size-4" /> {t("dashboard.newSession")}
-          </Button>
-        </div>
-      </div>
+      </section>
 
       {error && (
         <div className="rounded-xl border border-destructive/30 bg-destructive-soft px-4 py-3 text-sm text-destructive-soft-foreground">
@@ -234,22 +240,38 @@ export default function Index() {
         </div>
       )}
 
-      <StatCards stats={stats} />
+      <div className="dashboard-overview overflow-hidden rounded-[24px] border border-border bg-card shadow-card">
+        <section aria-label={t("dashboard.researchDashboard")}>
+          <StatCards stats={stats} />
+        </section>
 
-      <Effect asChild fade slide={{ offset: 16 }} inView>
-        <section>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-lg font-semibold">
-              {t("dashboard.researchSessions")}
-            </h2>
-          </div>
+        <section aria-labelledby="sessions-heading">
+          <h2 id="sessions-heading" className="mb-3 text-lg font-semibold">
+            {t("dashboard.researchSessions")}
+          </h2>
           {loading ? (
-            <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+            <div className="dashboard-sessions-empty p-8 text-center text-sm text-muted-foreground">
               {t("dashboard.loadingSessions")}
             </div>
           ) : tableSessions.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-              {t("dashboard.noSessions")}
+            <div className="dashboard-sessions-empty flex flex-col items-center p-6 text-center sm:p-10">
+              {isFiltered ? (
+                <p className="text-sm text-muted-foreground">
+                  {t("dashboard.noSearchResult")}
+                </p>
+              ) : (
+                <>
+                  <LucianEmptyState
+                    title={t("dashboard.emptyTitle")}
+                    doneTitle={t("dashboard.emptyDone")}
+                    action={t("dashboard.newSession")}
+                    onCreate={handleCreate}
+                  />
+                  <p className="max-w-md text-sm leading-6 text-muted-foreground">
+                    {t("dashboard.noSessions")}
+                  </p>
+                </>
+              )}
             </div>
           ) : (
             <SessionsTable
@@ -259,15 +281,10 @@ export default function Index() {
             />
           )}
         </section>
-      </Effect>
+      </div>
 
       {recentProjects.length > 0 && (
-        <section>
-          <h2 className="mb-3 text-lg font-semibold">
-            {t("dashboard.recentProjects")}
-          </h2>
-          <RecentProjects projects={recentProjects} />
-        </section>
+        <RecentProjects projects={recentProjects} />
       )}
 
       <AlertDialog

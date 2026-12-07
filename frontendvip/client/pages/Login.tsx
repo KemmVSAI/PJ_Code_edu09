@@ -1,17 +1,18 @@
+// Lucian UX/UI Prompt #403 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#403
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { z } from "zod";
 
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/lib/auth";
 import { ApiError } from "@/lib/api";
 import { useTranslation } from "@/i18n";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
+import "./lucian-auth.css";
 
 export default function Login() {
   const { t } = useTranslation();
@@ -33,11 +34,14 @@ export default function Login() {
     control,
     handleSubmit,
     setError,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "", rememberMe: false },
   });
+  const emailValue = watch("email");
+  const passwordValue = watch("password");
 
   async function onSubmit(values: LoginValues) {
     try {
@@ -67,7 +71,7 @@ export default function Login() {
         {t("auth.signInEyebrow")}
       </div>
 
-      <div className="relative overflow-hidden rounded-[1.75rem] border border-border bg-card p-6 shadow-[0_24px_80px_-40px_hsl(var(--navy)/0.38)] sm:p-9 [@media(max-height:780px)]:p-5 sm:[@media(max-height:780px)]:p-6">
+      <div className="lucian-auth-card ux u403 relative overflow-hidden rounded-[1.75rem] border border-border bg-card p-6 sm:p-9 [@media(max-height:780px)]:p-5 sm:[@media(max-height:780px)]:p-6">
         <div
           aria-hidden="true"
           className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-indigo-400 to-transparent"
@@ -87,80 +91,81 @@ export default function Login() {
         <form
           noValidate
           onSubmit={handleSubmit(onSubmit)}
-          className="mt-8 space-y-5 [@media(max-height:780px)]:mt-5 [@media(max-height:780px)]:space-y-4"
+          className="u403-form mt-8 space-y-4 [@media(max-height:780px)]:mt-5"
         >
-          <div className="space-y-2">
-            <Label htmlFor="email" className="font-semibold text-foreground">
-              {t("auth.email")}
-            </Label>
+          <div
+            className={cn(
+              "u403-f",
+              emailValue && "is-up",
+              errors.email && "is-err",
+            )}
+          >
             <Input
               id="email"
               type="email"
               autoComplete="email"
-              placeholder={t("auth.emailPlaceholder")}
+              placeholder=" "
               aria-invalid={!!errors.email}
-              className="h-12 rounded-xl border-input bg-background/70 px-4 text-sm focus-visible:ring-2"
+              className="u403-in"
               {...register("email")}
             />
-            {errors.email && (
-              <p
-                className="text-sm text-destructive-soft-foreground"
-                role="alert"
-              >
-                {errors.email.message}
-              </p>
-            )}
+            <label htmlFor="email">{t("auth.email")}</label>
           </div>
+          {errors.email && (
+            <p className="u403-msg is-on" role="alert">
+              {errors.email.message}
+            </p>
+          )}
 
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <Label
-                htmlFor="password"
-                className="font-semibold text-foreground"
-              >
-                {t("auth.password")}
-              </Label>
-              <Link
-                to="/forgot-password"
-                className="rounded-sm text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {t("auth.forgotPassword")}
-              </Link>
-            </div>
-            <div className="relative">
-              <Input
-                id="password"
-                type={showPassword ? "text" : "password"}
-                autoComplete="current-password"
-                placeholder={t("auth.passwordPlaceholder")}
-                aria-invalid={!!errors.password}
-                className="h-12 rounded-xl border-input bg-background/70 px-4 pr-12 text-sm focus-visible:ring-2"
-                {...register("password")}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((value) => !value)}
-                aria-label={
-                  showPassword ? t("auth.hidePassword") : t("auth.showPassword")
-                }
-                aria-pressed={showPassword}
-                className="absolute right-1 top-1 flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {showPassword ? (
-                  <EyeOff className="size-4" />
-                ) : (
-                  <Eye className="size-4" />
-                )}
-              </button>
-            </div>
-            {errors.password && (
-              <p
-                className="text-sm text-destructive-soft-foreground"
-                role="alert"
-              >
-                {errors.password.message}
-              </p>
+          <div
+            className={cn(
+              "u403-f u403-pw",
+              passwordValue && "is-up",
+              errors.password && "is-err",
             )}
+          >
+            <Input
+              id="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              placeholder=" "
+              aria-invalid={!!errors.password}
+              className="u403-in"
+              {...register("password")}
+            />
+            <label htmlFor="password">{t("auth.password")}</label>
+            <button
+              type="button"
+              className="u403-eye"
+              onClick={() => setShowPassword((value) => !value)}
+              aria-label={
+                showPassword ? t("auth.hidePassword") : t("auth.showPassword")
+              }
+              aria-pressed={showPassword}
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <g className="lid">
+                  <path d="M2 10s3-5.2 8-5.2S18 10 18 10s-3 5.2-8 5.2S2 10 2 10z" />
+                  <circle cx="10" cy="10" r="2.4" />
+                </g>
+                <g className="lash">
+                  <path d="M3 10.4c2 2.4 4.4 3.4 7 3.4s5-1 7-3.4M6 13l-1 1.6M10 14v1.8M14 13l1 1.6" />
+                </g>
+              </svg>
+            </button>
+          </div>
+          {errors.password && (
+            <p className="u403-msg is-on" role="alert">
+              {errors.password.message}
+            </p>
+          )}
+          <div className="flex justify-end">
+            <Link
+              to="/forgot-password"
+              className="rounded-sm text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {t("auth.forgotPassword")}
+            </Link>
           </div>
 
           <div className="flex items-center gap-2 py-1">
@@ -187,18 +192,14 @@ export default function Login() {
             </Label>
           </div>
 
-          <Button
+          <button
             type="submit"
-            size="lg"
-            className="group h-12 w-full justify-between rounded-xl px-5 text-sm font-semibold shadow-lg shadow-primary/15 transition-[background-color,box-shadow] hover:shadow-xl hover:shadow-primary/20"
+            className={cn("u403-go", isSubmitting && "is-busy")}
             disabled={isSubmitting}
           >
-            {isSubmitting ? t("auth.signingIn") : t("auth.signIn")}
-            <ArrowRight
-              className="size-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none"
-              aria-hidden="true"
-            />
-          </Button>
+            <span>{isSubmitting ? t("auth.signingIn") : t("auth.signIn")}</span>
+            <i aria-hidden="true" />
+          </button>
         </form>
       </div>
 
@@ -206,7 +207,7 @@ export default function Login() {
         {t("auth.newToApp")}{" "}
         <Link
           to="/register"
-          className="rounded-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="login-create-link inline-flex min-h-10 items-center rounded-xl border px-4 py-2 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {t("auth.createAccount")}
         </Link>

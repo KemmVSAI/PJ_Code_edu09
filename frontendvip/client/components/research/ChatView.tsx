@@ -1,7 +1,18 @@
-import { AlertCircle, ListChecks, Search, Send, Sparkles, Table2, TriangleAlert } from "lucide-react";
+import {
+  AlertCircle,
+  ListChecks,
+  Search,
+  Send,
+  Sparkles,
+  Table2,
+  TriangleAlert,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, type KeyboardEvent } from "react";
 
-import { getChatSuggestions, getPerspectiveQuestions } from "@/lib/research-suggestions";
+import {
+  getChatSuggestions,
+  getPerspectiveQuestions,
+} from "@/lib/research-suggestions";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -172,7 +183,7 @@ function AssistantMessage({
   }
 
   return (
-    <article className="rounded-xl border border-border bg-card p-5 shadow-card">
+    <article className="research-chat-message rounded-xl border border-border bg-card p-5 shadow-card">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <span className="flex items-center gap-2 text-xs font-semibold text-primary">
           <Sparkles className="size-3.5" />
@@ -222,9 +233,13 @@ export function ChatView({
   } = workspace;
   const collectedCount = collectedPapers.length;
   const bottomRef = useRef<HTMLDivElement>(null);
+  const previousMessageCount = useRef(messages.length);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ block: "end" });
+    if (messages.length > previousMessageCount.current) {
+      bottomRef.current?.scrollIntoView({ block: "end" });
+    }
+    previousMessageCount.current = messages.length;
   }, [messages.length]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -254,7 +269,7 @@ export function ChatView({
         </Button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto bg-background/60">
+      <div className="flex-1 bg-background/60">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-5 py-6">
           {messages.length === 0 && (
             <div className="rounded-xl border border-dashed border-border bg-card p-8 text-center">
@@ -266,26 +281,26 @@ export function ChatView({
               </h3>
               <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
                 {t("chat.emptyDescription")}
-            </p>
-            {/* STORM-style perspective questions (feedback 02/12): gợi ý 4 góc
+              </p>
+              {/* STORM-style perspective questions (feedback 02/12): gợi ý 4 góc
                 nhìn khi user bí — chỉ hiện khi corpus có paper. */}
-            {collectedCount > 0 && (
-              <div className="mt-5 flex flex-wrap justify-center gap-2">
-                {perspectiveQuestions.map((question) => (
-                  <button
-                    key={question}
-                    type="button"
-                    disabled={isAnswering}
-                    onClick={() => sendMessage(question)}
-                    className="max-w-[min(80vw,28rem)] break-words rounded-full border border-border bg-card px-3 py-1.5 text-left text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-accent hover:text-primary disabled:pointer-events-none disabled:opacity-50"
-                  >
-                    {question}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+              {collectedCount > 0 && (
+                <div className="mt-5 flex flex-wrap justify-center gap-2">
+                  {perspectiveQuestions.map((question) => (
+                    <button
+                      key={question}
+                      type="button"
+                      disabled={isAnswering}
+                      onClick={() => sendMessage(question)}
+                      className="max-w-[min(80vw,28rem)] break-words rounded-full border border-border bg-card px-3 py-1.5 text-left text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-accent hover:text-primary disabled:pointer-events-none disabled:opacity-50"
+                    >
+                      {question}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {messages.map((message) =>
             message.role === "user" ? (
@@ -316,7 +331,8 @@ export function ChatView({
               (openalexQuery không persist qua history). */}
           {(() => {
             const last = messages[messages.length - 1];
-            if (!last || last.role !== "assistant" || !last.openalexQuery) return null;
+            if (!last || last.role !== "assistant" || !last.openalexQuery)
+              return null;
             return (
               <div className="flex justify-center">
                 <Button
@@ -324,7 +340,10 @@ export function ChatView({
                   size="sm"
                   disabled={isAnswering}
                   onClick={() => {
-                    workspace.setSearchForm((prev) => ({ ...prev, query: last.openalexQuery! }));
+                    workspace.setSearchForm((prev) => ({
+                      ...prev,
+                      query: last.openalexQuery!,
+                    }));
                     workspace.setView("search");
                   }}
                 >
@@ -340,7 +359,8 @@ export function ChatView({
               qua history — như openalexQuery. */}
           {(() => {
             const last = messages[messages.length - 1];
-            if (!last || last.role !== "assistant" || !last.actionHint) return null;
+            if (!last || last.role !== "assistant" || !last.actionHint)
+              return null;
             const isScreening = last.actionHint === "screening";
             return (
               <div className="flex justify-center">
@@ -348,7 +368,9 @@ export function ChatView({
                   variant="outline"
                   size="sm"
                   disabled={isAnswering}
-                  onClick={() => workspace.setView(isScreening ? "screening" : "compare")}
+                  onClick={() =>
+                    workspace.setView(isScreening ? "screening" : "compare")
+                  }
                 >
                   {isScreening ? (
                     <ListChecks className="size-4" />
@@ -369,7 +391,7 @@ export function ChatView({
           event.preventDefault();
           sendMessage(draft);
         }}
-        className="shrink-0 border-t border-border bg-card px-5 py-4"
+        className="research-chat-compose shrink-0 border-t border-border bg-card px-5 py-4"
       >
         <div className="mx-auto w-full max-w-3xl">
           {collectedCount === 0 && (

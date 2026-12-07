@@ -176,6 +176,24 @@
   }
 }
 
+.dashboard-page {
+  position: relative;
+}
+.dashboard-hero {
+  background: hsl(var(--card));
+}
+.app-sidebar-surface {
+  background-color: hsl(var(--sidebar-background));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-page *,
+  .dashboard-page *::before,
+  .dashboard-page *::after {
+    scroll-behavior: auto;
+  }
+}
+
 @keyframes auth-form-enter {
   from {
     opacity: 0;
@@ -209,6 +227,20 @@
 
   body {
     @apply bg-background font-sans text-foreground antialiased;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.22);
+    color: hsl(var(--foreground));
+  }
+
+  :is(input, textarea) {
+    caret-color: hsl(var(--primary));
+  }
+
+  a {
+    text-underline-offset: 0.18em;
   }
 
   :where(p, span, li, h1, h2, h3, h4, h5, h6, a, button, label, td, th) {

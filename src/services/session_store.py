@@ -149,6 +149,41 @@ CREATE TABLE IF NOT EXISTS screening_result (
     FOREIGN KEY (session_id, paper_id) REFERENCES paper (session_id, paper_id),
     UNIQUE (session_id, paper_id)
 );
+CREATE TABLE IF NOT EXISTS gap_investigation (
+    gap_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT NOT NULL,
+    hypothesis TEXT NOT NULL,
+    eligibility_criteria TEXT NOT NULL DEFAULT '',
+    rationale TEXT NOT NULL DEFAULT '',
+    source_paper_ids_json TEXT NOT NULL DEFAULT '[]',
+    corpus_version INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'unreviewed',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS gap_search_run (
+    run_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    gap_id INTEGER NOT NULL,
+    source TEXT NOT NULL,
+    query TEXT NOT NULL,
+    year_from INTEGER,
+    year_to INTEGER,
+    max_results INTEGER NOT NULL,
+    total_results INTEGER NOT NULL DEFAULT 0,
+    results_json TEXT NOT NULL DEFAULT '[]',
+    error TEXT NOT NULL DEFAULT '',
+    searched_at TEXT NOT NULL,
+    FOREIGN KEY (gap_id) REFERENCES gap_investigation (gap_id)
+);
+CREATE TABLE IF NOT EXISTS gap_paper_review (
+    gap_id INTEGER NOT NULL,
+    paper_id TEXT NOT NULL,
+    decision TEXT NOT NULL CHECK (decision IN ('addresses', 'does_not_address', 'unclear')),
+    note TEXT NOT NULL DEFAULT '',
+    reviewed_at TEXT NOT NULL,
+    PRIMARY KEY (gap_id, paper_id),
+    FOREIGN KEY (gap_id) REFERENCES gap_investigation (gap_id)
+);
 """
 
 _LOCAL = threading.local()
@@ -223,6 +258,13 @@ def _migrate_paper_columns(conn: sqlite3.Connection) -> None:
     rs_existing = {r["name"] for r in conn.execute("PRAGMA table_info(research_session)").fetchall()}
     if "user_id" not in rs_existing:
         conn.execute("ALTER TABLE research_session ADD COLUMN user_id TEXT NOT NULL DEFAULT ''")
+    gap_existing = {r["name"] for r in conn.execute("PRAGMA table_info(gap_investigation)").fetchall()}
+    if "eligibility_criteria" not in gap_existing:
+        conn.execute("ALTER TABLE gap_investigation ADD COLUMN eligibility_criteria TEXT NOT NULL DEFAULT ''")
+    if "rationale" not in gap_existing:
+        conn.execute("ALTER TABLE gap_investigation ADD COLUMN rationale TEXT NOT NULL DEFAULT ''")
+    if "source_paper_ids_json" not in gap_existing:
+        conn.execute("ALTER TABLE gap_investigation ADD COLUMN source_paper_ids_json TEXT NOT NULL DEFAULT '[]'")
     # Field approvals (fix #4 audit 28/11): user tick "Approve" từng trường
     # summary phải persist — reload mất tick khiến người dùng tưởng đã duyệt.
     # Kiểm tra cột trên đúng bảng paper_summary (existing là cột paper — nhầm
@@ -245,6 +287,137 @@ def _normalize_doi(doi: str) -> str:
         if doi.startswith(prefix):
             doi = doi[len(prefix) :]
     return doi
+
+
+def create_gap_investigation(
+    session_id: str, hypothesis: str, corpus_version: int, eligibility_criteria: str,
+    rationale: str = "", source_paper_ids: list[str] | None = None,
+) -> int:
+    conn = _conn()
+    now = _now()
+    cursor = conn.execute(
+        "INSERT INTO gap_investigation (session_id, hypothesis, corpus_version, eligibility_criteria, "
+        "rationale, source_paper_ids_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (session_id, hypothesis, corpus_version, eligibility_criteria, rationale,
+         json.dumps(source_paper_ids or []), now, now),
+    )
+    conn.commit()
+    return int(cursor.lastrowid)
+
+
+def save_gap_search_run(
+    gap_id: int, query: str, year_from: int | None, year_to: int | None,
+    max_results: int, total_results: int, results: list[dict], error: str = "",
+) -> None:
+    conn = _conn()
+    conn.execute(
+        "INSERT INTO gap_search_run (gap_id, source, query, year_from, year_to, max_results, "
+        "total_results, results_json, error, searched_at) VALUES (?, 'OpenAlex', ?, ?, ?, ?, ?, ?, ?, ?)",
+        (gap_id, query, year_from, year_to, max_results, total_results,
+         json.dumps(results, ensure_ascii=False), error, _now()),
+    )
+    conn.commit()
+
+
+def get_gap_investigation(session_id: str, gap_id: int) -> dict | None:
+    conn = _conn()
+    row = conn.execute(
+        "SELECT * FROM gap_investigation WHERE session_id = ? AND gap_id = ?",
+        (session_id, gap_id),
+    ).fetchone()
+    if row is None:
+        return None
+    runs = conn.execute(
+        "SELECT * FROM gap_search_run WHERE gap_id = ? ORDER BY run_id", (gap_id,)
+    ).fetchall()
+    reviews = conn.execute(
+        "SELECT * FROM gap_paper_review WHERE gap_id = ?", (gap_id,)
+    ).fetchall()
+    review_map = {r["paper_id"]: {"decision": r["decision"], "note": r["note"],
+                                  "reviewed_at": r["reviewed_at"]} for r in reviews}
+    seen: set[str] = set()
+    papers = []
+    for run in runs:
+        for paper in json.loads(run["results_json"]):
+            if paper["paper_id"] not in seen:
+                seen.add(paper["paper_id"])
+                papers.append({**paper, "review": review_map.get(paper["paper_id"])})
+    search_runs = [
+        {**{key: run[key] for key in (
+            "run_id", "source", "query", "year_from", "year_to", "max_results",
+            "total_results", "error", "searched_at",
+        )}, "result_ids": [paper["paper_id"] for paper in json.loads(run["results_json"])]}
+        for run in runs
+    ]
+    current = get_session(session_id)
+    stale = current is None or row["corpus_version"] != current["corpus_version"]
+    decisions = [p["review"]["decision"] for p in papers if p["review"]]
+    if stale:
+        assessment = "stale_corpus"
+    elif any(run["error"] for run in runs):
+        assessment = "search_incomplete"
+    elif "addresses" in decisions:
+        assessment = "counterexample_found"
+    elif len(decisions) < len(papers) or "unclear" in decisions:
+        assessment = "review_needed"
+    else:
+        assessment = "no_counterexample_in_searched_results"
+    return {
+        "gap_id": gap_id, "session_id": session_id, "hypothesis": row["hypothesis"],
+        "eligibility_criteria": row["eligibility_criteria"],
+        "rationale": row["rationale"], "source_paper_ids": json.loads(row["source_paper_ids_json"]),
+        "corpus_version": row["corpus_version"], "stale": stale,
+        "assessment": assessment, "status": row["status"], "created_at": row["created_at"],
+        "updated_at": row["updated_at"], "search_runs": search_runs, "papers": papers,
+        "scope_note": "Chỉ OpenAlex và các kết quả đã tải; metadata/abstract không chứng minh toàn lĩnh vực chưa có nghiên cứu.",
+    }
+
+
+def list_gap_investigations(session_id: str) -> list[dict]:
+    rows = _conn().execute(
+        "SELECT gap_id FROM gap_investigation WHERE session_id = ? ORDER BY gap_id DESC", (session_id,)
+    ).fetchall()
+    return [get_gap_investigation(session_id, int(row["gap_id"])) for row in rows]
+
+
+def review_gap_paper(session_id: str, gap_id: int, paper_id: str, decision: str, note: str) -> dict | None:
+    gap = get_gap_investigation(session_id, gap_id)
+    if gap is None or paper_id not in {p["paper_id"] for p in gap["papers"]}:
+        return None
+    if gap["stale"]:
+        raise ValueError("Corpus đã thay đổi; hãy chạy cuộc kiểm tra mới.")
+    if gap["status"] != "unreviewed":
+        raise ValueError("Cuộc kiểm tra đã chốt; hãy tạo cuộc kiểm tra mới để sửa kết luận.")
+    if decision != "unclear" and not note.strip():
+        raise ValueError("Cần ghi lý do phân loại bài báo.")
+    conn = _conn()
+    conn.execute(
+        "INSERT INTO gap_paper_review (gap_id, paper_id, decision, note, reviewed_at) VALUES (?, ?, ?, ?, ?) "
+        "ON CONFLICT (gap_id, paper_id) DO UPDATE SET decision=excluded.decision, "
+        "note=excluded.note, reviewed_at=excluded.reviewed_at",
+        (gap_id, paper_id, decision, note, _now()),
+    )
+    conn.execute("UPDATE gap_investigation SET status = 'unreviewed', updated_at = ? WHERE gap_id = ?",
+                 (_now(), gap_id))
+    conn.commit()
+    return get_gap_investigation(session_id, gap_id)
+
+
+def finalize_gap_investigation(session_id: str, gap_id: int, status: str) -> dict | None:
+    gap = get_gap_investigation(session_id, gap_id)
+    if gap is None:
+        return None
+    if gap["stale"] or gap["assessment"] in ("search_incomplete", "review_needed"):
+        raise ValueError("Chưa thể duyệt: corpus đã đổi, tìm kiếm lỗi hoặc còn bài chưa được phân loại.")
+    if status == "bounded_gap" and gap["assessment"] != "no_counterexample_in_searched_results":
+        raise ValueError("Đã tìm thấy bài phản chứng; không thể duyệt là gap trong phạm vi tìm kiếm.")
+    if status == "refuted" and gap["assessment"] != "counterexample_found":
+        raise ValueError("Cần đánh dấu ít nhất một bài là đã nghiên cứu hướng này.")
+    conn = _conn()
+    conn.execute("UPDATE gap_investigation SET status = ?, updated_at = ? WHERE gap_id = ?",
+                 (status, _now(), gap_id))
+    conn.commit()
+    return get_gap_investigation(session_id, gap_id)
 
 
 def create_session(research_question: str, session_id: str, user_id: str = "") -> dict:
@@ -358,7 +531,16 @@ def delete_session(session_id: str, user_id: str) -> bool:
             "(SELECT approval_id FROM approval_snapshot WHERE session_id = ?)",
             (session_id,),
         )
+        conn.execute(
+            "DELETE FROM gap_paper_review WHERE gap_id IN "
+            "(SELECT gap_id FROM gap_investigation WHERE session_id = ?)", (session_id,),
+        )
+        conn.execute(
+            "DELETE FROM gap_search_run WHERE gap_id IN "
+            "(SELECT gap_id FROM gap_investigation WHERE session_id = ?)", (session_id,),
+        )
         for table in (
+            "gap_investigation",
             "approval_snapshot",
             "review_draft",
             "rag_exchange",

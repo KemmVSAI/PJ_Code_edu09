@@ -35,7 +35,7 @@ export function ResearchToolsPanel({
     removeFromSession,
     searchHistory,
     clearSearchHistory,
-    runSearch,
+    selectSearchHistory,
     setView,
   } = workspace;
 
@@ -124,7 +124,9 @@ export function ResearchToolsPanel({
                     className="mt-1"
                     checked={selectedIds.includes(paper.id)}
                     onCheckedChange={() => toggleSelected(paper.id)}
-                    aria-label={t("toolsPanel.useInChat", { title: paper.title })}
+                    aria-label={t("toolsPanel.useInChat", {
+                      title: paper.title,
+                    })}
                   />
                   <button
                     type="button"
@@ -196,7 +198,8 @@ export function ResearchToolsPanel({
                 <button
                   type="button"
                   onClick={() => {
-                    runSearch(entry.form, 10);
+                    selectSearchHistory(entry.id);
+                    setView("search");
                     onNavigate?.();
                   }}
                   className="flex w-full flex-col rounded-lg px-3 py-2 text-left transition-colors hover:bg-accent"

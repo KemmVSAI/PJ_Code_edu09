@@ -78,8 +78,16 @@ export function CompareView({
           <div className="flex gap-1 rounded-lg bg-muted p-1 md:hidden">
             {(
               [
-                { value: "summaries", labelKey: "compare.summariesTab", icon: FileText },
-                { value: "matrix", labelKey: "compare.matrixTab", icon: Columns3 },
+                {
+                  value: "summaries",
+                  labelKey: "compare.summariesTab",
+                  icon: FileText,
+                },
+                {
+                  value: "matrix",
+                  labelKey: "compare.matrixTab",
+                  icon: Columns3,
+                },
               ] as const
             ).map(({ value, labelKey, icon: Icon }) => (
               <button
@@ -128,7 +136,7 @@ export function CompareView({
             bảng nhiều cột min-w-max nhốt 50% là chật) */}
         <div
           className={cn(
-            "min-h-0 w-full shrink-0 overflow-y-auto @container md:w-[340px] md:border-r md:border-border lg:w-[380px]",
+            "w-full shrink-0 @container md:w-[340px] md:border-r md:border-border lg:w-[380px]",
             focusPanel === "matrix" && "hidden md:block",
           )}
         >
@@ -143,7 +151,7 @@ export function CompareView({
         {/* Phải: Matrix — chiếm phần rộng còn lại, cell tự nở theo nội dung */}
         <div
           className={cn(
-            "min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-hidden",
+            "min-w-0 flex-1 overflow-x-auto",
             focusPanel === "summaries" && "hidden md:block",
           )}
         >
@@ -158,7 +166,10 @@ export function CompareView({
       {/* Modal phóng to (feedback 05/12): hiển thị lại CÙNG component gần
           full-screen — cùng review state nên edit/approve/generate trong modal
           vẫn sync với view thường. Màn nhỏ modal chiếm hết viewport. */}
-      <Dialog open={expanded !== null} onOpenChange={(open) => !open && setExpanded(null)}>
+      <Dialog
+        open={expanded !== null}
+        onOpenChange={(open) => !open && setExpanded(null)}
+      >
         <DialogContent className="flex h-[95dvh] w-[95vw] max-w-[95vw] flex-col gap-0 overflow-hidden p-0 sm:rounded-xl">
           <DialogHeader className="shrink-0 border-b border-border px-5 py-3">
             <DialogTitle className="text-base">

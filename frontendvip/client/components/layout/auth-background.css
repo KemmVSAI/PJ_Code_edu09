@@ -1,0 +1,118 @@
+.lucian-auth-surface .auth-gradient {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(
+    120deg,
+    #f9fbff 6%,
+    #edf2ff 30%,
+    #f7edff 55%,
+    #e8f7f6 78%,
+    #f9fbff 100%
+  );
+  background-size: 400% 400%;
+  pointer-events: none;
+}
+
+.dark .lucian-auth-surface .auth-gradient {
+  background: linear-gradient(
+    120deg,
+    #0c1427 6%,
+    #1b2546 30%,
+    #261d43 55%,
+    #12303c 78%,
+    #0c1427 100%
+  );
+  background-size: 400% 400%;
+}
+
+.auth-floating-dots {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.auth-floating-dots span {
+  position: absolute;
+  width: 8px;
+  aspect-ratio: 1;
+  border: 1px solid hsl(var(--primary) / 0.3);
+  border-radius: 50%;
+  background: hsl(var(--primary) / 0.22);
+  box-shadow: 0 0 18px hsl(var(--primary) / 0.22);
+  animation: auth-dot-drift 9s ease-in-out infinite alternate;
+}
+
+.auth-floating-dots span:nth-child(1) {
+  top: 13%;
+  left: 7%;
+  width: 10px;
+  animation-delay: -1s;
+}
+.auth-floating-dots span:nth-child(2) {
+  top: 23%;
+  left: 89%;
+  width: 6px;
+  animation-delay: -5s;
+}
+.auth-floating-dots span:nth-child(3) {
+  top: 40%;
+  left: 3%;
+  width: 5px;
+  animation-delay: -3s;
+}
+.auth-floating-dots span:nth-child(4) {
+  top: 56%;
+  left: 94%;
+  width: 12px;
+  animation-delay: -7s;
+}
+.auth-floating-dots span:nth-child(5) {
+  top: 77%;
+  left: 10%;
+  width: 7px;
+  animation-delay: -2s;
+}
+.auth-floating-dots span:nth-child(6) {
+  top: 88%;
+  left: 84%;
+  width: 9px;
+  animation-delay: -6s;
+}
+.auth-floating-dots span:nth-child(7) {
+  top: 7%;
+  left: 70%;
+  width: 4px;
+  animation-delay: -4s;
+}
+.auth-floating-dots span:nth-child(8) {
+  top: 69%;
+  left: 80%;
+  width: 5px;
+  animation-delay: -8s;
+}
+.auth-floating-dots span:nth-child(9) {
+  top: 94%;
+  left: 36%;
+  width: 4px;
+  animation-delay: -3.5s;
+}
+
+@keyframes auth-dot-drift {
+  from {
+    transform: translate3d(-7px, 8px, 0);
+    opacity: 0.45;
+  }
+  to {
+    transform: translate3d(10px, -15px, 0);
+    opacity: 0.95;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-floating-dots span {
+    animation: none;
+  }
+}
