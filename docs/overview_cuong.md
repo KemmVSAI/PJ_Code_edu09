@@ -63,3 +63,33 @@ phải là cách che lỗi hệ thống.
 - Quota LLM miễn phí thấp, hết quota thì các bước dùng AI báo lỗi.
 - Nếu LLM judge bị lỗi thì claim giữ nguyên mức đánh giá cũ, nghĩa là lớp kiểm
   tra này không phải lúc nào cũng chạy.
+
+## 6. Kết quả chạy thử ngày 08/12/2026
+
+Chạy bằng script gọi API (không kiểm tra giao diện), commit `8ceef22`, database
+tạm, OpenAlex `live`, LLM qua OpenRouter. Response thô:
+[manual-run-2026-12-08.json](../eval/results/manual-run-2026-12-08.json).
+
+| Ca | Nội dung | Kết quả quan sát được |
+|---|---|---|
+| MT-06 | Đăng ký, đăng xuất, đăng nhập | Đạt. Token cũ bị từ chối (401), sai mật khẩu trả 401 |
+| MT-07 | User B truy cập session của user A | Đạt. Cả 3 đường dẫn trả 404, danh sách của B rỗng |
+| MT-08 | Lọc theo năm và tác giả | Đạt. Lọc 2023–2024 có 7097 kết quả, bỏ lọc là 52996 |
+| MT-12 | Sàng lọc AI và quyết định của người | Đạt. Có nhãn, lý do, trích dẫn; quyết định còn sau khi tải lại |
+| MT-13 | Hỏi đáp trong phạm vi corpus | Đạt. Trích dẫn đúng bài trong corpus |
+| MT-14 | Khởi động lại backend | Đạt. Giữ đủ 2 bài, thêm lại không bị trùng |
+| MT-15 | Vượt giới hạn đăng nhập | Đạt. Lần thứ 11 trả 429 kèm `Retry-After: 60` |
+
+MT-09 đến MT-11 chưa chạy.
+
+### Điểm cần xem thêm
+
+Hỏi cùng một ý bằng tiếng Anh và tiếng Việt trên cùng một bài trong corpus:
+
+- Tiếng Anh: `insufficient_evidence`, câu trả lời nói rõ abstract không giải
+  thích cơ chế.
+- Tiếng Việt: `sufficient_evidence`, dùng cùng hai đoạn trích nhưng không nêu
+  hạn chế đó.
+
+Mới chạy mỗi câu một lần nên chưa kết luận được là do ngôn ngữ hay do LLM trả
+lời không ổn định. Cần chạy lặp lại nhiều lần để so sánh.
