@@ -105,6 +105,7 @@
 | Member | Task | Output |
 |--------|------|--------|
 | Việt | Thêm 3 biến LANGCHAIN_* vào Railway Variables → trace production tự đẩy về project ai20k-agent trên smith.langchain.com (deliverable #4 phủ cả local lẫn production) | Railway Variables (ops) |
+| Việt | Grafana Cloud production: scrape config HTTPS (/metrics Railway) + hướng dẫn 3 bước (stack → hosted Prometheus scrape → import dashboard) | observability/prometheus-cloud.yml + docs/grafana-cloud-production.md |
 
 ### 2026-12-06 (bổ sung) — Vá 2 gap bằng chứng G3
 
