@@ -31,12 +31,15 @@ Trong cấu hình Hosted Prometheus scrape:
 | Scrape URL / Target | `https://<railway-domain>/metrics` — domain thật xem ở Railway → Service → Settings → Networking (hiện tại `pjcodeedu09-production-c28315b6.up.railway.app`) |
 | Scheme | `https` |
 | Scrape interval | `30s` |
+| Authentication | **Bearer Token** = giá trị biến `METRICS_BEARER_TOKEN` đã đặt trên Railway (Basic auth với password = token cũng được chấp nhận) |
 
 Lưu lại → đợi 1–2 phút → **Explore → Prometheus** → query thử
 `http_requests_total` → thấy series với label `job="litreview-backend-production"`.
 
-> Nếu Railway bật bảo vệ `/metrics` sau này: thêm Basic auth trong scrape config
-> (user/password) và đặt biến tương ứng ở Railway. Hiện `/metrics` public.
+> **Auth /metrics (commit `ce35dcb`):** khi Railway đặt biến `METRICS_BEARER_TOKEN`,
+> backend trả 401 cho request không mang đúng token (Bearer hoặc Basic password=token)
+> — scrape job phải điền cùng giá trị ở trường Authentication. Dev/test không đặt
+> biến → `/metrics` vẫn public như cũ. Thiếu/sai token → 401 + log FAILED.
 
 ## 3. Import dashboard (≈1 phút)
 

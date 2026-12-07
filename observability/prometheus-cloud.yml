@@ -28,9 +28,13 @@ scrape_configs:
   - job_name: litreview-backend-production
     metrics_path: /metrics
     scheme: https
-    # basic_auth:
-    #   username: <metrics-user>
-    #   password: <metrics-secret>
+    # Backend production đọc METRICS_BEARER_TOKEN — khi Railway đặt biến này,
+    # /metrics trả 401 cho request không có token. Mở comment khối bearer_token
+    # và điền cùng giá trị:
+    # authorization:
+    #   type: Bearer
+    #   credentials: <METRICS_BEARER_TOKEN>
+    # (hoặc basic_auth: username bất kỳ, password = METRICS_BEARER_TOKEN)
     static_configs:
       - targets: ["pjcodeedu09-production-c28315b6.up.railway.app"]
 
