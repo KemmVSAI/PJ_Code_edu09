@@ -70,5 +70,5 @@ flowchart TD
 | Agent chat | LangGraph 1.x (`agents/graph.py`) | ReAct harness + HITL interrupt cho risky tools |
 | LLM | Gemini / OpenRouter / OpenAI-compatible | Cascade router: model rẻ (classify) / mạnh (generate) / judge khác generator; key rotation CSV (429/402 cooldown); NLI check claims (judge) |
 | Nguồn dữ liệu | OpenAlex API | Metadata + abstract công khai; `OPENALEX_MOCK=true` cho test không cần network |
-| CI | GitHub Actions (self-hosted) | ruff + pytest 334 test (mock provider, không gọi LLM thật) |
+| CI | GitHub Actions (self-hosted) | ruff + pytest 339 test (mock provider, không gọi LLM thật) |
 | Observability | `src/observability.py` + Prometheus/Grafana/Jaeger | `/metrics` + 4 chỉ số LLM/rate-limit; OTel trace (OTEL_ENABLED); LangSmith env-only |

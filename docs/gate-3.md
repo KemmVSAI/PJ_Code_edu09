@@ -20,7 +20,7 @@ với người dùng thật.
 | # | Deliverable | Trạng thái | Bằng chứng chính |
 |---|---|---|---|
 | 1 | Deployed production URL | ✅ **Hoàn thành 04/12** | FE https://litreview-107.vercel.app · BE https://pjcodeedu09-production-c28315b6.up.railway.app (smoke test pass) |
-| 2 | Evaluation Metrics | ✅ **Hoàn thành** | 5 metric đo trên LLM thật + E2E 14/14 + pytest 334/334 |
+| 2 | Evaluation Metrics | ✅ **Hoàn thành** | 5 metric đo trên LLM thật + E2E 14/14 + pytest 339/339 |
 | 3 | Guardrails & Safety | ✅ **Hoàn thành** | 4 tầng guardrails + MT-04 0 leak + auth scrypt + ownership 40/40 |
 | 4 | Reliability | ✅ **Hoàn thành** | Timeout/retry/fallback/rotation + Prometheus/Grafana/Jaeger/LangSmith + load test 20u 0 lỗi 5xx |
 | 5 | Cost & Performance report | ✅ **Hoàn thành** | Bảng 8 tradeoff + 7 metric vận hành + load test p50 5ms |
@@ -38,7 +38,7 @@ output. Kết quả raw lưu `eval/results/`, chạy lại được (hướng d�
 | Screening Macro-F1 | ≥ 0.80 | **0.805 ✅** (53 paper human-annotated + adjudicated, 0 technical failure; Relevant F1 **0.857**, Not Relevant **0.927**, Partially Relevant 0.632) — đạt nhờ **prompt v2 boundary-calibrated**: rule "contribution ON the question's focus" + few-shot tách mitigation-for-RAG vs mitigation-for-general-LLM | ✅ || Citation Traceability | 1.0 | **1.0** (6/6 claims resolve về paper trong corpus) | ✅ |
 | RAG Abstention | out-of-scope phải từ chối | **2/2 pass** — in-scope `sufficient_evidence` + citation; out-of-scope `no_matching_evidence`, 0 citations, 0 số bịa | ✅ |
 | E2E Task Completion | 8 kịch bản PRD 15.3 | **14/14 PASS** (happy path + 7 nhánh chặn tiêu cực đúng FR) | ✅ |
-| Test suite | mọi AC có test | **334/334 pytest** (mock LLM — không tốn quota; gồm 58 test Guardrails & Safety của PR #35 + 8 test rate limit + 10 test over-block/prevention + 23 test workflow tools + 3 test hội thoại nhiều lượt) + vitest 13/13 + tsc 0 lỗi | ✅ |
+| Test suite | mọi AC có test | **339/339 pytest** (mock LLM — không tốn quota; gồm 58 test Guardrails & Safety của PR #35 + 8 test rate limit + 10 test over-block/prevention + 23 test workflow tools + 3 test hội thoại nhiều lượt) + vitest 13/13 + tsc 0 lỗi | ✅ |
 
 Bằng chứng chi tiết: [screening_f1_report.json](../eval/results/screening_f1_report.json) ·
 [output_metrics_report.json](../eval/results/output_metrics_report.json) ·
@@ -174,7 +174,7 @@ trả lời bộ câu hỏi feedback form (kịch bản + phiếu đo:
 - CORS preflight từ Vercel origin → `access-control-allow-origin: https://litreview-107.vercel.app` ✅
 - Register user mới → 201 + token ✅
 - Login + tạo session + AI-assisted search ("Tìm giúp tôi các bài về giảm hallucination trong RAG") → **5 kết quả đúng đề tài + interpreted_query** ✅
-- `/metrics` (Prometheus) reachable ✅
+- `/metrics` (Prometheus) reachable ✅ — từ 08/12 yêu cầu Bearer `METRICS_BEARER_TOKEN` khi Railway đặt biến (401 khi thiếu/sai — 5 test riêng)
 - BibTeX/RIS endpoint 200 ✅
 - Login sai → 401 "Email hoặc mật khẩu không đúng" (không tiết lộ field nào sai) ✅
 
@@ -183,13 +183,13 @@ trả lời bộ câu hỏi feedback form (kịch bản + phiếu đo:
 | Thành phần | Sẵn có |
 |---|---|
 | Backend | [Dockerfile](../Dockerfile) multi-stage + healthcheck + non-root user; [docker-compose.yml](../docker-compose.yml) |
-| Frontend | [frontendvip/netlify.toml](../frontendvip/netlify.toml) cấu hình sẵn (build + redirect SPA) |
+| Frontend | [frontendvip/vercel.json](../frontendvip/vercel.json) (đang dùng) + [netlify.toml](../frontendvip/netlify.toml) dự phòng (build + redirect SPA) |
 | Env | `.env.example` đầy đủ; `DATABASE_URL` ghi rõ dùng SQLite local |
 | Reliability khi live | timeout/retry/fallback đã test; `/health` trả `openalex_mode` |
 
-**Còn làm (ước lượng 1 buổi):** deploy backend Render/Railway (connect repo →
-set env → deploy) + frontend Netlify (connect → build) + smoke test theo
-[test_report.md](test_report.md) mục 2.
+**Deploy đã xong 04/12** (FE Vercel + BE Railway — bảng đầu mục này); Observatory
+production bổ sung sau: Grafana Cloud scrape 08/12 (bảng 4.1), LangSmith
+production 07/12 (bảng 4.1), `/metrics` bearer auth `ce35dcb`.
 
 ---
 

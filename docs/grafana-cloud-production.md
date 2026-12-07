@@ -12,8 +12,10 @@
 | Grafana Cloud + scrape HTTPS | **không cần** | free tier | **production** ✅ |
 | Self-host Prometheus + Grafana trên Railway | cần thêm 2 service | ~$5–10/tháng | overkill cho Gate 3 |
 
-Production `/metrics` là HTTPS public → hosted Prometheus của Grafana Cloud scrape
-trực tiếp được, không cần cài agent vào Railway.
+Production `/metrics` là HTTPS — hosted Prometheus của Grafana Cloud scrape
+trực tiếp được, không cần cài agent vào Railway. Khi Railway đặt biến
+`METRICS_BEARER_TOKEN`, scrape job phải mang token đó (mục 2); dev/test không
+đặt biến thì `/metrics` public.
 
 ## 1. Tạo stack (≈3 phút)
 
@@ -34,7 +36,11 @@ Trong cấu hình Hosted Prometheus scrape:
 | Authentication | **Bearer Token** = giá trị biến `METRICS_BEARER_TOKEN` đã đặt trên Railway (Basic auth với password = token cũng được chấp nhận) |
 
 Lưu lại → đợi 1–2 phút → **Explore → Prometheus** → query thử
-`http_requests_total` → thấy series với label `job="litreview-backend-production"`.
+`up{scrape_job="litreview-railway-prod"}` → phải ra `1`.
+
+> **Tên job thực tế đang chạy:** `litreview-railway-prod` (stack
+> `grafanacloud-cosmicgelato3295`). Nếu bạn đặt job name khác khi tạo scrape,
+> thay label cho khớp khi query.
 
 > **Auth /metrics (commit `ce35dcb`):** khi Railway đặt biến `METRICS_BEARER_TOKEN`,
 > backend trả 401 cho request không mang đúng token (Bearer hoặc Basic password=token)
@@ -50,10 +56,13 @@ Lưu lại → đợi 1–2 phút → **Explore → Prometheus** → query thử
    - LLM calls/errors/latency P50-P95 theo task (classify/generate/judge)
    - Rate-limit hits, HTTP rate + P95, 5xx rate
 
-## 4. Bằng chứng nộp bài (sau khi import)
+## 4. Bằng chứng nộp bài (ĐÃ LÀM — 08/12)
 
-1. Chụp screenshot dashboard có số liệu production → `eval/results/observability/grafana-cloud-production.png`
-2. Ghi vào [gate-3.md](../docs/gate-3.md) bảng 4.1 dòng Grafana: link screenshot + ghi "production scrape qua Grafana Cloud"
+1. ✅ Chạy [scripts/grafana_warmup.py](../scripts/grafana_warmup.py) tạo traffic
+   thật (429 rate-limit + LLM screening) → panels có số liệu
+2. ✅ Chụp screenshot dashboard → `eval/results/observability/grafana-cloud/`
+   (4 ảnh: scrape status `up=1`, LLM metrics, HTTP metrics, tổng quan)
+3. ✅ Ghi vào [gate-3.md](gate-3.md) bảng 4.1 dòng "Grafana Cloud production (08/12)"
 
 ## 5. Jaeger production (tuỳ chọn — không làm cũng không mất điểm)
 
