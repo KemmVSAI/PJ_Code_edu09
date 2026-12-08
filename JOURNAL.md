@@ -142,8 +142,8 @@
 - Merge nhánh lesylongnhat (claim verification + search mới-first + claim
   editor + Vite proxy) — giải 2 conflict (api.ts SSE event type, generator_service
   evidence verification: contiguous cho VERIFY + fuzzy evidence-match cho TÌM
-  paper); pytest 339/339 · ruff · tsc · vitest 13 · vite build · api_match 0 miss
-- Docs sync: 283→339 test (README, test_report, gate-2/3, checklist,
+  paper); pytest 345/345 · ruff · tsc · vitest 13 · vite build · api_match 0 miss
+- Docs sync: 283→345 test (README, test_report, gate-2/3, checklist,
   architecture_diagram, PROJECT_CONTEXT), 43 endpoint + 10 tools + claim editor
   (handover), feedback_to_changes mục 5 (10 thay đổi vòng audit 05/12),
   env var LLM_MAX_TOKENS_* trong README khớp .env.example mới

@@ -66,7 +66,7 @@ frontendvip/client/
 ```powershell
 ruff check src/ tests/        # CI dùng ruff MỚI HƠN local — nếu local pass mà
                               # CI fail I001: chạy `ruff --fix` rồi xem lại
-pytest tests/ -q              # 339 test, không cần API key
+pytest tests/ -q              # 345 test, không cần API key
 cd frontendvip; npx tsc --noEmit; npx vitest --run   # FE
 ```
 

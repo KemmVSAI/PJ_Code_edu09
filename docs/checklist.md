@@ -10,7 +10,7 @@ Kết quả đọc/kiểm tra các file `.md` trên `main` (`e1fd848`). Tick và
 > ghi minh bạch "chưa" + kit sẵn sàng. README/gate-2/handover đã liên kết.
 > Cập nhật 29/11: đã xử lý thêm prd.md frontend TBD (Q-01 đóng) + eval/README.md.
 > Cập nhật 04/12: Gate 3 **6/6 ✅** (URL production + pilot 15 FB); Macro-F1
-> **0.805 đạt target**; đồng bộ số liệu (339 test, F1, URL, provider gemini)
+> **0.805 đạt target**; đồng bộ số liệu (345 test, F1, URL, provider gemini)
 > trên 10 file docs. Còn lại: nothing blocking.
 
 - [x] **README.md** — ✅ 27/11: gộp phần "Bắt đầu" trùng lặp, xóa nhánh template (OPENAI_API_KEY, "repo tự sinh") từ dòng ~171 đến hết mục "Bắt đầu" thứ hai (~249). Phần này trùng và mâu thuẫn với phần LitReview phía trên (còn `OPENAI_API_KEY`, "hệ thống tự sinh repo cho đội…"). Giữ lại mục "Thành viên và vai trò".

@@ -174,7 +174,7 @@ export) tốn ~8-10 calls. Nếu giữa demo gặp 429 → hệ thống trả `c
 ### 9. Chạy test + eval
 
 ```bash
-make test                # pytest 339 test (không cần API key)
+make test                # pytest 345 test (không cần API key)
 make lint                # ruff
 make eval                # eval offline stub
 python scripts/run_e2e_scenarios.py   # E2E 8 kịch bản — cần backend + key (≈20 LLM calls)
@@ -260,7 +260,7 @@ src/
   observability.py   Prometheus /metrics (4 chỉ số LLM) + OTel → Jaeger
   config.py          Pydantic Settings
   main.py            App entry point
-tests/               pytest suite (339 test, mock LLM)
+tests/               pytest suite (345 test, mock LLM)
 scripts/             Hook ghi log AI + eval/E2E scripts
 frontendvip/         Frontend React 18 + Vite + TS (pnpm)
   client/pages/      Route components
@@ -326,7 +326,7 @@ bằng bất kỳ markdown viewer nào.
 | Backend | FastAPI ≥0.141 + Uvicorn |
 | LLM | OpenRouter / Gemini / OpenAI-compatible API, key rotation CSV, cascade classify/generate/judge |
 | Giao diện | React 18 + Vite + TypeScript + TailwindCSS (frontendvip/, pnpm) |
-| Lint / test | ruff + pytest (339 test) + vitest + tsc |
+| Lint / test | ruff + pytest (345 test) + vitest + tsc |
 | DevOps | Docker + GitHub Actions (self-hosted runner) |
 
 ## AI usage logging
