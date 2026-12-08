@@ -1,4 +1,7 @@
-from src.services.generator_service import GeneratedClaim, _resolve_claim_citations
+import asyncio
+from types import SimpleNamespace
+
+from src.services.generator_service import GeneratedClaim, _resolve_claim_citations, nli_check_claims
 from src.services.session_store import PaperOut
 
 
@@ -70,3 +73,33 @@ def test_verbatim_evidence_can_support_cited_claim():
 
     assert result["support_status"] == "supported"
     assert len(result["evidence_snippets"]) == 1
+
+
+def test_recovered_abstract_passage_is_only_evidence_after_judge_approval(monkeypatch):
+    import src.services.generator_service as generator_service
+
+    result = _resolve_claim_citations(
+        [
+            GeneratedClaim(
+                claim_text="Retrieval augmented generation combines search and language models.",
+                claim_type="factual",
+                citation_titles=["Retrieval augmented generation"],
+                evidence_snippets=["Language models use search."],
+            )
+        ],
+        [_paper()],
+        {},
+    )[0]
+    assert result["support_status"] == "unsupported"
+    assert result["evidence_snippets"] == []
+
+    async def approve_candidate(_llm, _prompt):
+        return SimpleNamespace(content='{"verdict": "supported"}')
+
+    monkeypatch.setattr(generator_service, "get_llm", lambda _task: object())
+    monkeypatch.setattr(generator_service, "limited_ainvoke", approve_candidate)
+    checked = asyncio.run(nli_check_claims([result]))[0]
+
+    assert checked["support_status"] == "supported"
+    assert checked["evidence_snippets"] == [_paper().abstract]
+    assert "_candidate_passage" not in checked
