@@ -77,6 +77,8 @@ Các biến bắt buộc / hay dùng:
 | `MODEL_JUDGE` | model chấm eval — **phải khác** `MODEL_GENERATE` | nên đặt |
 | `LLM_MAX_TOKENS_CLASSIFY` / `LLM_MAX_TOKENS_GENERATE` | max_tokens theo task (model reasoning cần cao) | mặc định ổn |
 | `OPENALEX_MOCK` | `true` = dữ liệu mẫu 3 paper, không cần network (UI sẽ hiện banner cảnh báo) | tuỳ chọn |
+| `METRICS_BEARER_TOKEN` | bảo vệ `/metrics` — đặt trên Railway production, scrape job Grafana Cloud dùng Bearer cùng giá trị (rỗng = public, dev/test) | tuỳ chọn |
+| `LANGCHAIN_TRACING_V2` / `LANGCHAIN_API_KEY` / `LANGCHAIN_PROJECT` | LangSmith trace mọi LLM call (local + Railway cùng 3 biến) | nên đặt |
 | `AI_LOG_API_KEY` | key log AI từ [dashboard Phoenix](https://phoenix.note.transformerlabs.ai/api-keys) | ✅ cho chấm điểm |
 | `CORS_ORIGINS` | origin frontend được phép gọi API | mặc định ổn |
 
@@ -172,7 +174,7 @@ export) tốn ~8-10 calls. Nếu giữa demo gặp 429 → hệ thống trả `c
 ### 9. Chạy test + eval
 
 ```bash
-make test                # pytest 334 test (không cần API key)
+make test                # pytest 339 test (không cần API key)
 make lint                # ruff
 make eval                # eval offline stub
 python scripts/run_e2e_scenarios.py   # E2E 8 kịch bản — cần backend + key (≈20 LLM calls)
@@ -254,10 +256,11 @@ src/
   models/schemas.py  Pydantic schemas
   services/          session_store (SQLite), openalex, venue_quality,
                      ranking_service, screening, summary, rag, generator,
-                     auth_service, llm, docx
+                     auth_service, llm, docx, query_preprocess, bibtex
+  observability.py   Prometheus /metrics (4 chỉ số LLM) + OTel → Jaeger
   config.py          Pydantic Settings
   main.py            App entry point
-tests/               pytest suite (334 test, mock LLM)
+tests/               pytest suite (339 test, mock LLM)
 scripts/             Hook ghi log AI + eval/E2E scripts
 frontendvip/         Frontend React 18 + Vite + TS (pnpm)
   client/pages/      Route components
@@ -323,7 +326,7 @@ bằng bất kỳ markdown viewer nào.
 | Backend | FastAPI ≥0.141 + Uvicorn |
 | LLM | OpenRouter / Gemini / OpenAI-compatible API, key rotation CSV, cascade classify/generate/judge |
 | Giao diện | React 18 + Vite + TypeScript + TailwindCSS (frontendvip/, pnpm) |
-| Lint / test | ruff + pytest (334 test) + vitest + tsc |
+| Lint / test | ruff + pytest (339 test) + vitest + tsc |
 | DevOps | Docker + GitHub Actions (self-hosted runner) |
 
 ## AI usage logging

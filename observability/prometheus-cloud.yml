@@ -1,0 +1,46 @@
+# Prometheus config — scrape PRODUCTION Railway (dùng cho Grafana Cloud hoặc
+# Prometheus local muốn theo dõi cả production).
+#
+# Cách dùng với GRAFANA CLOUD (khuyến nghị — không cần server riêng):
+#   Grafana Cloud đã có hosted Prometheus — KHÔNG chạy file này nữa. Thay vào đó:
+#   1. grafana.com → Grafana Cloud (free tier) → tạo stack
+#   2. Connections → Add new connection → "HTTP-based scraping" / hoặc dùng
+#      hosted Prometheus scrape config trên UI (Metrics endpoint):
+#        job_name: litreview-backend-production
+#        targets: https://pjcodeedu09-production-XXXX.up.railway.app/metrics
+#      (URL thật lấy từ Railway Settings → Domains)
+#   3. Dán dashboard JSON observability/grafana-dashboards/litreview-reliability.json
+#      vào Grafana Cloud → Dashboards → Import
+#
+# File này dành cho TỰ HOST Prometheus (local hoặc VPS) muốn scrape cả prod:
+#   prometheus --config.file=observability/prometheus-cloud.yml
+# credential: nếu Railway bật bảo vệ /metrics, khai báo basic_auth/password bên
+# dưới (hiện /metrics public — không cần auth; nếu mở auth thì bỏ comment).
+
+global:
+  scrape_interval: 30s
+  external_labels:
+    environment: production
+    project: litreview-agent
+
+scrape_configs:
+  # Production Railway — HTTPS public
+  - job_name: litreview-backend-production
+    metrics_path: /metrics
+    scheme: https
+    # Backend production đọc METRICS_BEARER_TOKEN — khi Railway đặt biến này,
+    # /metrics trả 401 cho request không có token. Mở comment khối bearer_token
+    # và điền cùng giá trị:
+    # authorization:
+    #   type: Bearer
+    #   credentials: <METRICS_BEARER_TOKEN>
+    # (hoặc basic_auth: username bất kỳ, password = METRICS_BEARER_TOKEN)
+    static_configs:
+      - targets: ["pjcodeedu09-production-c28315b6.up.railway.app"]
+
+  # Local Docker (giữ nguyên — xem cả 2 môi trường trong 1 dashboard)
+  - job_name: litreview-backend-local
+    metrics_path: /metrics
+    scheme: http
+    static_configs:
+      - targets: ["host.docker.internal:8000"]

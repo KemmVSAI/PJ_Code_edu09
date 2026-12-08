@@ -58,7 +58,7 @@ Mọi số liệu dưới đây chạy trên backend FastAPI thật với OpenRo
 
 > **Cập nhật 04/12** (sau Gate 3): số liệu bảng này là snapshot tại thời điểm Gate 2.
 > Hiện tại: Macro-F1 **0.805 đạt target** (53 paper human-adjudicated — xem
-> [gate-3.md](gate-3.md)); pytest **334 test**; `screening_f1_report.json` đã ghi
+> [gate-3.md](gate-3.md)); pytest **339 test**; `screening_f1_report.json` đã ghi
 > đè bằng run mới nhất.
 
 ### Manual acceptance (eval-evidence-template) — 5 test case qua UI/API thật

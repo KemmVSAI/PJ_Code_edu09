@@ -1,0 +1,95 @@
+# Tổng quan đề tài LitReview Agent (P-107, EDU-09)
+
+Ghi chép cách hiểu về đề tài và hệ thống, đối chiếu với code trong `src/`.
+
+## 1. Bài toán
+
+Làm literature review thủ công phải chuyển qua lại giữa công cụ tìm kiếm, bảng
+ghi chú, trình soạn thảo và công cụ citation. Tốn thời gian nhất là sàng lọc và
+đối chiếu nhiều bài báo. Khi dùng AI còn thêm một rủi ro: khó kiểm tra một nhận
+định AI viết ra có thật sự nằm trong nguồn hay không.
+
+Vì vậy trọng tâm của đề tài không phải là "AI viết hộ", mà là **mỗi nhận định
+phải truy được về bằng chứng, và con người quyết định cuối cùng**.
+
+## 2. Luồng nghiệp vụ
+
+```
+Câu hỏi nghiên cứu → Tìm trên OpenAlex → Xếp hạng → AI sàng lọc
+→ Người duyệt (Accept / Reject / Override) → Confirmed Corpus
+→ Tóm tắt + Hỏi đáp → Bản nháp → Phê duyệt → Xuất file
+```
+
+Confirmed Corpus là điểm chốt: tóm tắt, hỏi đáp và sinh bản nháp chỉ được dùng
+các bài đã qua người duyệt.
+
+## 3. Những chỗ dễ nhầm
+
+### Xếp hạng khác sàng lọc
+
+|             | Xếp hạng   | Sàng lọc                               |
+| ----------- | ---------- | -------------------------------------- |
+| Dùng LLM    | Không      | Có                                     |
+| Kết quả     | Điểm 0–100 | 1 trong 4 nhãn, kèm lý do và trích dẫn |
+| Tự loại bài | Không      | Không, chỉ đề xuất                     |
+
+Điểm xếp hạng = 0.45 × Semantic (TF-IDF) + 0.25 × Keyword (BM25)
+
+- 0.20 × Methodology + 0.10 × Recency. Bài thiếu abstract thì không bịa điểm:
+  các thành phần không tính được bị bỏ ra và trọng số được chuẩn hóa lại.
+
+### Lỗi kỹ thuật khác nhãn nghiệp vụ
+
+Bốn nhãn là Relevant, Partially Relevant, Not Relevant, Insufficient Evidence.
+Nếu LLM timeout hoặc trả sai schema thì trạng thái là `failed`/`timeout` và bài
+chưa có nhãn. "Insufficient Evidence" là kết luận về dữ liệu của bài báo, không
+phải là cách che lỗi hệ thống.
+
+## 4. Chống bịa thông tin
+
+- **Hỏi đáp (RAG):** abstract được cắt theo câu và truy xuất theo từ khóa, không
+  dùng vector DB. Không có bằng chứng phù hợp thì trả `no_matching_evidence`.
+- **Bản nháp:** từng claim được gắn với bài nguồn. Một LLM judge kiểm tra thêm
+  xem bằng chứng có thật sự hỗ trợ claim không.
+- **Phê duyệt:** còn claim `unsupported` thì không duyệt được. Claim bị người
+  dùng sửa tay cũng thành `unsupported` cho đến khi được kiểm tra lại.
+- **Xuất file:** nội dung hoặc tập bài đã đổi sau khi duyệt thì phải duyệt lại.
+- **Đầu vào:** có lớp chặn prompt injection cơ bản bằng regex.
+
+## 5. Giới hạn hiện tại
+
+- Chỉ dùng metadata và abstract, không đọc toàn văn PDF.
+- Chỉ một nguồn tìm kiếm là OpenAlex.
+- Quota LLM miễn phí thấp, hết quota thì các bước dùng AI báo lỗi.
+- Nếu LLM judge bị lỗi thì claim giữ nguyên mức đánh giá cũ, nghĩa là lớp kiểm
+  tra này không phải lúc nào cũng chạy.
+
+## 6. Kết quả chạy thử ngày 08/12/2026
+
+Chạy bằng script gọi API (không kiểm tra giao diện), commit `8ceef22`, database
+tạm, OpenAlex `live`, LLM qua OpenRouter. Response thô:
+[manual-run-2026-12-08.json](../eval/results/manual-run-2026-12-08.json).
+
+| Ca | Nội dung | Kết quả quan sát được |
+|---|---|---|
+| MT-06 | Đăng ký, đăng xuất, đăng nhập | Đạt. Token cũ bị từ chối (401), sai mật khẩu trả 401 |
+| MT-07 | User B truy cập session của user A | Đạt. Cả 3 đường dẫn trả 404, danh sách của B rỗng |
+| MT-08 | Lọc theo năm và tác giả | Đạt. Lọc 2023–2024 có 7097 kết quả, bỏ lọc là 52996 |
+| MT-12 | Sàng lọc AI và quyết định của người | Đạt. Có nhãn, lý do, trích dẫn; quyết định còn sau khi tải lại |
+| MT-13 | Hỏi đáp trong phạm vi corpus | Đạt. Trích dẫn đúng bài trong corpus |
+| MT-14 | Khởi động lại backend | Đạt. Giữ đủ 2 bài, thêm lại không bị trùng |
+| MT-15 | Vượt giới hạn đăng nhập | Đạt. Lần thứ 11 trả 429 kèm `Retry-After: 60` |
+
+MT-09 đến MT-11 chưa chạy.
+
+### Điểm cần xem thêm
+
+Hỏi cùng một ý bằng tiếng Anh và tiếng Việt trên cùng một bài trong corpus:
+
+- Tiếng Anh: `insufficient_evidence`, câu trả lời nói rõ abstract không giải
+  thích cơ chế.
+- Tiếng Việt: `sufficient_evidence`, dùng cùng hai đoạn trích nhưng không nêu
+  hạn chế đó.
+
+Mới chạy mỗi câu một lần nên chưa kết luận được là do ngôn ngữ hay do LLM trả
+lời không ổn định. Cần chạy lặp lại nhiều lần để so sánh.

@@ -20,7 +20,7 @@ với người dùng thật.
 | # | Deliverable | Trạng thái | Bằng chứng chính |
 |---|---|---|---|
 | 1 | Deployed production URL | ✅ **Hoàn thành 04/12** | FE https://litreview-107.vercel.app · BE https://pjcodeedu09-production-c28315b6.up.railway.app (smoke test pass) |
-| 2 | Evaluation Metrics | ✅ **Hoàn thành** | 5 metric đo trên LLM thật + E2E 14/14 + pytest 334/334 |
+| 2 | Evaluation Metrics | ✅ **Hoàn thành** | 5 metric đo trên LLM thật + E2E 14/14 + pytest 339/339 |
 | 3 | Guardrails & Safety | ✅ **Hoàn thành** | 4 tầng guardrails + MT-04 0 leak + auth scrypt + ownership 40/40 |
 | 4 | Reliability | ✅ **Hoàn thành** | Timeout/retry/fallback/rotation + Prometheus/Grafana/Jaeger/LangSmith + load test 20u 0 lỗi 5xx |
 | 5 | Cost & Performance report | ✅ **Hoàn thành** | Bảng 8 tradeoff + 7 metric vận hành + load test p50 5ms |
@@ -38,7 +38,7 @@ output. Kết quả raw lưu `eval/results/`, chạy lại được (hướng d�
 | Screening Macro-F1 | ≥ 0.80 | **0.805 ✅** (53 paper human-annotated + adjudicated, 0 technical failure; Relevant F1 **0.857**, Not Relevant **0.927**, Partially Relevant 0.632) — đạt nhờ **prompt v2 boundary-calibrated**: rule "contribution ON the question's focus" + few-shot tách mitigation-for-RAG vs mitigation-for-general-LLM | ✅ || Citation Traceability | 1.0 | **1.0** (6/6 claims resolve về paper trong corpus) | ✅ |
 | RAG Abstention | out-of-scope phải từ chối | **2/2 pass** — in-scope `sufficient_evidence` + citation; out-of-scope `no_matching_evidence`, 0 citations, 0 số bịa | ✅ |
 | E2E Task Completion | 8 kịch bản PRD 15.3 | **14/14 PASS** (happy path + 7 nhánh chặn tiêu cực đúng FR) | ✅ |
-| Test suite | mọi AC có test | **334/334 pytest** (mock LLM — không tốn quota; gồm 58 test Guardrails & Safety của PR #35 + 8 test rate limit + 10 test over-block/prevention + 23 test workflow tools + 3 test hội thoại nhiều lượt) + vitest 13/13 + tsc 0 lỗi | ✅ |
+| Test suite | mọi AC có test | **339/339 pytest** (mock LLM — không tốn quota; gồm 58 test Guardrails & Safety của PR #35 + 8 test rate limit + 10 test over-block/prevention + 23 test workflow tools + 3 test hội thoại nhiều lượt) + vitest 13/13 + tsc 0 lỗi | ✅ |
 
 Bằng chứng chi tiết: [screening_f1_report.json](../eval/results/screening_f1_report.json) ·
 [output_metrics_report.json](../eval/results/output_metrics_report.json) ·
@@ -85,9 +85,10 @@ mục 1 T1/T2) + **bộ test reliability HTTP riêng 295 dòng**
 | Thành phần | Cài đặt | Bằng chứng |
 |---|---|---|
 | **Prometheus** | `prometheus-fastapi-instrumentator` auto `/metrics` (request rate/latency/status) + custom metrics `llm_calls_total`, `llm_errors_total`, `llm_latency_seconds`, `rate_limit_hits_total` | [src/observability.py](../src/observability.py) — GET /metrics |
-| **Grafana** | Provisioned datasource Prometheus + **dashboard "System & AI Agent Monitoring" nạp tự động lúc boot** (10 panels: LLM calls/errors theo task_type, latency P50/P95, rate-limit, HTTP rate + P95 + 5xx) — không import tay | [observability/grafana-dashboards/](../observability/grafana-dashboards/) · [docker-compose service grafana:3001](../docker-compose.yml) — đã chạy thật: `docker compose up -d` → http://localhost:3001 (admin/admin), panel có số liệu thật từ traffic demo (HTTP P95 0.395s) |
+| **Grafana** | Provisioned datasource Prometheus + **dashboard "System & AI Agent Monitoring" nạp tự động lúc boot** (10 panels: LLM calls/errors theo task_type, latency P50/P95, rate-limit, HTTP rate + P95 + 5xx) — không import tay | [observability/grafana-dashboards/](../observability/grafana-dashboards/) · [docker-compose service grafana:3001](../docker-compose.yml) — đã chạy thật: `docker compose up -d` → http://localhost:3001 (admin/admin), panel có số liệu thật từ traffic demo (HTTP P95 0.395s) — **production: Grafana Cloud hosted Prometheus scrape /metrics Railway (hướng dẫn: [grafana-cloud-production.md](grafana-cloud-production.md))** |
+| **Grafana Cloud production (08/12)** | Hosted Prometheus scrape `https://pjcodeedu09-production-….up.railway.app/metrics` qua job `litreview-railway-prod` — auth Bearer = `METRICS_BEARER_TOKEN` Railway (commit `ce35dcb`: 401 khi thiếu/sai token, Basic password=token cũng nhận). Dashboard `litreview-reliability.json` import lên Cloud — **số liệu production thật (08/12, sau khi chạy [scripts/grafana_warmup.py](../scripts/grafana_warmup.py) tạo traffic): `up=1` liên tục; LLM calls classify ok+error (ok=8, error=6); LLM latency P50 ≈ 0.5s / P95 ≈ 18s; LLM errors classify/other; 429 rate-limit bucket rag; HTTP rate đủ route + 4xx login; 5xx = 0** | Screenshots: [grafana_overview_dashboard.png](../eval/results/observability/grafana-cloud/grafana_overview_dashboard.png) · [prometheus_scrape_status.png](../eval/results/observability/grafana-cloud/prometheus_scrape_status.png) · [llm_metrics.png](../eval/results/observability/grafana-cloud/llm_metrics.png) · [http_metrics.png](../eval/results/observability/grafana-cloud/http_metrics.png) — cấu hình scrape: [docs/grafana-cloud-production.md](grafana-cloud-production.md) |
 | **Jaeger (tracing)** | OpenTelemetry SDK → OTLP exporter → jaeger all-in-one (compose); bật qua `OTEL_ENABLED=true` — fail-safe, tắt trong dev/test | setup_tracing() — service.name litreview-agent |
-| **LangSmith** | LangChain native — env-only (`LANGCHAIN_TRACING_V2=true` + `LANGCHAIN_API_KEY` + `LANGCHAIN_PROJECT`), không sửa code. **Bằng chứng trace thật (06/12)**: 10 traces — LangGraph agent (7.89s, 22 runs: entry→guardrail→reason→act→assess), ChatOpenAI prompt/response + tokens + latency (P50 4.46s), thấy cả run lỗi `OpenAIPermissionDenied` (fail-loudly, không silent) | Screenshots: [langsmith-traces-list.png](../eval/results/langsmith/screenshots/langsmith-traces-list.png) · [langsmith-run-detail.png](../eval/results/langsmith/screenshots/langsmith-run-detail.png) — quy trình: [langsmith-verification.md](langsmith-verification.md) |
+| **LangSmith** | LangChain native — env-only (`LANGCHAIN_TRACING_V2=true` + `LANGCHAIN_API_KEY` + `LANGCHAIN_PROJECT`), không sửa code. **Bằng chứng trace thật (06/12)**: 10 traces — LangGraph agent (7.89s, 22 runs: entry→guardrail→reason→act→assess), ChatOpenAI prompt/response + tokens + latency (P50 4.46s), thấy cả run lỗi `OpenAIPermissionDenied` (fail-loudly, không silent). **Production Railway đã bật (07/12)**: 3 biến `LANGCHAIN_*` trong Variables — trace production tự đẩy về cùng project | Screenshots: [langsmith-traces-list.png](../eval/results/langsmith/screenshots/langsmith-traces-list.png) · [langsmith-run-detail.png](../eval/results/langsmith/screenshots/langsmith-run-detail.png) — quy trình: [langsmith-verification.md](langsmith-verification.md) |
 | **Load test** | Locust script (shared login/session — tôn trọng rate limit). **Run 06/12 (container backend): 20 users × 30s → 211 requests, 0 lỗi 5xx, 0 crash**; toàn bộ 81 failure là 429 graceful (Retry-After) — rate limit bảo vệ đúng; p50 34ms, p95 1000ms, req/s 7.3. Raw CSV + HTML: [eval/results/loadtest/](../eval/results/loadtest/) | [scripts/load_test.py](../scripts/load_test.py) · [load_test_stats.csv](../eval/results/loadtest/load_test_stats.csv) |
 | **Screening parallel** | 10 paper tuần tự 20-70s → `asyncio.gather` đồng thời (Semaphore(3) vẫn kiểm soát) — giảm ~3x thời gian batch | routes.py POST /screen |
 | **Reliability (API ngỏm)** | Timeout 60s + retry 2 lớp + fallback chain 3 model + key rotation + fail-loudly — đã có từ Gate 3 | Xem bảng phía trên |
@@ -173,7 +174,7 @@ trả lời bộ câu hỏi feedback form (kịch bản + phiếu đo:
 - CORS preflight từ Vercel origin → `access-control-allow-origin: https://litreview-107.vercel.app` ✅
 - Register user mới → 201 + token ✅
 - Login + tạo session + AI-assisted search ("Tìm giúp tôi các bài về giảm hallucination trong RAG") → **5 kết quả đúng đề tài + interpreted_query** ✅
-- `/metrics` (Prometheus) reachable ✅
+- `/metrics` (Prometheus) reachable ✅ — từ 08/12 yêu cầu Bearer `METRICS_BEARER_TOKEN` khi Railway đặt biến (401 khi thiếu/sai — 5 test riêng)
 - BibTeX/RIS endpoint 200 ✅
 - Login sai → 401 "Email hoặc mật khẩu không đúng" (không tiết lộ field nào sai) ✅
 
@@ -182,13 +183,13 @@ trả lời bộ câu hỏi feedback form (kịch bản + phiếu đo:
 | Thành phần | Sẵn có |
 |---|---|
 | Backend | [Dockerfile](../Dockerfile) multi-stage + healthcheck + non-root user; [docker-compose.yml](../docker-compose.yml) |
-| Frontend | [frontendvip/netlify.toml](../frontendvip/netlify.toml) cấu hình sẵn (build + redirect SPA) |
+| Frontend | [frontendvip/vercel.json](../frontendvip/vercel.json) (đang dùng) + [netlify.toml](../frontendvip/netlify.toml) dự phòng (build + redirect SPA) |
 | Env | `.env.example` đầy đủ; `DATABASE_URL` ghi rõ dùng SQLite local |
 | Reliability khi live | timeout/retry/fallback đã test; `/health` trả `openalex_mode` |
 
-**Còn làm (ước lượng 1 buổi):** deploy backend Render/Railway (connect repo →
-set env → deploy) + frontend Netlify (connect → build) + smoke test theo
-[test_report.md](test_report.md) mục 2.
+**Deploy đã xong 04/12** (FE Vercel + BE Railway — bảng đầu mục này); Observatory
+production bổ sung sau: Grafana Cloud scrape 08/12 (bảng 4.1), LangSmith
+production 07/12 (bảng 4.1), `/metrics` bearer auth `ce35dcb`.
 
 ---
 

@@ -34,10 +34,59 @@ app.add_middleware(
 )
 
 # Observability (mentor requirement 02/12): Prometheus /metrics + OTel → Jaeger.
-# Fail-safe: thiếu package/env → skip, không crash app. /metrics KHÔNG cần auth
-# — chỉ chứa aggregate counters, không có user data.
+# Fail-safe: thiếu package/env → skip, không crash app. /metrics public ở dev/test;
+# PRODUCTION đặt METRICS_BEARER_TOKEN → /metrics yêu cầu token (Bearer hoặc Basic
+# với password = token) — Grafana Cloud scrape job dùng cùng giá trị. Chỉ chứa
+# aggregate counters, không có user data, nhưng public vĩnh viễn thì cho phép
+# anyone fingerprint traffic — token là rào ngăn rẻ.
 observability.setup_prometheus(app)
 observability.setup_tracing(app)
+
+
+@app.middleware("http")
+async def metrics_bearer_guard(request: Request, call_next):
+    """/metrics yêu cầu METRICS_BEARER_TOKEN khi cấu hình (production).
+
+    Chấp nhận: `Authorization: Bearer <token>` (Grafana Cloud scrape job) hoặc
+    `Authorization: Basic <base64(any:token)>` (Prometheus basic_auth — password
+    = token). Token rỗng trong settings → endpoint public (dev/test/local).
+    Fail-loudly với 401 + JSON detail — không silent pass.
+    """
+    expected = get_settings().metrics_bearer_token
+    if not expected or request.url.path != "/metrics":
+        return await call_next(request)
+
+    auth = request.headers.get("authorization", "")
+    provided = ""
+    if auth.startswith("Bearer "):
+        provided = auth.removeprefix("Bearer ").strip()
+    elif auth.startswith("Basic "):
+        import base64
+        import binascii
+
+        try:
+            decoded = base64.b64decode(auth.removeprefix("Basic ").strip()).decode("utf-8")
+            # password là phần sau dấu ':' cuối — username không kiểm
+            provided = decoded.rsplit(":", 1)[-1].strip()
+        except (binascii.Error, UnicodeDecodeError):
+            provided = ""
+    if provided and provided == expected:
+        return await call_next(request)
+
+    import logging
+
+    peer = request.client.host if request.client else "unknown"
+    forwarded = request.headers.get("x-forwarded-for") or peer
+    logging.getLogger("ai20k.app").warning(
+        "FAILED /metrics auth: %s từ %s",
+        "thiếu" if not provided else "sai token",
+        forwarded,
+    )
+    return JSONResponse(
+        status_code=401,
+        content={"detail": "Metrics endpoint yêu cầu METRICS_BEARER_TOKEN (Authorization: Bearer <token>)"},
+        headers={"WWW-Authenticate": 'Bearer realm="metrics"'},
+    )
 
 
 # Lưu ý thứ tự (review PR #41): FastAPI middleware đăng ký SAU chạy TRƯỚC —
@@ -68,10 +117,9 @@ async def limit_request_body(request: Request, call_next):
     if content_length and content_length.isdigit() and int(content_length) > 2_000_000:
         from fastapi.responses import JSONResponse
 
-        return JSONResponse(
-            status_code=413, content={"detail": "Request body too large (max 2MB)"}
-        )
+        return JSONResponse(status_code=413, content={"detail": "Request body too large (max 2MB)"})
     return await call_next(request)
+
 
 # Global 500 handler — JSON thân thiện + log full trace (fail-loudly ở log,
 # không lộ internals cho user). Không bắt HTTPException (FastAPI tự xử).

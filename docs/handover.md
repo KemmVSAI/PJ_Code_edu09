@@ -66,7 +66,7 @@ frontendvip/client/
 ```powershell
 ruff check src/ tests/        # CI dùng ruff MỚI HƠN local — nếu local pass mà
                               # CI fail I001: chạy `ruff --fix` rồi xem lại
-pytest tests/ -q              # 334 test, không cần API key
+pytest tests/ -q              # 339 test, không cần API key
 cd frontendvip; npx tsc --noEmit; npx vitest --run   # FE
 ```
 
@@ -93,7 +93,7 @@ Việt — đã có lần CI fail vì import sort (ruff version chênh), đừng
 | Triệu chứng | Nguyên nhân | Xử lý |
 |---|---|---|
 | `429` / `failed` screening | Hết quota LLM 50 req/ngày (OpenRouter/Gemini free) | Key rotation CSV tự chuyển key; nếu vẫn 429 chờ reset 00:00 UTC; KHÔNG "fix" bằng silent fallback |
-| `403` lẻ tẻ khi screening | Gemini capacity tạm thời (transient) | Retry — classify_paper đã retry 1 lần; chạy lại phần failed qua `eval_screening_f1.py --resume` |
+| `403` lẻ tẻ khi screening | Gemini capacity tạm thời (transient) | classify_paper tự retry transient 3 attempts backoff (05/12); vẫn failed → chạy lại qua `eval_screening_f1.py --resume` |
 | `400 Request path cannot be relayed` | Sự cố OpenRouter platform | Test curl trực tiếp; chờ |
 | Gemini 503 capacity | model lớn quá tải | Smart defaults `":free"` → flash-lite; hoặc chờ |
 | `/rank` 404 "Paper không trong Working Set" | Paper chưa add vào session | POST /sessions/papers trước |

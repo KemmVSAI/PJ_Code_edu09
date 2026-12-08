@@ -136,7 +136,7 @@ Mọi output LLM phải qua `guardrails.validate_output(raw, Schema, source)`:
 |---|---|---|
 | reason | `AgentDecision` | raise — không fallback |
 | finalize | `FinalAnswer` | raise |
-| Screening | `ScreeningResult` | retry 1 lần → `failed/timeout` (không gán nhãn giả) |
+| Screening | `ScreeningResult` | retry schema 2 attempts + transient (429/403/503/timeout) 3 attempts backoff → `failed/timeout` (không gán nhãn giả) |
 | Summary | `SummaryOutput` | retry 1 lần → `failed/timeout` |
 | RAG | `RAGAnswer` | retry 1 lần → `failed` |
 | Generator | `SynthesisDraft` | retry 1 lần → `failed` |

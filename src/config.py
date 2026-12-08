@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     app_env: Literal["development", "production", "test"] = "development"
     app_port: int = Field(default=8000, ge=1, le=65535)
     app_host: str = "0.0.0.0"
+    # Token bảo vệ /metrics trên production (Grafana Cloud scrape). Rỗng =
+    # /metrics public (dev/test). Railway: đặt METRICS_BEARER_TOKEN + scrape
+    # job dùng Bearer cùng giá trị (Basic auth password cũng chấp nhận).
+    metrics_bearer_token: str = ""
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     # CORS — FE dev chạy ở 8080 (vite frontendvip), 5173 (vite legacy), 3000
     # (Next.js cũ). Production set CORS_ORIGINS trong .env explicitly.
@@ -59,6 +63,7 @@ class Settings(BaseSettings):
         """Gemini keys split từ CSV — cùng rotator với openrouter."""
         raw = self.gemini_api_keys.strip().strip('"').strip("'")
         return [k.strip() for k in raw.split(",") if k.strip()]
+
     model_name: str = "gpt-4o"  # legacy alias cho model_generate
     model_classify: str = "gpt-4o-mini"  # cheap: classify / route / quyết định tool
     model_generate: str = "gpt-4o"  # strong: sinh câu trả lời cuối
