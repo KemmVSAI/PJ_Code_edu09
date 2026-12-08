@@ -101,10 +101,6 @@
   word-break: keep-all;
   overflow-wrap: break-word;
 }
-:where(.ux) :is(button, input, textarea, select) {
-  font: inherit;
-  color: inherit;
-}
 :where(.ux) button {
   cursor: pointer;
 }
