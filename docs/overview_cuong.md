@@ -80,7 +80,26 @@ tạm, OpenAlex `live`, LLM qua OpenRouter. Response thô:
 | MT-14 | Khởi động lại backend | Đạt. Giữ đủ 2 bài, thêm lại không bị trùng |
 | MT-15 | Vượt giới hạn đăng nhập | Đạt. Lần thứ 11 trả 429 kèm `Retry-After: 60` |
 
-MT-09 đến MT-11 chưa chạy.
+MT-09 đến MT-11 được chạy sau đó trên giao diện, xem bảng dưới.
+
+### MT-09 đến MT-11 (giao diện)
+
+Chạy tự động bằng Playwright trên Chrome headless, commit `74b3fbe`, một truy vấn
+"retrieval augmented generation hallucination" lấy 50 kết quả.
+[Kết quả và ảnh chụp](../eval/results/manual-ui-2026-12-08/).
+
+| Ca | Nội dung | Kết quả quan sát được |
+|---|---|---|
+| MT-09 | Sắp xếp theo hạng venue | Đạt. Thứ tự: 9 bài A*, 3 bài Q1, 37 `unranked`, 1 `unknown` |
+| MT-10 | Open access / Closed access trước | Đạt. 43 bài open, 7 bài closed đổi chỗ đúng, luôn đủ 50 |
+| MT-11 | Xem trước PDF và link nguồn | Đạt. 34 bài có PDF có nút xem trước, 16 bài còn lại không có |
+
+- MT-10 chưa kiểm tra được ý "`unknown` nằm cuối" vì mẫu không có bài nào như vậy.
+- MT-11 chỉ mở thử một PDF và một link nguồn; các link còn lại mới so địa chỉ.
+- Khi ghép thẻ trên giao diện với dữ liệu, không thể chỉ dựa vào tiêu đề vì kết
+  quả OpenAlex có bài trùng tiêu đề.
+- Sau khi pull code mới phải chạy lại `pnpm install`, nếu không frontend trắng
+  trang do thiếu gói `@animate-ui`.
 
 ### Điểm cần xem thêm
 
