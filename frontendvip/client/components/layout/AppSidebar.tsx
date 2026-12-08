@@ -21,12 +21,14 @@ export function AppSidebar({ onNavigate }: AppSidebarProps) {
   const activeIndex = NAV_ITEMS.findIndex((item) => item.to === pathname);
 
   return (
-    <div className="ux u417 app-sidebar-surface flex h-full flex-col bg-sidebar px-4 py-6 text-sidebar-foreground">
-      <Logo className="px-2 text-white" />
+    <div className="ux u417 app-sidebar-surface flex h-full flex-col bg-sidebar px-4 py-5 text-sidebar-foreground">
+      <div className="u417-hd">
+        <Logo className="px-2 text-white" />
+      </div>
 
       <nav
         aria-label={t("nav.primary")}
-        className="u417-nav mt-10 flex flex-col gap-1.5"
+        className="u417-nav mt-7 flex flex-col gap-1.5"
       >
         {activeIndex >= 0 && (
           <span
@@ -45,13 +47,13 @@ export function AppSidebar({ onNavigate }: AppSidebarProps) {
               cn(
                 "u417-it group relative z-10 flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
                 isActive
-                  ? "text-white"
-                  : "text-sidebar-foreground/75 hover:text-white",
+                  ? "text-sidebar-foreground"
+                  : "text-sidebar-foreground hover:text-white",
               )
             }
           >
             <Icon className="size-[18px] shrink-0" aria-hidden="true" />
-            {t(labelKey)}
+            <span className="u417-lb min-w-0 truncate">{t(labelKey)}</span>
           </NavLink>
         ))}
       </nav>

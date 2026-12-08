@@ -2,7 +2,13 @@ import { Hammer } from "lucide-react";
 
 import { useTranslation } from "@/i18n";
 
-export function PlaceholderPage({ title }: { title: string }) {
+export function PlaceholderPage({
+  title,
+  description,
+}: {
+  title: string;
+  description?: string;
+}) {
   const { t } = useTranslation();
   return (
     <div className="ux flex min-h-[60vh] items-center justify-center">
@@ -16,7 +22,7 @@ export function PlaceholderPage({ title }: { title: string }) {
         </span>
         <h2 className="mt-5 text-lg font-semibold text-foreground">{title}</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          {t("placeholder.description")}
+          {description ?? t("placeholder.description")}
         </p>
       </div>
     </div>

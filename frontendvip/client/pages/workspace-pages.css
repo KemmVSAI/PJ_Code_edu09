@@ -40,6 +40,18 @@
   --ux-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
 }
 
+.review-workspace {
+  --ux-ink: hsl(var(--primary));
+  --ux-page: hsl(var(--primary-foreground));
+  --ux-accent: hsl(var(--ring));
+  --ux-accent-2: hsl(var(--primary));
+  --ux-accent-ink: hsl(var(--success-foreground));
+  --ux-mint: hsl(var(--success));
+  --ux-shadow-strong: hsl(var(--navy) / 0.35);
+  --ux-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ux-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
 .research-header,
 .review-header {
   position: relative;
@@ -66,27 +78,27 @@
 }
 
 .research-header-stats {
-  padding-inline: 1rem;
-  border-inline: 1px solid hsl(var(--border));
+  padding-inline: 0.9rem;
+  border-left: 1px solid hsl(var(--border));
 }
 
 .research-header-stats > div {
   display: flex;
-  min-width: 5.7rem;
-  flex-direction: column;
-  gap: 0.1rem;
+  align-items: baseline;
+  gap: 0.35rem;
+  white-space: nowrap;
 }
 
 .research-header-stats strong {
   color: hsl(var(--foreground));
-  font-size: 1rem;
+  font-size: 0.95rem;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
 .research-header-stats span {
   color: hsl(var(--muted-foreground));
-  font-size: 0.68rem;
+  font-size: 0.75rem;
 }
 
 /* Lucian UX/UI Prompt #031: the project Select keeps keyboard and typeahead behavior. */
@@ -233,8 +245,12 @@
 
 .research-tabs .u039-tab[data-state="active"] {
   color: var(--ux-page);
-  background: none;
+  background: var(--ux-ink);
   box-shadow: none;
+}
+
+.research-tabs:has(.u039-pill[data-ready="true"]) .u039-tab[data-state="active"] {
+  background: none;
 }
 
 .research-tabs .u039-tab:focus-visible {
@@ -374,30 +390,6 @@
     hsl(var(--primary) / 0.09),
     transparent 25rem
   );
-}
-
-.gap-hero {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  overflow: hidden;
-  padding: 1.3rem 1.5rem;
-  border: 1px solid hsl(var(--border));
-  border-radius: 1.5rem;
-  background: linear-gradient(125deg, hsl(var(--card)), hsl(var(--accent)));
-}
-
-.gap-hero-icon {
-  display: grid;
-  width: 3rem;
-  height: 3rem;
-  flex: none;
-  place-items: center;
-  border-radius: 1rem;
-  background: hsl(var(--primary));
-  color: hsl(var(--primary-foreground));
-  box-shadow: 0 9px 20px -8px hsl(var(--primary) / 0.6);
 }
 
 .gap-form,

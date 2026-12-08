@@ -15,7 +15,7 @@ export default defineConfig(({ mode }) => ({
       },
     },
     fs: {
-      allow: ["./client", "./shared", "index.html"],
+      allow: ["./client", "index.html"],
       deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "server/**"],
     },
   },
@@ -26,7 +26,6 @@ export default defineConfig(({ mode }) => ({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./client"),
-      "@shared": path.resolve(__dirname, "./shared"),
     },
   },
 }));

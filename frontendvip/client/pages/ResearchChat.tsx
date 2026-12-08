@@ -270,25 +270,23 @@ function ResearchWorkspace({
         onValueChange={(value) => workspace.setView(value as WorkspaceView)}
         className="research-center flex min-w-0 flex-1 flex-col bg-card"
       >
-        <header className="research-header flex shrink-0 items-center gap-3 border-b border-border px-4 py-4 sm:gap-4 sm:px-7">
+        <header className="research-header flex shrink-0 flex-wrap items-center gap-x-4 gap-y-3 border-b border-border px-4 py-3 sm:px-6">
           <span
             className="research-header-mark hidden shrink-0 place-items-center sm:grid"
             aria-hidden="true"
           >
             <LibraryBig className="size-5" />
           </span>
-          <div className="min-w-0 flex-1">
-            <h1 className="research-page-title text-lg font-bold leading-tight tracking-tight text-foreground sm:text-xl">
-              {t("nav.researchChat")}
-            </h1>
-            <div className="mt-3 min-w-0">
-              <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">
+          <div className="min-w-0 flex-[1_1_22rem]">
+            <h1 className="sr-only">{t("nav.researchChat")}</h1>
+            <div className="min-w-0">
+              <span className="mb-1 block text-sm font-semibold text-foreground">
                 {t("researchChat.researchSession")}
               </span>
               <Select value={session.id} onValueChange={onSessionChange}>
                 <SelectTrigger
                   aria-label={t("researchChat.researchSession")}
-                  className="research-session-trigger u031-btn min-h-14 h-auto w-full min-w-0 max-w-2xl px-4 py-2.5 text-left text-sm font-semibold sm:text-base [&>span]:line-clamp-2"
+                  className="research-session-trigger u031-btn h-11 min-h-11 w-full min-w-0 px-3 text-left text-sm font-semibold [&>span]:truncate"
                 >
                   <SelectValue />
                 </SelectTrigger>
@@ -319,31 +317,33 @@ function ResearchWorkspace({
               <span>{t("researchChat.confirmedPapers")}</span>
             </div>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            className="min-h-11 min-w-11 shrink-0 rounded-xl px-3"
-            onClick={() => setIsToolsSheetOpen(true)}
-            aria-label={t("researchChat.researchTools")}
-          >
-            <PanelLeft className="size-4" />
-            <span className="hidden lg:inline">
-              {t("researchChat.researchTools")}
-            </span>
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="min-h-11 min-w-11 shrink-0 rounded-xl px-3"
-            onClick={() => setIsDetailsSheetOpen(true)}
-            disabled={!workspace.activePaper}
-            aria-label={t("researchChat.paperDetails")}
-          >
-            <BookOpenText className="size-4" />
-            <span className="hidden lg:inline">
-              {t("researchChat.paperDetails")}
-            </span>
-          </Button>
+          <div className="flex shrink-0 items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="min-h-10 min-w-10 rounded-lg px-3"
+              onClick={() => setIsToolsSheetOpen(true)}
+              aria-label={t("researchChat.researchTools")}
+            >
+              <PanelLeft className="size-4" />
+              <span className="hidden xl:inline">
+                {t("researchChat.researchTools")}
+              </span>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="min-h-10 min-w-10 rounded-lg px-3"
+              onClick={() => setIsDetailsSheetOpen(true)}
+              disabled={!workspace.activePaper}
+              aria-label={t("researchChat.paperDetails")}
+            >
+              <BookOpenText className="size-4" />
+              <span className="hidden xl:inline">
+                {t("researchChat.paperDetails")}
+              </span>
+            </Button>
+          </div>
         </header>
 
         <div className="research-navigation shrink-0 border-b border-border px-3 py-2 sm:px-6">
@@ -441,7 +441,7 @@ function ResearchWorkspace({
           type="button"
           variant="secondary"
           size="sm"
-          className="fixed bottom-5 right-4 z-40 min-h-11 gap-2 rounded-full px-4 shadow-elevated sm:right-6"
+          className={`fixed right-4 z-40 min-h-11 gap-2 rounded-full px-4 shadow-elevated sm:right-6 ${workspace.view === "qa" ? "bottom-28" : "bottom-5"}`}
           onClick={() =>
             window.scrollTo({
               top: 0,

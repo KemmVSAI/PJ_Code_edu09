@@ -9,6 +9,7 @@ import {
   type GapInvestigation as GapRecord,
 } from "@/lib/api";
 import { useTranslation } from "@/i18n";
+import { LucianGapHero } from "./LucianGapHero";
 
 export function GapInvestigation({ sessionId }: { sessionId: string }) {
   const { t } = useTranslation();
@@ -76,18 +77,11 @@ export function GapInvestigation({ sessionId }: { sessionId: string }) {
   return (
     <div className="gap-workspace flex-1 p-4 md:p-6">
       <div className="mx-auto max-w-4xl space-y-5">
-        <div className="gap-hero">
-          <div className="gap-hero-icon" aria-hidden="true">
-            ✦
-          </div>
-          <div>
-            <h2 className="text-lg font-semibold">{t("gaps.title")}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {t("gaps.intro")}
-            </p>
-          </div>
-        </div>
-        <div className="gap-form space-y-3 rounded-xl border bg-card p-4">
+        <LucianGapHero title={t("gaps.title")} description={t("gaps.intro")} />
+        <div
+          id="gap-form"
+          className="gap-form scroll-mt-4 space-y-3 rounded-xl border bg-card p-4"
+        >
           <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"

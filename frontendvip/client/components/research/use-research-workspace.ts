@@ -853,6 +853,33 @@ export function useResearchWorkspace(sessionId: string) {
   /** Chat qua agent thật — HITL resume khi agent interrupt. */
   const requestAnswer = useCallback(
     (assistantId: string, question: string) => {
+      const quotedTitle = question
+        .match(/[“"]([^”"]{12,})[”"]/u)?.[1]
+        ?.toLocaleLowerCase();
+      const mentionedPaper = quotedTitle
+        ? collectedPapers.find(
+            (paper) => paper.title.toLocaleLowerCase() === quotedTitle,
+          )
+        : undefined;
+      if (
+        mentionedPaper &&
+        !corpusPapers.some((paper) => paper.id === mentionedPaper.id)
+      ) {
+        setMessages((previous) =>
+          previous.map((message) =>
+            message.id === assistantId
+              ? {
+                  ...message,
+                  status: "complete",
+                  content: `Bài “${mentionedPaper.title}” đang chưa được chấp nhận vào tập bài. Trợ lý chỉ dùng bằng chứng từ các bài đã chấp nhận, nên chưa thể xác nhận thông tin về bài này. Hãy duyệt bài ở bước Sàng lọc nếu muốn hỏi đáp dựa trên abstract của bài.`,
+                  citations: [],
+                }
+              : message,
+          ),
+        );
+        setIsAnswering(false);
+        return;
+      }
       setIsAnswering(true);
       setMessages((previous) =>
         previous.map((message) =>
@@ -912,7 +939,7 @@ export function useResearchWorkspace(sessionId: string) {
         })
         .finally(() => setIsAnswering(false));
     },
-    [sessionId],
+    [sessionId, collectedPapers, corpusPapers],
   );
 
   /** resumeAnswer → POST /chat/resume sau khi user Approve/Reject (HITL). */

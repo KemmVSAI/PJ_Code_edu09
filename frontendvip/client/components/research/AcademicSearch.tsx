@@ -627,7 +627,7 @@ export function AcademicSearch({
                   className="flex min-h-9 min-w-0 max-w-[min(18rem,65vw)] items-center gap-2 px-3 text-left text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 >
                   <span className="truncate">{entry.form.query}</span>
-                  <span className="shrink-0 tabular-nums opacity-70">
+                  <span className="shrink-0 tabular-nums">
                     {entry.resultCount}
                   </span>
                 </button>

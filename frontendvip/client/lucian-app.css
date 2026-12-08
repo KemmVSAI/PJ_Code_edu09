@@ -53,11 +53,25 @@
 }
 
 .app-sidebar-surface.u417 {
-  --ux-ink: #fff;
-  --ux-ink-3: hsl(var(--sidebar-foreground) / 0.75);
-  --ux-surface-2: hsl(var(--sidebar-accent));
+  --ux-ink: hsl(var(--sidebar-foreground));
+  --ux-ink-3: hsl(var(--sidebar-foreground));
+  --ux-surface-2: hsl(210 40% 98%);
   --ux-line: hsl(var(--sidebar-border));
   --ux-accent: hsl(var(--sidebar-ring));
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-right: 1px solid hsl(var(--sidebar-border));
+  background: hsl(var(--sidebar-background));
+}
+
+.u417-hd {
+  padding: 0.35rem 0 1.5rem;
+  border-bottom: 1px solid hsl(var(--sidebar-foreground) / 0.22);
+}
+
+.u417-hd .opacity-70 {
+  opacity: 0.9;
 }
 
 .u417-nav {
@@ -71,14 +85,25 @@
   right: 0;
   top: 0;
   height: 44px;
-  border-radius: 11px;
+  border-radius: 10px;
   background: var(--ux-surface-2);
-  box-shadow: inset 0 0 0 1px var(--ux-line);
+  box-shadow: 0 8px 20px -14px hsl(220 65% 4% / 0.6);
   transition: transform 0.55s cubic-bezier(0.3, 1.45, 0.5, 1);
 }
 .u417-it {
   position: relative;
-  transition: color 0.2s;
+  transition:
+    color 0.2s,
+    background-color 0.2s;
+}
+
+.u417-it:not([aria-current="page"]):hover {
+  background: hsl(var(--sidebar-foreground) / 0.1);
+}
+
+.u417-it[aria-current="page"] {
+  color: hsl(var(--sidebar-background));
+  font-weight: 700;
 }
 .u417-it svg {
   transition:
@@ -86,7 +111,7 @@
     color 0.2s;
 }
 .u417-it[aria-current="page"] svg {
-  color: hsl(var(--sidebar-ring));
+  color: hsl(var(--sidebar-background));
 }
 .u417-it:active svg {
   transform: scale(0.85);

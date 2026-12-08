@@ -8,11 +8,11 @@ export const DECISION_LABEL_KEYS: Record<PaperDecision, string> = {
 
 export const DECISION_BUTTON_STYLES: Record<PaperDecision, string> = {
   include:
-    "aria-pressed:border-success aria-pressed:bg-success aria-pressed:text-success-foreground",
+    "border-success bg-success !text-white dark:bg-[hsl(152_65%_32%)] hover:brightness-95",
   exclude:
-    "aria-pressed:border-destructive aria-pressed:bg-destructive aria-pressed:text-destructive-foreground",
+    "border-destructive bg-destructive !text-white hover:brightness-95",
   maybe:
-    "aria-pressed:border-warning aria-pressed:bg-warning aria-pressed:text-warning-foreground",
+    "border-warning bg-warning !text-white dark:bg-[hsl(27_88%_37%)] hover:brightness-95",
 };
 
 /** Badge/chip trạng thái dùng chung (status semantic tokens — WCAG AA):

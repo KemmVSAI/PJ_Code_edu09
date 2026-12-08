@@ -287,7 +287,6 @@
   outline-offset: 3px;
 }
 .u425-go:disabled {
-  opacity: 0.7;
   cursor: wait;
 }
 

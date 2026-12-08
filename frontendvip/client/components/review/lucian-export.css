@@ -39,7 +39,9 @@
 }
 .u004-btn:disabled {
   cursor: not-allowed;
-  opacity: 0.52;
+  background: hsl(var(--muted));
+  color: hsl(var(--muted-foreground));
+  box-shadow: none;
 }
 .u004-btn:focus-visible {
   outline: 2px solid var(--ux-accent);
@@ -130,7 +132,7 @@
   padding: 0 16px;
   opacity: 0;
   transform: translateY(12px);
-  color: #fff;
+  color: var(--ux-page);
 }
 .u004-run b {
   font-size: 12px;
@@ -140,7 +142,7 @@
 .u004-run small {
   font-size: 11px;
   font-weight: 600;
-  opacity: 0.82;
+  opacity: 1;
 }
 .u004-ok {
   justify-content: center;

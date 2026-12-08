@@ -62,7 +62,7 @@ export function AuthLayout() {
           </p>
         </div>
 
-        <div className="relative border-t border-white/15 pt-6 text-xs text-white/50">
+        <div className="relative border-t border-white/25 pt-6 text-xs text-white/80">
           <span>
             {t("authLayout.copyright", { year: new Date().getFullYear() })}
           </span>

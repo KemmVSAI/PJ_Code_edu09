@@ -33,6 +33,7 @@ import {
   type DraftInfo,
   type ExportRecord,
   type GeneratorClaim,
+  type Paper,
 } from "@/lib/api";
 
 type ClaimStatus = "Verified" | "Needs Review" | "Unsupported" | "Rejected";
@@ -56,7 +57,27 @@ const CLAIM_STATUS_KEYS: Record<ClaimStatus, string> = {
   Rejected: "reviewExport.unsupported",
 };
 
-function renderDraftBlocks(markdown: string) {
+function renderDraftBlocks(
+  markdown: string,
+  onCitationClick: (index: number) => void,
+) {
+  const renderCitations = (value: string) =>
+    value.split(/(\[P\d+\])/gi).map((part, index) => {
+      const citation = /^\[P(\d+)\]$/i.exec(part);
+      return citation ? (
+        <button
+          key={index}
+          type="button"
+          className="font-medium text-primary underline underline-offset-2 hover:text-primary/80 focus-visible:rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+          onClick={() => onCitationClick(Number(citation[1]))}
+          aria-label={`Xem bằng chứng cho ${part}`}
+        >
+          {part}
+        </button>
+      ) : (
+        part
+      );
+    });
   return markdown
     .split(/\n\s*\n/)
     .map((block) => block.trim())
@@ -82,7 +103,9 @@ function renderDraftBlocks(markdown: string) {
             className="list-disc space-y-1 pl-5 text-[15px] leading-7 text-foreground"
           >
             {lines.map((line, itemIndex) => (
-              <li key={itemIndex}>{line.replace(/^\s*[-*]\s+/, "")}</li>
+              <li key={itemIndex}>
+                {renderCitations(line.replace(/^\s*[-*]\s+/, ""))}
+              </li>
             ))}
           </ul>
         );
@@ -92,7 +115,7 @@ function renderDraftBlocks(markdown: string) {
           key={index}
           className="whitespace-pre-wrap text-[15px] leading-7 text-foreground"
         >
-          {block.replace(/\*\*(.+?)\*\*/g, "$1")}
+          {renderCitations(block.replace(/\*\*(.+?)\*\*/g, "$1"))}
         </p>
       );
     });
@@ -103,6 +126,7 @@ export default function ReviewExport() {
   const [searchParams] = useSearchParams();
   const sessionId = searchParams.get("session") ?? "";
   const [draft, setDraft] = useState<DraftInfo | null>(null);
+  const [corpusPapers, setCorpusPapers] = useState<Paper[]>([]);
   const [approval, setApproval] = useState<ApprovalInfo | null>(null);
   const [exports, setExports] = useState<ExportRecord[]>([]);
   const [selectedClaim, setSelectedClaim] = useState<ClaimRow | null>(null);
@@ -154,7 +178,10 @@ export default function ReviewExport() {
     } finally {
       // Precondition: luôn fetch corpus count (kể cả khi chưa có draft)
       await getCorpus(sessionId)
-        .then((papers) => setCorpusCount(papers.length))
+        .then((papers) => {
+          setCorpusCount(papers.length);
+          setCorpusPapers(papers);
+        })
         .catch(() => setCorpusCount(null));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -415,6 +442,13 @@ export default function ReviewExport() {
     (c) => c.status === "Verified" || c.status === "Rejected",
   ).length;
   const canExport = approval !== null && !unsupported.length;
+  const selectCitation = (index: number) => {
+    const paper = corpusPapers[index - 1];
+    const claim = claims.find((item) =>
+      item.paper_ids.includes(paper?.paper_id ?? ""),
+    );
+    if (claim) setSelectedClaim(claim);
+  };
 
   if (!sessionId) {
     return (
@@ -672,7 +706,7 @@ export default function ReviewExport() {
                       </p>
                     </div>
                     {content.trim() ? (
-                      renderDraftBlocks(content)
+                      renderDraftBlocks(content, selectCitation)
                     ) : (
                       <p className="text-sm text-muted-foreground">
                         {t("reviewExport.emptyDraft")}
@@ -782,14 +816,42 @@ export default function ReviewExport() {
                   ))}
                 </div>
               )}
+              {selectedClaim.evidence_snippets.length === 0 && (
+                <p className="mt-4 rounded-md border border-warning/30 bg-warning-soft p-3 text-xs text-warning-soft-foreground">
+                  Chưa trích được đoạn nào từ abstract hoặc bản tóm tắt của
+                  nguồn đã dẫn. Kiểm tra nguồn, sửa claim rồi bấm Kiểm chứng
+                  lại.
+                </p>
+              )}
               {selectedClaim.paper_ids.length > 0 && (
                 <dl className="mt-4 space-y-2 text-xs">
                   <div className="flex justify-between">
                     <dt className="text-muted-foreground">
                       {t("reviewExport.sources")}
                     </dt>
-                    <dd className="text-primary">
-                      {selectedClaim.paper_ids.join(", ")}
+                    <dd className="flex flex-col items-end gap-1 text-primary">
+                      {selectedClaim.paper_ids.map((id) => {
+                        const paper = corpusPapers.find(
+                          (item) => item.paper_id === id,
+                        );
+                        const url = paper?.best_pdf_url || paper?.openalex_url;
+                        return url ? (
+                          <a
+                            key={id}
+                            href={url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="max-w-52 break-words text-right underline underline-offset-2"
+                            title={paper?.title}
+                          >
+                            {paper?.title || id} · mở nguồn
+                          </a>
+                        ) : (
+                          <span key={id} title={paper?.title}>
+                            {paper?.title || id} · chưa có liên kết nguồn
+                          </span>
+                        );
+                      })}
                     </dd>
                   </div>
                 </dl>

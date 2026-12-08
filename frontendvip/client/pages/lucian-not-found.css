@@ -243,7 +243,7 @@
   transform: translateX(3px);
 }
 .u089-row:disabled {
-  opacity: 0.45;
+  background: var(--ux-surface-2);
   cursor: default;
 }
 .u089-row.on {

@@ -24,19 +24,19 @@
 
     /* Primary đậm hơn 1 bậc (67%→62% L): chữ trắng trên nút primary đạt
        5.4:1 (AA) — bản 67% chỉ 4.35:1, fail AA cho text 14px. */
-    --primary: 239 82% 62%;
+    --primary: 239 82% 58%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 214 32% 95%;
     --secondary-foreground: 213 60% 24%;
 
     --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted-foreground: 215 20% 40%;
 
     --accent: 226 100% 97%;
     --accent-foreground: 244 58% 51%;
 
-    --destructive: 0 72% 51%;
+    --destructive: 0 72% 45%;
     --destructive-foreground: 0 0% 100%;
     /* Soft destructive = nền banner nhạt + CHỮ đỏ đậm đọc được (red-600 trên
        nền đỏ-10% chỉ 4.1:1 — fail AA; red-700 trên đỏ-soft 5.9:1). */
@@ -62,7 +62,7 @@
 
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 239 82% 62%;
+    --ring: 239 82% 58%;
 
     /* Bề mặt bảng (light): header hơi xám hơn card, hover hàng nhấn nhẹ */
     --table-header: 213 33% 97%;
@@ -74,7 +74,7 @@
 
     --sidebar-background: 213.2 59.7% 24.3%;
     --sidebar-foreground: 210 40% 92%;
-    --sidebar-primary: 239 82% 62%;
+    --sidebar-primary: 239 82% 58%;
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 213 50% 30%;
     --sidebar-accent-foreground: 0 0% 100%;

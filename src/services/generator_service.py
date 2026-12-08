@@ -173,7 +173,8 @@ async def nli_check_claims(claims: list[dict]) -> list[dict]:
     to_check = [
         c
         for c in claims
-        if c["support_status"] != "unsupported" and c.get("claim_type") != "gap_note" and c["evidence_snippets"]
+        if (c["support_status"] != "unsupported" or c.get("nli_note", "").startswith("Candidate passage recovered"))
+        and c.get("claim_type") != "gap_note" and c["evidence_snippets"]
     ]
     if not to_check:
         return claims
@@ -190,9 +191,14 @@ async def nli_check_claims(claims: list[dict]) -> list[dict]:
             if text.startswith("```"):
                 text = text.split("```")[1].removeprefix("json").strip()
             verdict = _json.loads(text).get("verdict", "")
+            if verdict == "supported" and claim.get("nli_note", "").startswith("Candidate passage recovered"):
+                claim["support_status"] = "supported" if claim["claim_type"] in ("factual", "synthesis") else "partially_supported"
+                claim["nli_note"] = "Verified against a verbatim abstract passage."
             if verdict == "weak" and claim["support_status"] == "supported":
                 claim["support_status"] = "partially_supported"
                 claim["nli_note"] = "NLI judge: evidence related but not directly supporting (weak)"
+            elif verdict == "weak" and claim.get("nli_note", "").startswith("Candidate passage recovered"):
+                claim["nli_note"] = "Abstract passage is related but does not directly support the claim."
             elif verdict == "contradicted":
                 claim["support_status"] = "unsupported"
                 claim["nli_note"] = "NLI judge: evidence contradicts the claim"
@@ -316,13 +322,33 @@ def _resolve_claim_citations(
             )
             if ok:
                 verified_snippets.append(snippet)
+        # The generator sometimes paraphrases a real abstract passage in its
+        # evidence field. Recover a short, verbatim abstract sentence for the
+        # cited paper, then let the NLI judge decide whether it supports the
+        # claim. A citation or keyword overlap alone never approves it.
+        recovered = False
+        if not verified_snippets and paper_ids:
+            claim_terms = set(re.findall(r"[a-zA-Z]{2,}", claim.claim_text.lower()))
+            for paper in papers:
+                if paper.paper_id not in paper_ids or not paper.abstract:
+                    continue
+                sentences = re.split(r"(?<=[.!?])\s+", paper.abstract.strip())
+                ranked = sorted(
+                    sentences,
+                    key=lambda sentence: len(claim_terms & set(re.findall(r"[a-zA-Z]{2,}", sentence.lower()))),
+                    reverse=True,
+                )
+                if ranked and len(claim_terms & set(re.findall(r"[a-zA-Z]{2,}", ranked[0].lower()))) >= 2:
+                    verified_snippets.append(ranked[0])
+                    recovered = True
+                    break
         has_evidence = bool(paper_ids and verified_snippets)
         support = (
             "supported"
-            if (has_evidence and claim.claim_type in ("factual", "synthesis"))
+            if (has_evidence and not recovered and claim.claim_type in ("factual", "synthesis"))
             else (
                 "partially_supported"
-                if has_evidence and claim.claim_type == "interpretation"
+                if has_evidence and not recovered and claim.claim_type == "interpretation"
                 else "unsupported"
             )
         )
@@ -333,8 +359,12 @@ def _resolve_claim_citations(
                 "claim_type": claim.claim_type,
                 "paper_ids": paper_ids,
                 "evidence_snippets": verified_snippets,
-                "nli_note": "No verifiable evidence snippet supports this claim."
-                if not has_evidence else "",
+                "nli_note": (
+                    "No passage could be extracted from the cited paper's abstract or summary."
+                    if not has_evidence else
+                    "Candidate passage recovered from abstract; semantic verification pending."
+                    if recovered else ""
+                ),
                 "support_status": support,
             }
         )

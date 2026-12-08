@@ -269,12 +269,12 @@ export function SmartScreening({
                 className={cn(
                   "min-h-11 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
                   filter === value
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-card text-foreground hover:bg-accent",
+                    ? "border-primary bg-primary !text-white dark:bg-[hsl(239_82%_58%)] hover:brightness-95"
+                    : "border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground",
                 )}
               >
                 {t(labelKey)}{" "}
-                <span className="tabular-nums opacity-75">
+                <span className="tabular-nums">
                   {countFor(value)}
                 </span>
               </button>
@@ -571,7 +571,7 @@ function RelevanceScoreBlock({
               </span>
               <span className="shrink-0 tabular-nums text-muted-foreground">
                 {c.score != null ? c.score : "—"}
-                <span className="ml-1 opacity-60">
+                <span className="ml-1">
                   ×{Math.round(c.weight_applied * 100)}%
                 </span>
               </span>

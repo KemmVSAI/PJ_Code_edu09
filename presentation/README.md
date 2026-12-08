@@ -1,26 +1,8 @@
-# Pitch Deck & Demo Materials
+# Presentation and demo materials
 
-## Files
+- [`LitReview-Agent.html`](LitReview-Agent.html): the current browser-based slide deck.
+- [`kich-ban-thuyet-trinh.md`](kich-ban-thuyet-trinh.md): speaking notes for the deck.
+- [`kich-ban-test-toan-bo-chuc-nang.md`](kich-ban-test-toan-bo-chuc-nang.md): full feature walkthrough script.
 
-- `pitch_deck.pptx` — Slide thuyết trình Demo Day
-- `video_demo.mp4` — Video demo sản phẩm (tối đa 5 phút)
-
-## Pitch Deck Structure (10 slides)
-
-1. **Title** — Tên dự án + Team
-2. **Problem** — Vấn đề là gì? Có bao nhiêu người gặp?
-3. **Solution** — Giải pháp AI của bạn
-4. **Demo** — Screenshot/Video ngắn
-5. **Architecture** — System diagram đơn giản
-6. **Tech Stack** — Technologies used
-7. **Traction** — Metrics, users, feedback
-8. **Market** — Quy mô thị trường
-9. **Team** — Ai làm gì
-10. **Ask** — Bạn cần gì tiếp theo?
-
-## Video Demo Checklist
-
-- [ ] Giới thiệu problem (< 30 giây)
-- [ ] Demo live feature chính (2-3 phút)
-- [ ] Hiển thị kết quả AI (1 phút)
-- [ ] Tóm tắt impact (< 30 giây)
+Open the HTML file in a browser to present. Use the left/right arrow keys or
+Space to change slides. No PPTX or demo video is stored in this directory.
