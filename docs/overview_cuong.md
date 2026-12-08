@@ -110,5 +110,24 @@ Hỏi cùng một ý bằng tiếng Anh và tiếng Việt trên cùng một bà
 - Tiếng Việt: `sufficient_evidence`, dùng cùng hai đoạn trích nhưng không nêu
   hạn chế đó.
 
-Mới chạy mỗi câu một lần nên chưa kết luận được là do ngôn ngữ hay do LLM trả
-lời không ổn định. Cần chạy lặp lại nhiều lần để so sánh.
+#### Chạy lặp lại để kiểm tra
+
+Mỗi câu hỏi thêm 5 lần trên cùng một corpus gồm một bài (`W4401042735`), commit
+`f4c8b7e`. [Response thô](../eval/results/rag-en-vi-2026-12-08.json).
+
+| Câu hỏi | `insufficient_evidence` | `sufficient_evidence` | `failed` (429) |
+|---|---|---|---|
+| Tiếng Anh | 3 | 0 | 2 |
+| Tiếng Việt | 0 | 3 | 2 |
+
+Nhận xét:
+
+- Các lượt thành công đều dùng cùng hai đoạn trích, nhưng trạng thái khác nhau
+  theo câu hỏi. Vậy chênh lệch lặp lại được, khó coi là ngẫu nhiên một lần.
+- Chưa tách được nguyên nhân là ngôn ngữ hay cách đặt câu: câu tiếng Việt có
+  thêm "mô hình ngôn ngữ", không phải bản dịch sát từng chữ của câu tiếng Anh.
+- Abstract chỉ nói RAG làm giảm ảo giác, không giải thích cơ chế. Câu hỏi là
+  "bằng cách nào" nên `insufficient_evidence` có vẻ đúng hơn.
+- Khi LLM trả 429, hệ thống báo `failed` chứ không bịa câu trả lời, đúng thiết kế.
+
+Việc tiếp theo: thử thêm vài cặp câu hỏi dịch sát nghĩa, trên nhiều bài hơn.

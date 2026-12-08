@@ -1,0 +1,107 @@
+{
+  "paper_id": "W4401042735",
+  "questions": {
+    "en": "How does retrieval augmented generation reduce hallucination?",
+    "vi": "RAG giúp giảm ảo giác của mô hình ngôn ngữ bằng cách nào?"
+  },
+  "runs": [
+    {
+      "run": 1,
+      "lang": "en",
+      "http": 200,
+      "answer_status": "insufficient_evidence",
+      "answer": "The evidence states that a system leveraging Retrieval-Augmented Generation (RAG) was devised to improve output quality [W4401042735_c1], and that thanks to the RAG implementation, the system significantly reduces hallucination [W4401042735_c2]. However, the evidence does not explain the mechanism by which RAG reduces hallucination.",
+      "chunks": [
+        "W4401042735_c1",
+        "W4401042735_c2"
+      ]
+    },
+    {
+      "run": 1,
+      "lang": "vi",
+      "http": 200,
+      "answer_status": "sufficient_evidence",
+      "answer": "RAG reduces hallucination by leveraging Retrieval-Augmented Generation to improve the quality of structured output; the implementation significantly reduces hallucination and allows generalization to out-of-domain settings [W4401042735_c1][W4401042735_c2].",
+      "chunks": [
+        "W4401042735_c1",
+        "W4401042735_c2"
+      ]
+    },
+    {
+      "run": 2,
+      "lang": "en",
+      "http": 200,
+      "answer_status": "insufficient_evidence",
+      "answer": "The evidence states that a system leveraging Retrieval-Augmented Generation (RAG) was devised to improve the quality of structured output [W4401042735_c1], and that thanks to the RAG implementation, the system significantly reduces hallucination [W4401042735_c2]. However, the evidence does not explain the mechanism by which RAG reduces hallucination.",
+      "chunks": [
+        "W4401042735_c1",
+        "W4401042735_c2"
+      ]
+    },
+    {
+      "run": 2,
+      "lang": "vi",
+      "http": 200,
+      "answer_status": "failed",
+      "answer": "RAG thất bại sau retry: LLM error (attempt 2): Error code: 429 - Provider returned error",
+      "chunks": []
+    },
+    {
+      "run": 3,
+      "lang": "en",
+      "http": 200,
+      "answer_status": "failed",
+      "answer": "RAG thất bại sau retry: LLM error (attempt 2): Error code: 429 - Provider returned error",
+      "chunks": []
+    },
+    {
+      "run": 3,
+      "lang": "vi",
+      "http": 200,
+      "answer_status": "failed",
+      "answer": "RAG thất bại sau retry: LLM error (attempt 2): Error code: 429 - Provider returned error",
+      "chunks": []
+    },
+    {
+      "run": 4,
+      "lang": "en",
+      "http": 200,
+      "answer_status": "failed",
+      "answer": "RAG thất bại sau retry: LLM error (attempt 2): Error code: 429 - Provider returned error",
+      "chunks": []
+    },
+    {
+      "run": 4,
+      "lang": "vi",
+      "http": 200,
+      "answer_status": "sufficient_evidence",
+      "answer": "The evidence states that a system leveraging Retrieval-Augmented Generation (RAG) was devised to improve the quality of structured output representing workflows, and that thanks to the RAG implementation, the proposed system significantly reduces hallucination [W4401042735_c1][W4401042735_c2].",
+      "chunks": [
+        "W4401042735_c1",
+        "W4401042735_c2"
+      ]
+    },
+    {
+      "run": 5,
+      "lang": "en",
+      "http": 200,
+      "answer_status": "insufficient_evidence",
+      "answer": "The evidence states that using Retrieval-Augmented Generation (RAG) significantly reduces hallucination and improves the quality of structured output [W4401042735_c2][W4401042735_c1], but it does not explain the mechanism by which RAG reduces hallucination.",
+      "chunks": [
+        "W4401042735_c1",
+        "W4401042735_c2"
+      ]
+    },
+    {
+      "run": 5,
+      "lang": "vi",
+      "http": 200,
+      "answer_status": "sufficient_evidence",
+      "answer": "The evidence states that a system leveraging Retrieval-Augmented Generation (RAG) was used to improve the quality of structured output representing workflows, and that this RAG implementation significantly reduces hallucination and allows generalization of the LLM to out-of-domain settings [W4401042735_c1][W4401042735_c2].",
+      "chunks": [
+        "W4401042735_c1",
+        "W4401042735_c2"
+      ]
+    }
+  ]
+}
