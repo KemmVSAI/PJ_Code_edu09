@@ -1,18 +1,22 @@
+// Lucian UX/UI Prompt #031 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#031
+// Lucian UX/UI Prompt #039 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#039
 import {
+  ArrowUp,
   BookOpenText,
-  FileText,
+  LibraryBig,
+  Lightbulb,
   ListChecks,
   PanelLeft,
   Quote,
   Search,
   Table2,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { AcademicSearch } from "@/components/research/AcademicSearch";
-import { CollapsiblePanel } from "@/components/research/CollapsiblePanel";
 import { EvidenceSheet } from "@/components/research/EvidenceSheet";
+import { GapInvestigation } from "@/components/research/GapInvestigation";
 import { PaperDetailsPanel } from "@/components/research/PaperDetailsPanel";
 import { PdfViewerModal } from "@/components/research/PdfViewerModal";
 import { CompareView } from "@/components/research/CompareView";
@@ -21,7 +25,6 @@ import { ResearchToolsPanel } from "@/components/research/ResearchToolsPanel";
 import { SmartScreening } from "@/components/research/SmartScreening";
 import type { Paper } from "@/lib/research-papers";
 import {
-  useMediaQuery,
   useResearchWorkspace,
   type WorkspaceView,
 } from "@/components/research/use-research-workspace";
@@ -37,10 +40,18 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import "./workspace-pages.css";
 import { useSessions, type LiveSession } from "@/lib/use-api";
 
 const TAB_CONTENT_CLASS =
   "mt-0 flex min-h-0 flex-1 flex-col focus-visible:outline-hidden";
+const WORKFLOW_STEPS: WorkspaceView[] = [
+  "search",
+  "screening",
+  "compare",
+  "qa",
+  "gaps",
+];
 
 interface SessionRouteState {
   session?: LiveSession;
@@ -54,7 +65,7 @@ export default function ResearchChat() {
 
   if (loading) {
     return (
-      <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+      <div className="workspace-backdrop flex h-full items-center justify-center text-sm text-muted-foreground">
         {t("researchChat.loadingSessions")}
       </div>
     );
@@ -65,8 +76,8 @@ export default function ResearchChat() {
 
   if (!session) {
     return (
-      <div className="flex h-full items-center justify-center p-6">
-        <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+      <div className="workspace-backdrop flex h-full items-center justify-center p-6">
+        <div className="workspace-empty rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
           {t("researchChat.noSession")}
         </div>
       </div>
@@ -96,9 +107,7 @@ function ResearchWorkspace({
 }: ResearchWorkspaceProps) {
   const { t } = useTranslation();
   const workspace = useResearchWorkspace(session.id);
-  const confirmedCorpus = workspace.collectedPapers.filter(
-    (paper) => workspace.decisions[paper.id] === "include",
-  );
+  const confirmedCorpus = workspace.corpusPapers;
   const review = useReviewTools(
     confirmedCorpus,
     workspace.selectedPapers.filter((paper) =>
@@ -110,11 +119,110 @@ function ResearchWorkspace({
     // còn fallback hiển thị nhầm, nút Sinh tóm tắt không bấm được bài ngoài corpus.
     workspace.corpusPapers,
   );
-  const isDetailsInline = useMediaQuery("(min-width: 1536px)");
-  const [isToolsOpen, setIsToolsOpen] = useState(true);
-  const [isDetailsOpen, setIsDetailsOpen] = useState(true);
+  const tabListRef = useRef<HTMLDivElement>(null);
+  const tabPillRef = useRef<HTMLSpanElement>(null);
+  const lastWheelStepAt = useRef(0);
+  const wheelDelta = useRef(0);
+  const lastWheelEventAt = useRef(0);
   const [isToolsSheetOpen, setIsToolsSheetOpen] = useState(false);
   const [isDetailsSheetOpen, setIsDetailsSheetOpen] = useState(false);
+  const [showBackToTop, setShowBackToTop] = useState(false);
+
+  useEffect(() => {
+    const update = () => setShowBackToTop(window.scrollY > 320);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [workspace.view, session.id]);
+
+  useEffect(() => {
+    const list = tabListRef.current;
+    if (!list) return;
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
+        return;
+      }
+      const direction = Math.sign(event.deltaY);
+      if (!direction) return;
+      // The step selector owns vertical wheel input, including at its ends.
+      event.preventDefault();
+      const multiplier =
+        event.deltaMode === 1
+          ? 16
+          : event.deltaMode === 2
+            ? window.innerHeight
+            : 1;
+      const delta = event.deltaY * multiplier;
+      const currentIndex = WORKFLOW_STEPS.indexOf(workspace.view);
+      const nextIndex = currentIndex + direction;
+      if (nextIndex < 0 || nextIndex >= WORKFLOW_STEPS.length) {
+        wheelDelta.current = 0;
+        return;
+      }
+
+      const now = performance.now();
+      if (now - lastWheelEventAt.current > 250) wheelDelta.current = 0;
+      lastWheelEventAt.current = now;
+      wheelDelta.current += delta;
+      if (
+        Math.abs(wheelDelta.current) < 36 ||
+        now - lastWheelStepAt.current < 400
+      ) {
+        return;
+      }
+      wheelDelta.current = 0;
+      lastWheelStepAt.current = now;
+      workspace.setView(WORKFLOW_STEPS[nextIndex]);
+    };
+    list.addEventListener("wheel", onWheel, { passive: false });
+    return () => list.removeEventListener("wheel", onWheel);
+  }, [workspace.view, workspace.setView]);
+
+  useEffect(() => {
+    const list = tabListRef.current;
+    const active = list?.querySelector<HTMLElement>(
+      '[role="tab"][data-state="active"]',
+    );
+    if (!list || !active) return;
+    const listRect = list.getBoundingClientRect();
+    const activeRect = active.getBoundingClientRect();
+    list.scrollBy({
+      left:
+        activeRect.left +
+        activeRect.width / 2 -
+        (listRect.left + listRect.width / 2),
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+  }, [workspace.view]);
+
+  useLayoutEffect(() => {
+    const list = tabListRef.current;
+    const pill = tabPillRef.current;
+    if (!list || !pill) return;
+    const updatePill = () => {
+      const active = list.querySelector<HTMLElement>(
+        '[role="tab"][data-state="active"]',
+      );
+      if (!active) return;
+      pill.style.setProperty("--x", `${active.offsetLeft}px`);
+      pill.style.setProperty("--w", `${active.offsetWidth}px`);
+      pill.dataset.ready = "true";
+    };
+    updatePill();
+    const observer = new ResizeObserver(updatePill);
+    observer.observe(list);
+    const active = list.querySelector<HTMLElement>(
+      '[role="tab"][data-state="active"]',
+    );
+    if (active) observer.observe(active);
+    return () => observer.disconnect();
+  }, [workspace.view, t]);
 
   // Prefill search từ research question (feedback 01/12 — bỏ form New Session):
   // session vừa tạo (URL ?new=1) → điền question vào ô search khi form còn
@@ -144,11 +252,7 @@ function ResearchWorkspace({
 
   const handleSelectPaper = (id: string) => {
     workspace.selectPaper(id);
-    if (isDetailsInline) {
-      setIsDetailsOpen(true);
-    } else {
-      setIsDetailsSheetOpen(true);
-    }
+    setIsDetailsSheetOpen(true);
   };
 
   // PDF preview (yêu cầu PDF 29/11): lazy — iframe chỉ mount khi modal mở.
@@ -160,87 +264,103 @@ function ResearchWorkspace({
   };
 
   return (
-    <div className="flex h-full min-h-0 w-full">
-      <CollapsiblePanel
-        side="left"
-        title={t("researchChat.researchTools")}
-        open={isToolsOpen}
-        onOpenChange={setIsToolsOpen}
-        className="hidden xl:flex"
-      >
-        <ResearchToolsPanel
-          workspace={workspace}
-          onSelectPaper={handleSelectPaper}
-          sessionId={session.id}
-        />
-      </CollapsiblePanel>
-
+    <div className="research-workspace ux flex min-h-[calc(100dvh-4rem)] w-full">
       <Tabs
         value={workspace.view}
         onValueChange={(value) => workspace.setView(value as WorkspaceView)}
-        className="flex min-w-0 flex-1 flex-col bg-card"
+        className="research-center flex min-w-0 flex-1 flex-col bg-card"
       >
-        <header className="flex shrink-0 items-center gap-3 border-b border-border px-5 py-3">
-          <div className="min-w-0 flex-1">
-            <p className="whitespace-nowrap text-xs font-medium text-muted-foreground">
-              {t("researchChat.researchSession")}
-            </p>
-            <Select value={session.id} onValueChange={onSessionChange}>
-              <SelectTrigger
-                aria-label={t("researchChat.researchSession")}
-                className="mt-0.5 h-8 w-full max-w-xl border-transparent bg-transparent px-2 text-sm font-semibold shadow-none hover:bg-accent focus:ring-0 [&>span]:truncate"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {sessionOptions.map((option) => (
-                  <SelectItem key={option.id} value={option.id}>
-                    {option.topic}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+        <header className="research-header flex shrink-0 flex-wrap items-center gap-x-4 gap-y-3 border-b border-border px-4 py-3 sm:px-6">
+          <span
+            className="research-header-mark hidden shrink-0 place-items-center sm:grid"
+            aria-hidden="true"
+          >
+            <LibraryBig className="size-5" />
+          </span>
+          <div className="min-w-0 flex-[1_1_22rem]">
+            <h1 className="sr-only">{t("nav.researchChat")}</h1>
+            <div className="min-w-0">
+              <span className="mb-1 block text-sm font-semibold text-foreground">
+                {t("researchChat.researchSession")}
+              </span>
+              <Select value={session.id} onValueChange={onSessionChange}>
+                <SelectTrigger
+                  aria-label={t("researchChat.researchSession")}
+                  className="research-session-trigger u031-btn h-11 min-h-11 w-full min-w-0 px-3 text-left text-sm font-semibold [&>span]:truncate"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="research-select-menu max-w-[min(90vw,40rem)] rounded-2xl p-1">
+                  {sessionOptions.map((option) => (
+                    <SelectItem
+                      key={option.id}
+                      value={option.id}
+                      className="research-select-item min-h-11 whitespace-normal rounded-xl py-2.5 pr-3 leading-snug"
+                    >
+                      {option.topic}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            className="xl:hidden"
-            onClick={() => setIsToolsSheetOpen(true)}
+          <div
+            className="research-header-stats hidden shrink-0 items-center gap-4 xl:flex"
+            aria-label={t("researchChat.progressLabel")}
           >
-            <PanelLeft className="size-4" />
-            <span className="hidden sm:inline">
-              {t("researchChat.researchTools")}
-            </span>
-            <span className="sr-only sm:hidden">
-              {t("researchChat.toolsSr")}
-            </span>
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="2xl:hidden"
-            onClick={() => setIsDetailsSheetOpen(true)}
-          >
-            <BookOpenText className="size-4" />
-            <span className="hidden md:inline">
-              {t("researchChat.paperDetails")}
-            </span>
-            <span className="sr-only md:hidden">
-              {t("researchChat.detailsSr")}
-            </span>
-          </Button>
+            <div>
+              <strong>{workspace.collectedPapers.length}</strong>
+              <span>{t("researchChat.collectedPapers")}</span>
+            </div>
+            <div>
+              <strong>{confirmedCorpus.length}</strong>
+              <span>{t("researchChat.confirmedPapers")}</span>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="min-h-10 min-w-10 rounded-lg px-3"
+              onClick={() => setIsToolsSheetOpen(true)}
+              aria-label={t("researchChat.researchTools")}
+            >
+              <PanelLeft className="size-4" />
+              <span className="hidden xl:inline">
+                {t("researchChat.researchTools")}
+              </span>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="min-h-10 min-w-10 rounded-lg px-3"
+              onClick={() => setIsDetailsSheetOpen(true)}
+              disabled={!workspace.activePaper}
+              aria-label={t("researchChat.paperDetails")}
+            >
+              <BookOpenText className="size-4" />
+              <span className="hidden xl:inline">
+                {t("researchChat.paperDetails")}
+              </span>
+            </Button>
+          </div>
         </header>
 
-        <div className="shrink-0 border-b border-border px-5 py-2">
+        <div className="research-navigation shrink-0 border-b border-border px-3 py-2 sm:px-6">
           {/* Thứ tự tab theo quy trình PRD: Search → Screening → Summary →
               Hỏi đáp (RAG + Assistant gộp) → Matrix. Audit UI 01/12: Evidence
               RAG và Assistant đều là Q&A trên cùng corpus → 1 tab + mode toggle. */}
-          <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 bg-muted">
-            <TabsTrigger value="search" className="gap-2">
+          <TabsList
+            ref={tabListRef}
+            aria-label={t("researchChat.progressLabel")}
+            className="ux u039 u039-tabs research-tabs flex h-auto w-full flex-nowrap justify-start gap-1 bg-muted"
+          >
+            <span ref={tabPillRef} className="u039-pill" aria-hidden="true" />
+            <TabsTrigger value="search" className="u039-tab gap-2">
               <Search className="size-4" />
               {t("researchChat.searchTab")}
             </TabsTrigger>
-            <TabsTrigger value="screening" className="gap-2">
+            <TabsTrigger value="screening" className="u039-tab gap-2">
               <ListChecks className="size-4" />
               {t("researchChat.screeningTab")}
               {pendingCount > 0 && (
@@ -249,53 +369,33 @@ function ResearchWorkspace({
                 </span>
               )}
             </TabsTrigger>
-            <TabsTrigger value="compare" className="gap-2">
+            <TabsTrigger value="compare" className="u039-tab gap-2">
               <Table2 className="size-4" />
               {t("researchChat.compareTab")}
             </TabsTrigger>
-            <TabsTrigger value="qa" className="gap-2">
+            <TabsTrigger value="qa" className="u039-tab gap-2">
               <Quote className="size-4" />
               {t("researchChat.qaTab")}
             </TabsTrigger>
+            <TabsTrigger value="gaps" className="u039-tab gap-2">
+              <Lightbulb className="size-4" />
+              {t("gaps.tab")}
+            </TabsTrigger>
           </TabsList>
-          <div
-            className="flex items-center gap-3 px-1 pt-2"
-            aria-label={t("researchChat.progressLabel")}
-          >
-            <span className="shrink-0 text-[11px] text-muted-foreground">
-              {t("researchChat.progressStep", {
-                step:
-                  (["search", "screening", "compare", "qa"] as const).indexOf(
-                    workspace.view,
-                  ) + 1,
-              })}
-            </span>
-            <div
-              className="flex flex-1 gap-1"
-              role="progressbar"
-              aria-valuemin={1}
-              aria-valuemax={4}
-              aria-valuenow={
-                (["search", "screening", "compare", "qa"] as const).indexOf(
-                  workspace.view,
-                ) + 1
-              }
-            >
-              {(["search", "screening", "compare", "qa"] as const).map(
-                (step, index) => (
-                  <span
-                    key={step}
-                    className={`h-1 flex-1 rounded-full ${index <= (["search", "screening", "compare", "qa"] as const).indexOf(workspace.view) ? "bg-primary" : "bg-muted"}`}
-                  />
-                ),
-              )}
-            </div>
-          </div>
           <p
-            className="px-1 pt-2 text-xs leading-relaxed text-muted-foreground"
+            className="research-nav-caption flex items-center gap-2 px-1 pt-2 text-xs text-muted-foreground"
             role="status"
           >
-            {t(`researchChat.${workspace.view}Description`)}
+            <span className="shrink-0 font-semibold text-primary">
+              {t("researchChat.progressStep", {
+                step: WORKFLOW_STEPS.indexOf(workspace.view) + 1,
+              })}
+            </span>
+            <span className="hidden truncate sm:inline">
+              {workspace.view === "gaps"
+                ? t("gaps.description")
+                : t(`researchChat.${workspace.view}Description`)}
+            </span>
           </p>
         </div>
 
@@ -305,6 +405,9 @@ function ResearchWorkspace({
             sessionTopic={session.topic}
             onSelectPaper={handleSelectPaper}
           />
+        </TabsContent>
+        <TabsContent value="gaps" className={TAB_CONTENT_CLASS}>
+          <GapInvestigation sessionId={session.id} />
         </TabsContent>
         <TabsContent value="search" className={TAB_CONTENT_CLASS}>
           <AcademicSearch
@@ -333,15 +436,27 @@ function ResearchWorkspace({
         </TabsContent>
       </Tabs>
 
-      <CollapsiblePanel
-        side="right"
-        title={t("researchChat.paperDetails")}
-        open={isDetailsOpen}
-        onOpenChange={setIsDetailsOpen}
-        className="hidden 2xl:flex"
-      >
-        <PaperDetailsPanel workspace={workspace} sessionId={session.id} />
-      </CollapsiblePanel>
+      {showBackToTop && (
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          className={`fixed right-4 z-40 min-h-11 gap-2 rounded-full px-4 shadow-elevated sm:right-6 ${workspace.view === "qa" ? "bottom-28" : "bottom-5"}`}
+          onClick={() =>
+            window.scrollTo({
+              top: 0,
+              behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+                .matches
+                ? "auto"
+                : "smooth",
+            })
+          }
+        >
+          <ArrowUp className="size-4" aria-hidden="true" />
+          {t("common.backToTop")}
+        </Button>
+      )}
+
       <PdfViewerModal
         paper={previewPaper}
         open={previewOpen}
@@ -353,7 +468,7 @@ function ResearchWorkspace({
           side="left"
           className="w-80 overflow-y-auto p-0 sm:max-w-sm"
         >
-          <SheetTitle className="sr-only">
+          <SheetTitle className="border-b border-border px-5 py-4 pr-14 text-sm font-semibold">
             {t("researchChat.researchTools")}
           </SheetTitle>
           <ResearchToolsPanel
@@ -373,7 +488,7 @@ function ResearchWorkspace({
           side="right"
           className="w-full overflow-y-auto p-0 sm:max-w-md"
         >
-          <SheetTitle className="sr-only">
+          <SheetTitle className="border-b border-border px-5 py-4 pr-14 text-sm font-semibold">
             {t("researchChat.paperDetails")}
           </SheetTitle>
           <PaperDetailsPanel workspace={workspace} sessionId={session.id} />

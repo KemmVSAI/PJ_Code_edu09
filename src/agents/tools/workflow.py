@@ -317,6 +317,7 @@ def generate_synthesis() -> str:
         from src.services.session_store import (
             get_corpus,
             get_session,
+            list_gap_investigations,
             list_summaries,
             save_draft,
         )
@@ -332,12 +333,18 @@ def generate_synthesis() -> str:
             )
 
         summaries = {s["paper_id"]: s for s in list_summaries(session_id)}
+        verified_gaps = [
+            gap for gap in list_gap_investigations(session_id)
+            if gap["status"] == "bounded_gap" and not gap["stale"]
+        ]
 
         # generate_draft là async — tool chạy trong ngữ cảnh khác nhau (test trực
         # tiếp / threadpool LangChain trong event loop của agent) → cùng pattern
         # search_openalex (bug 02/12): không loop → asyncio.run; trong loop →
         # thread phụ riêng.
         async def _run():
+            if verified_gaps:
+                return await generate_draft(session["research_question"], corpus, summaries, verified_gaps=verified_gaps)
             return await generate_draft(session["research_question"], corpus, summaries)
 
         try:

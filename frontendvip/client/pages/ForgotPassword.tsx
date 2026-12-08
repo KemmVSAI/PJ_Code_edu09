@@ -7,7 +7,10 @@ export default function ForgotPassword() {
   const { t } = useTranslation();
   return (
     <>
-      <PlaceholderPage title={t("auth.forgotTitle")} />
+      <PlaceholderPage
+        title="Coming soon to bigupdate =))"
+        description={t("auth.forgotComingSoon")}
+      />
       <p className="text-center text-sm text-muted-foreground">
         {t("auth.rememberedIt")}{" "}
         <Link

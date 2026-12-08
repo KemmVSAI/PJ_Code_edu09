@@ -9,6 +9,7 @@ import {
   Search,
   SlidersHorizontal,
   Sparkles,
+  X,
 } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 
@@ -40,6 +41,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import { scoreBarTone } from "./research-ui";
+import { LucianEmptySearch } from "./LucianEmptySearch";
 import type { ResearchWorkspace } from "./use-research-workspace";
 
 const DOMAIN_LABEL_KEYS: Record<(typeof RESEARCH_DOMAINS)[number], string> = {
@@ -147,23 +149,22 @@ function ResultCard({
   onToggle,
   onDetails,
   onPreviewPdf,
-  suggestState,
-  suggestLabel,
-  onSuggest,
+  screeningState,
+  screeningLabel,
+  onRetry,
 }: {
   paper: Paper;
   inSession: boolean;
   onToggle: () => void;
   onDetails: () => void;
   onPreviewPdf: (paper: Paper) => void;
-  /** Trạng thái "⚡ Đề xuất AI" cho card này (feedback 02/12): idle | loading | done | error */
-  suggestState?: "idle" | "loading" | "done" | "error";
-  suggestLabel?: string | null;
-  onSuggest?: () => void;
+  screeningState?: "idle" | "loading" | "done" | "error";
+  screeningLabel?: string | null;
+  onRetry?: () => void;
 }) {
   const { t } = useTranslation();
   return (
-    <article className="rounded-xl border border-border bg-card p-5 shadow-card transition-shadow hover:shadow-elevated">
+    <article className="research-paper-card rounded-xl border border-border bg-card p-5 shadow-card transition-shadow hover:shadow-elevated">
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         <Badge
           variant="outline"
@@ -194,44 +195,32 @@ function ResultCard({
         {paper.abstract}
       </p>
 
-      {/* "⚡ Đề xuất AI" (feedback 02/12): screen-on-demand ngay card — user
-          không phải biết tab Screening. Nhãn = ĐỀ XUẤT, quyết định vẫn là
-          nút Chọn/Loại (HITL). */}
-      {onSuggest && suggestState !== "done" && (
-        <div className="mt-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={suggestState === "loading"}
-            onClick={onSuggest}
-          >
-            {suggestState === "loading" ? (
-              <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
-            ) : (
-              <Sparkles className="size-4" />
-            )}
-            {suggestState === "loading"
-              ? t("search.suggestLoading")
-              : t("search.suggestButton")}
+      {inSession && screeningState === "loading" && (
+        <p
+          role="status"
+          className="mt-2 flex items-center gap-2 text-xs text-muted-foreground"
+        >
+          <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
+          {t("screening.autoRunning")}
+        </p>
+      )}
+      {inSession && screeningState === "error" && (
+        <div
+          role="alert"
+          className="mt-2 flex flex-wrap items-center gap-2 text-xs text-destructive"
+        >
+          <span>{screeningLabel || t("screening.autoError")}</span>
+          <Button variant="outline" size="sm" onClick={onRetry}>
+            {t("screening.retry")}
           </Button>
-          {suggestState === "error" && (
-            <p role="alert" className="mt-1 text-xs text-destructive">
-              {t("search.suggestError")}
-            </p>
-          )}
         </div>
       )}
-      {suggestState === "done" && suggestLabel && (
+      {inSession && screeningState === "done" && screeningLabel && (
         <p className="mt-2 flex items-start gap-2 rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-xs leading-relaxed text-foreground">
           <Sparkles className="mt-0.5 size-3.5 shrink-0 text-primary" />
           <span>
             <span className="font-semibold">{t("search.suggestLabel")} </span>
-            {suggestLabel}
-            {!inSession && (
-              <span className="mt-1 block text-muted-foreground">
-                {t("search.suggestAutoAdded")}
-              </span>
-            )}
+            {screeningLabel}
           </span>
         </p>
       )}
@@ -334,8 +323,14 @@ export function AcademicSearch({
     runSearch,
     collectedPapers,
     toggleCollected,
-    suggestScreening,
     screenByPaper,
+    screeningPendingIds,
+    screeningErrors,
+    retryScreening,
+    searchHistory,
+    activeSearchId,
+    selectSearchHistory,
+    removeSearchHistory,
   } = workspace;
   const [advancedOpen, setAdvancedOpen] = useState(false);
   // Số kết quả (feedback 01/12: trước đây FE hardcode 10 — BE schema cho 1–50,
@@ -366,6 +361,9 @@ export function AcademicSearch({
 
   const sessionIds = new Set(collectedPapers.map((paper) => paper.id));
   const sortedResults = useMemo(() => {
+    if (activeSearchId === null && resultSort === "relevance") {
+      return [...search.results];
+    }
     const rankOrder: Record<Paper["venueQuality"], number> = {
       "A*": 0,
       A: 1,
@@ -400,7 +398,7 @@ export function AcademicSearch({
       }
       return b.relevance - a.relevance;
     });
-  }, [search.results, resultSort]);
+  }, [search.results, resultSort, activeSearchId]);
 
   useEffect(() => {
     if (search.dateSortApplied) setResultSort("recent");
@@ -410,10 +408,6 @@ export function AcademicSearch({
   // thị theo lô 10, nút Load more tăng dần. Reset về 10 khi kết quả đổi
   // (search mới / sort đổi không reset — sort trong 50 cái đã có).
   const [visibleCount, setVisibleCount] = useState(10);
-  // "⚡ Đề xuất AI" per-card state (feedback 02/12)
-  const [suggestStates, setSuggestStates] = useState<
-    Record<string, "idle" | "loading" | "done" | "error">
-  >({});
   useEffect(() => {
     setVisibleCount(10); // search mới → hiện 10 đầu
   }, [search.results]);
@@ -427,23 +421,23 @@ export function AcademicSearch({
     <div className="flex min-h-0 flex-1 flex-col">
       <form
         onSubmit={handleSubmit}
-        className="shrink-0 space-y-3 border-b border-border bg-card p-5"
+        className="research-search-form shrink-0 space-y-3 border-b border-border bg-card p-5"
       >
-        <div className="flex gap-2">
-          <div className="relative min-w-0 flex-1">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+          <div className="relative col-span-2 min-w-0 sm:flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={searchForm.query}
               onChange={(event) => updateForm({ query: event.target.value })}
               placeholder={t("search.searchPlaceholder")}
               aria-label={t("search.searchAria")}
-              className="h-10 pl-9"
+              className="h-11 pl-9 sm:h-10"
             />
           </div>
           <Button
             type="submit"
             disabled={isLoading || !searchForm.query.trim()}
-            className="h-10 px-5"
+            className="h-11 w-full px-5 sm:h-10 sm:w-auto"
           >
             {isLoading ? t("search.searching") : t("search.search")}
           </Button>
@@ -452,7 +446,7 @@ export function AcademicSearch({
             onValueChange={(value) => setMaxResults(Number(value))}
           >
             <SelectTrigger
-              className="h-10 w-[130px]"
+              className="h-11 w-full sm:h-10 sm:w-[130px]"
               aria-label={t("search.maxResultsLabel")}
             >
               <SelectValue />
@@ -592,13 +586,77 @@ export function AcademicSearch({
         </Collapsible>
       </form>
 
+      {searchHistory.length > 0 && (
+        <section
+          aria-label={t("search.questionFilters")}
+          className="shrink-0 border-b border-border bg-card px-5 py-3"
+        >
+          <p className="mb-2 text-xs font-semibold text-foreground">
+            {t("search.questionFilters")}
+          </p>
+          <div className="flex flex-wrap items-start gap-2">
+            <button
+              type="button"
+              aria-pressed={activeSearchId === null}
+              onClick={() => selectSearchHistory(null)}
+              className={cn(
+                "min-h-9 rounded-full border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                activeSearchId === null
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-background text-foreground hover:bg-accent",
+              )}
+            >
+              {t("search.allQuestions")}
+            </button>
+            {searchHistory.map((entry) => (
+              <div
+                key={entry.id}
+                className={cn(
+                  "flex max-w-full items-stretch overflow-hidden rounded-full border transition-colors",
+                  activeSearchId === entry.id
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-background text-foreground hover:bg-accent",
+                )}
+              >
+                <button
+                  type="button"
+                  aria-pressed={activeSearchId === entry.id}
+                  aria-label={entry.form.query}
+                  title={entry.form.query}
+                  onClick={() => selectSearchHistory(entry.id)}
+                  className="flex min-h-9 min-w-0 max-w-[min(18rem,65vw)] items-center gap-2 px-3 text-left text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                >
+                  <span className="truncate">{entry.form.query}</span>
+                  <span className="shrink-0 tabular-nums">
+                    {entry.resultCount}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  aria-label={t("search.removeQuestion", {
+                    query: entry.form.query,
+                  })}
+                  title={t("search.removeQuestion", {
+                    query: entry.form.query,
+                  })}
+                  onClick={() => removeSearchHistory(entry.id)}
+                  className="grid min-h-9 min-w-9 place-items-center border-l border-current/15 opacity-75 transition-opacity hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                >
+                  <X className="size-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Vai trò tab (FB-04): phân biệt Search (tìm + đánh giá sơ bộ) với
           Screening (quyết định Include/Exclude toàn tập) — 1 dòng ngắn. */}
-      <p className="shrink-0 border-b border-border bg-muted/40 px-5 py-1.5 text-xs text-muted-foreground">
+      <p className="hidden shrink-0 border-b border-border bg-muted/40 px-5 py-1.5 text-xs text-muted-foreground sm:block">
         {t("search.roleNote")}
       </p>
 
-      <div className="min-h-0 flex-1 overflow-y-auto bg-background/60 p-5">
+      <div className="flex-1 bg-background/60 p-5">
         {search.status === "idle" && (
           <div className="mx-auto max-w-2xl rounded-xl border border-dashed border-border bg-card p-8 text-center">
             <span className="mx-auto flex size-12 items-center justify-center rounded-xl bg-accent text-primary">
@@ -663,6 +721,7 @@ export function AcademicSearch({
         )}
 
         {search.status === "success" &&
+          search.results.length > 0 &&
           (search.termSuggestions?.length ?? 0) > 0 && (
             <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-2 rounded-lg border border-border bg-card px-3 py-2">
               <span className="text-xs text-muted-foreground">
@@ -686,22 +745,19 @@ export function AcademicSearch({
           )}
 
         {search.status === "success" && search.results.length === 0 && (
-          <div className="mx-auto max-w-2xl rounded-xl border border-dashed border-border bg-card p-8 text-center">
-            <h3 className="text-base font-semibold text-foreground">
-              {t("search.noResultsTitle")}
-            </h3>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-              {t("search.noResultsDescription")}
-            </p>
-            <Button
-              variant="outline"
-              size="sm"
-              className="mt-5"
-              onClick={resetFilters}
-            >
-              {t("search.resetFilters")}
-            </Button>
-          </div>
+          <LucianEmptySearch
+            title={t("search.noResultsTitle")}
+            description={t("search.noResultsDescription")}
+            resetLabel={t("search.resetFilters")}
+            showReset={activeFilters > 0}
+            suggestions={search.termSuggestions ?? []}
+            onReset={resetFilters}
+            onSuggestion={(term) => {
+              const form = { ...searchForm, query: term };
+              setSearchForm(form);
+              runSearch(form, maxResults);
+            }}
+          />
         )}
 
         {search.status === "success" && search.results.length > 0 && (
@@ -787,7 +843,11 @@ export function AcademicSearch({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="relevance">
-                      {t("search.sortRelevance")}
+                      {t(
+                        activeSearchId === null
+                          ? "search.sortSearchOrder"
+                          : "search.sortRelevance",
+                      )}
                     </SelectItem>
                     <SelectItem value="ranking">
                       {t("search.sortRanking")}
@@ -807,11 +867,16 @@ export function AcademicSearch({
             </div>
             {visibleResults.map((paper) => {
               const screened = workspace.screenByPaper.get(paper.id);
-              const suggestState =
-                suggestStates[paper.id] ??
-                (screened?.classification_status === "completed"
-                  ? "done"
-                  : "idle");
+              const inSession = sessionIds.has(paper.id);
+              const screeningState = !inSession
+                ? "idle"
+                : screeningPendingIds.includes(paper.id)
+                  ? "loading"
+                  : screeningErrors[paper.id]
+                    ? "error"
+                    : screened?.classification_status === "completed"
+                      ? "done"
+                      : "idle";
               return (
                 <ResultCard
                   key={paper.id}
@@ -820,24 +885,15 @@ export function AcademicSearch({
                   onToggle={() => toggleCollected(paper.id)}
                   onDetails={() => onSelectPaper(paper.id)}
                   onPreviewPdf={onPreviewPdf}
-                  suggestState={suggestState}
-                  suggestLabel={
-                    screened?.classification_status === "completed"
-                      ? `${screened.ai_classification ?? "—"} — ${screened.reason}`
-                      : null
+                  screeningState={screeningState}
+                  screeningLabel={
+                    screeningState === "error"
+                      ? screeningErrors[paper.id]
+                      : screeningState === "done"
+                        ? `${screened?.ai_classification ?? "—"} — ${screened?.reason ?? ""}`
+                        : null
                   }
-                  onSuggest={() => {
-                    setSuggestStates((prev) => ({
-                      ...prev,
-                      [paper.id]: "loading",
-                    }));
-                    void suggestScreening(paper.id).then((res) => {
-                      setSuggestStates((prev) => ({
-                        ...prev,
-                        [paper.id]: res.ok ? "done" : "error",
-                      }));
-                    });
-                  }}
+                  onRetry={() => retryScreening(paper.id)}
                 />
               );
             })}

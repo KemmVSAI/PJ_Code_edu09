@@ -1,4 +1,4 @@
-"""Rate limiter — Security & Anti-spam (yêu cầu hoàn thiện trước pilot).
+"""Production rate limiter for authentication and resource-intensive endpoints.
 
 In-memory sliding window per (client_key, bucket) — KHÔNG thêm dependency
 (slowapi cần redis cho multi-worker; MVP single-process, user pacing là
@@ -11,6 +11,7 @@ việc reverse proxy khi deploy).
   chat (mỗi nhóm ngưỡng riêng theo tần suất tự nhiên).
 - 429 trả kèm Retry-After — client hiển thị đúng thông điệp.
 - Dọn dẹp lười: window cũ bị loại khi bucket được chạm (không cần job nền).
+- Development/test bypass the limiter to keep local manual testing unrestricted.
 """
 
 from __future__ import annotations
@@ -27,7 +28,6 @@ from fastapi import HTTPException, Request, status
 # spam: hàng chục request/giây.
 BUCKET_LIMITS: dict[str, tuple[int, float]] = {
     "auth": (10, 60.0),  # login/register: 10 phút/phút đủ người thật, chặn brute-force
-    "session": (10, 60.0),  # tạo/sửa session: reuse ở FE chặn spam; lưới dưới chống kẻ xấu
     "search": (30, 60.0),  # search không tốn LLM nhưng chặn scrape
     "screen": (6, 60.0),  # screen = LLM calls đắt (10 paper/batch)
     "rag": (12, 60.0),
@@ -38,25 +38,9 @@ BUCKET_LIMITS: dict[str, tuple[int, float]] = {
 
 
 def bucket_for(path: str, method: str = "GET") -> str | None:
-    """(path, method) → bucket name; None = không rate limit (health, static).
-
-    method phân biệt ĐỌC vs GHI: GET/HEAD là thao tác đọc — không đếm bucket
-    "session" (feedback 02/12: Dashboard↔ResearchChat chuyển tab liên tục mỗi
-    lần refetch GET /sessions + GET /sessions/{id} → vượt 10/phút → 429 oan).
-    Các bucket khác (auth/search/screen/...) giữ nguyên hành vi: mọi method
-    đều đếm vì bản chất endpoint là tác vụ tốn tài nguyên."""
+    """Return a production rate-limit bucket; session creation and edits are unrestricted."""
     if path.startswith("/api/v1/auth/"):
         return "auth"
-    if path.startswith("/api/v1/sessions") and (
-        path == "/api/v1/sessions"
-        or (path.count("/") == 4 and path != "/api/v1/sessions/papers")
-    ):
-        # CHỈ GHI mới đếm: POST /sessions (tạo — anti-spam session rác),
-        # PATCH /sessions/{id} (đổi question). DELETE: dọn dẹp KHÔNG nên bị phạt.
-        # GET/HEAD (list, detail — chuyển tab refetch liên tục) → None.
-        if method.upper() in ("GET", "HEAD", "OPTIONS", "DELETE"):
-            return None
-        return "session"
     if path.endswith("/search") or path in ("/api/v1/search", "/api/v1/rank", "/api/v1/sessions/papers"):
         # /rank + /sessions/papers: không LLM nhưng spam add paper → working
         # set rác + mỗi paper sau này = 1 LLM screening call — giới hạn như
@@ -135,12 +119,11 @@ def enforce_rate_limit(request: Request, user_id: str | None) -> None:
     Idempotent per-request (request.state flag): _current_user có thể được
     gọi nhiều lần trong 1 request (trực tiếp + qua _session_or_404) — chỉ
     đếm 1 lần, không thì bucket đếm sai.
-    APP_ENV=test → bỏ qua (pytest suite đăng ký >10 user — rate limit là
-    hành vi production, không phải contract test).
+    APP_ENV=development/test → bỏ qua để tự kiểm thử không gặp giới hạn ứng dụng.
     """
     from src.config import get_settings
 
-    if get_settings().app_env == "test":
+    if get_settings().app_env != "production":
         return
     bucket = bucket_for(request.url.path, request.method)
     if bucket is None:

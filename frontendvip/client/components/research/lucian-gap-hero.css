@@ -1,0 +1,120 @@
+/* Lucian UX/UI Prompt #420 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#420 */
+.u420-gap {
+  --ux-surface: hsl(var(--card));
+  --ux-ink: hsl(var(--foreground));
+  --ux-ink-2: hsl(var(--muted-foreground));
+  --ux-line: hsl(var(--border));
+  --ux-line-2: hsl(var(--primary) / 0.35);
+  --ux-shadow: hsl(var(--navy) / 0.12);
+  --ux-shadow-strong: hsl(var(--navy) / 0.3);
+  --ux-accent: hsl(var(--ring));
+  --ux-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  width: 100%;
+}
+
+.u420-gap-t {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 122px;
+  padding: 1rem 1.25rem;
+  border-radius: 18px;
+  background: var(--ux-surface);
+  box-shadow:
+    0 0 0 1px var(--ux-line),
+    0 1px 2px var(--ux-shadow);
+  color: var(--ux-ink);
+  text-decoration: none;
+  transition:
+    transform 0.5s cubic-bezier(0.3, 1.5, 0.5, 1),
+    box-shadow 0.35s var(--ux-ease);
+}
+
+.u420-gap-t:hover,
+.u420-gap-t:focus-visible {
+  transform: translateY(-4px);
+  box-shadow:
+    0 0 0 1px var(--ux-line-2),
+    0 18px 32px -18px var(--ux-shadow-strong);
+}
+
+.u420-gap-t:focus-visible {
+  outline: 2px solid var(--ux-accent);
+  outline-offset: 2px;
+}
+
+.u420-gap-ic {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: hsl(var(--accent));
+  color: hsl(var(--accent-foreground));
+}
+
+.u420-gap-ic svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+
+.u420-gap-ic svg * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.u420-gap-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.u420-gap-copy h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+.u420-gap-copy small {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ux-ink-2);
+}
+
+.u420-gap-t .sa {
+  transition: transform 0.7s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.u420-gap-t:hover .sa,
+.u420-gap-t:focus-visible .sa {
+  transform: rotate(90deg) scale(1.12);
+}
+.u420-gap-t .sb {
+  opacity: 0.5;
+  transition:
+    transform 0.5s cubic-bezier(0.3, 1.8, 0.5, 1),
+    opacity 0.3s;
+}
+.u420-gap-t:hover .sb,
+.u420-gap-t:focus-visible .sb {
+  transform: scale(1.6);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u420-gap-t,
+  .u420-gap-t * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .u420-gap-t:hover,
+  .u420-gap-t:focus-visible {
+    transform: none;
+  }
+}

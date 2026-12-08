@@ -4,13 +4,24 @@ LitReview Agent là prototype web hỗ trợ quy trình literature review: từ 
 
 ## Chạy dự án
 
+Mở hai terminal PowerShell. Tại thư mục gốc repo, chạy backend trong terminal 1:
+
 ```powershell
-cd "F:\AI Thuc Chien\Build Phase\P-107\frontendvip"
-pnpm install
-pnpm dev
+cd "F:\AI_Thuc_Chien\Build Phase\P-107"
+.venv\Scripts\python -m uvicorn src.main:app --reload --port 8000
 ```
 
-Mở `http://localhost:5173` trên trình duyệt.
+Trong terminal 2, chạy frontend:
+
+```powershell
+cd "F:\AI_Thuc_Chien\Build Phase\P-107\frontendvip"
+pnpm install
+pnpm dev --host 127.0.0.1 --port 8080 --strictPort
+```
+
+Mở đúng địa chỉ Vite in ra trong terminal: `http://127.0.0.1:8080`. Nếu cổng 8080 bận, dừng phiên frontend cũ bằng `Ctrl+C` rồi chạy lại. Khi sửa CSS, Vite tự tải lại; nếu trình duyệt còn giữ bản cũ, nhấn `Ctrl+Shift+R`.
+
+Các trang: `/` (Bảng điều khiển), `/research-chat` (5 tab, gồm Kiểm tra gap), `/review-export` (chọn session để xem bản nháp). Bạn cần đăng nhập; từ Bảng điều khiển bấm một session để vào đúng dữ liệu.
 
 Các lệnh thường dùng:
 

@@ -9,8 +9,7 @@ import os
 
 # Test không gọi network: OpenAlex connector đọc env lúc chạy, set trước khi import app.
 os.environ.setdefault("OPENALEX_MOCK", "1")
-# Rate limit là hành vi production — pytest suite đăng ký >10 user sẽ bị chặn
-# 429 nếu chạy app_env=development. APP_ENV=test bypass rate limit (đúng như CI).
+# Local development and tests bypass the production request limiter.
 os.environ.setdefault("APP_ENV", "test")
 
 from unittest.mock import AsyncMock

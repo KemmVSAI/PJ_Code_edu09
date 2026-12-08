@@ -33,8 +33,10 @@ export function DecisionButtons({
           aria-pressed={value === decision}
           onClick={() => onChange(decision)}
           className={cn(
-            "min-h-8 min-w-[5.5rem] flex-1 rounded-lg border border-input bg-card px-2 py-1 text-xs font-semibold leading-tight text-muted-foreground shadow-sm transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-            DECISION_BUTTON_STYLES[decision],
+            "min-h-8 min-w-[5.5rem] flex-1 rounded-lg border px-2 py-1 text-xs font-semibold leading-tight shadow-sm transition-[color,background-color,filter] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+            value === decision
+              ? DECISION_BUTTON_STYLES[decision]
+              : "border-input bg-card text-foreground hover:bg-accent hover:text-accent-foreground",
           )}
         >
           {t(DECISION_LABEL_KEYS[decision])}

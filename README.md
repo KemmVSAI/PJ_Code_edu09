@@ -9,6 +9,7 @@ Tài liệu sản phẩm:
 
 - [Gate 1 submission index](docs/gate-1.md) · [Gate 2 — MVP Demo](docs/gate-2.md) · [Gate 3 — Production Ready](docs/gate-3.md)
 - [Project Brief](docs/brief.md)
+- [Bounded research-gap investigation](docs/gap_investigation.md)
 - [PRD](docs/prd.md)
 - [Architecture Diagram](docs/architecture_diagram.md)
 - [Wireframe / UI Flow](docs/ui-flow.md) · [Wireframe chi tiết](docs/wireframes.md)

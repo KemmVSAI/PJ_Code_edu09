@@ -1,7 +1,15 @@
+// Lucian UX/UI Prompt #031 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#031
 import { Check, FileText, Quote } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTranslation } from "@/i18n";
 import { translateSourceTexts } from "@/lib/api";
@@ -11,7 +19,6 @@ import {
   type ExtractionField,
 } from "@/lib/research-extraction";
 import type { Paper } from "@/lib/research-papers";
-import { cn } from "@/lib/utils";
 
 import type { ReviewTools } from "./use-review-tools";
 
@@ -28,6 +35,7 @@ export function PaperSummaries({
   sessionId,
   onGoToSearch,
 }: PaperSummariesProps) {
+  const summaryPaperLabelId = useId();
   const { t, language } = useTranslation();
   const [translatedFields, setTranslatedFields] = useState<
     Record<string, { source: string; values: string[] }>
@@ -105,48 +113,52 @@ export function PaperSummaries({
     ).length;
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col @min-[900px]:flex-row">
-      <aside
-        aria-label={t("summaries.sessionPapers")}
-        className="shrink-0 border-b border-border bg-muted/60 @min-[900px]:w-56 @min-[900px]:border-b-0 @min-[900px]:border-r"
-      >
-        <ul className="flex gap-2 overflow-x-auto p-3 @min-[900px]:flex-col @min-[900px]:overflow-x-visible @min-[900px]:overflow-y-auto">
-          {papers.map((item) => {
-            const isActive = item.id === paper.id;
-            const itemHasSummary = Boolean(review.summaries[item.id]);
-            return (
-              <li key={item.id} className="w-64 shrink-0 @min-[900px]:w-auto">
-                <button
-                  type="button"
-                  onClick={() => review.setSummaryPaperId(item.id)}
-                  aria-current={isActive ? "true" : undefined}
-                  className={cn(
-                    "flex w-full flex-col rounded-lg border px-3 py-2.5 text-left transition-colors",
-                    isActive
-                      ? "border-primary/40 bg-card shadow-card"
-                      : "border-transparent hover:border-border hover:bg-card",
-                  )}
-                >
-                  <span className="line-clamp-2 text-sm font-medium leading-snug text-foreground">
-                    {item.title}
-                  </span>
-                  <span className="mt-1 text-xs tabular-nums text-muted-foreground">
-                    {item.year} ·{" "}
-                    {itemHasSummary
-                      ? t("summaries.approvedOf", {
-                          approved: approvedCount(item.id),
-                          total: SUMMARY_FIELDS.length,
-                        })
-                      : t("summaries.noSummaryYet")}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </aside>
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className="research-summary-picker min-w-0 shrink-0 border-b border-border bg-card px-4 py-4">
+        <span
+          id={summaryPaperLabelId}
+          className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+        >
+          {t("summaries.sessionPapers")}
+        </span>
+        <Select value={paper.id} onValueChange={review.setSummaryPaperId}>
+          <SelectTrigger
+            aria-labelledby={summaryPaperLabelId}
+            className="research-paper-trigger u031-btn min-h-16 h-auto w-full min-w-0 gap-3 px-3.5 py-3 text-left [&>span:nth-child(2)]:line-clamp-2"
+          >
+            <span className="research-paper-trigger-icon" aria-hidden="true">
+              <FileText className="size-4" />
+            </span>
+            <SelectValue>{paper.title}</SelectValue>
+          </SelectTrigger>
+          <SelectContent className="research-select-menu max-h-80 max-w-[min(90vw,34rem)] rounded-2xl p-1">
+            {papers.map((item) => (
+              <SelectItem
+                key={item.id}
+                value={item.id}
+                className="research-select-item min-h-12 whitespace-normal rounded-xl py-2.5 pr-3 leading-snug"
+              >
+                {item.title}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <span className="mt-2.5 flex items-center gap-2 text-xs tabular-nums text-muted-foreground">
+          <span
+            className="size-1.5 rounded-full bg-primary"
+            aria-hidden="true"
+          />
+          {paper.year} ·{" "}
+          {hasSummary
+            ? t("summaries.approvedOf", {
+                approved: approvedCount(paper.id),
+                total: SUMMARY_FIELDS.length,
+              })
+            : t("summaries.noSummaryYet")}
+        </span>
+      </div>
 
-      <div className="@container min-h-0 min-w-0 flex-1 overflow-y-auto">
+      <div className="@container min-w-0 flex-1">
         <div className="mx-auto w-full max-w-4xl space-y-6 px-5 py-6">
           <header>
             <p className="text-xs font-medium text-muted-foreground">

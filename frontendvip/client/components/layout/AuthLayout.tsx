@@ -2,10 +2,12 @@ import { toCssTiming, transition } from "@animate-ui/react/utils/motion";
 import { Outlet, useLocation } from "react-router-dom";
 
 import { useTranslation } from "@/i18n";
+import { GradientBackground } from "@/components/GradientBackground";
 
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { Logo } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
+import "./auth-background.css";
 
 const SWAP_TIMING = toCssTiming(transition.panelHeight);
 
@@ -19,7 +21,7 @@ export function AuthLayout() {
   };
 
   return (
-    <div className="relative h-dvh overflow-hidden bg-background">
+    <div className="lucian-auth-surface relative h-dvh overflow-hidden bg-background">
       <aside
         style={panelMotion}
         className={`absolute inset-y-0 left-0 hidden w-1/2 overflow-hidden bg-[#101b3b] px-10 py-8 text-white transition-transform motion-reduce:transition-none lg:flex lg:flex-col xl:px-16 ${isRegister ? "lg:translate-x-full" : "lg:translate-x-0"}`}
@@ -60,7 +62,7 @@ export function AuthLayout() {
           </p>
         </div>
 
-        <div className="relative border-t border-white/15 pt-6 text-xs text-white/50">
+        <div className="relative border-t border-white/25 pt-6 text-xs text-white/80">
           <span>
             {t("authLayout.copyright", { year: new Date().getFullYear() })}
           </span>
@@ -69,13 +71,19 @@ export function AuthLayout() {
 
       <main
         style={panelMotion}
-        className={`relative flex h-full min-h-0 w-full flex-col overflow-x-hidden overflow-y-auto overscroll-contain bg-background px-5 py-5 transition-transform motion-reduce:transition-none sm:px-10 lg:absolute lg:inset-y-0 lg:right-0 lg:w-1/2 lg:px-10 xl:px-14 [@media(max-height:780px)]:py-3 ${isRegister ? "lg:-translate-x-full" : "lg:translate-x-0"}`}
+        className={`relative isolate flex h-full min-h-0 w-full flex-col overflow-x-hidden overflow-y-auto overscroll-contain bg-background px-5 py-5 transition-transform motion-reduce:transition-none sm:px-10 lg:absolute lg:inset-y-0 lg:right-0 lg:w-1/2 lg:px-10 xl:px-14 [@media(max-height:780px)]:py-3 ${isRegister ? "lg:-translate-x-full" : "lg:translate-x-0"}`}
       >
+        <GradientBackground className="auth-gradient" />
+        <div className="auth-floating-dots" aria-hidden="true">
+          {Array.from({ length: 9 }, (_, index) => (
+            <span key={index} />
+          ))}
+        </div>
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-40 -top-40 size-[34rem] rounded-full border border-primary/10 bg-primary/[0.035]"
+          className="pointer-events-none absolute -right-40 -top-40 z-0 size-[34rem] rounded-full border border-primary/10 bg-primary/[0.035]"
         />
-        <div className="relative flex items-center justify-between gap-4">
+        <div className="relative z-10 flex items-center justify-between gap-4">
           <div className="lg:hidden">
             <Logo className="text-foreground" />
           </div>
@@ -84,7 +92,7 @@ export function AuthLayout() {
             <LanguageSwitcher />
           </div>
         </div>
-        <div className="relative flex flex-1 items-center justify-center py-5 lg:py-8 [@media(max-height:780px)]:py-2">
+        <div className="relative z-10 flex flex-1 items-center justify-center py-5 lg:py-8 [@media(max-height:780px)]:py-2">
           <div className="w-full max-w-[29rem]">
             <div key={pathname} className="auth-form-enter">
               <Outlet />

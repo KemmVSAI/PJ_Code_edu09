@@ -2,12 +2,14 @@
  * Review & Export — nối backend thật: draft + claims + approval + DOCX export.
  * Thay seed claims bằng DraftInfo từ API; giữ layout 3 cột của frontendvip.
  */
-import { Check, FileDown, FileText, ShieldCheck, X } from "lucide-react";
+import { Check, FileText, ShieldCheck, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
+import "./workspace-pages.css";
 
 import { Badge } from "@/components/ui/badge";
+import { LucianExportButton } from "@/components/review/LucianExportButton";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
@@ -31,6 +33,7 @@ import {
   type DraftInfo,
   type ExportRecord,
   type GeneratorClaim,
+  type Paper,
 } from "@/lib/api";
 
 type ClaimStatus = "Verified" | "Needs Review" | "Unsupported" | "Rejected";
@@ -54,7 +57,27 @@ const CLAIM_STATUS_KEYS: Record<ClaimStatus, string> = {
   Rejected: "reviewExport.unsupported",
 };
 
-function renderDraftBlocks(markdown: string) {
+function renderDraftBlocks(
+  markdown: string,
+  onCitationClick: (index: number) => void,
+) {
+  const renderCitations = (value: string) =>
+    value.split(/(\[P\d+\])/gi).map((part, index) => {
+      const citation = /^\[P(\d+)\]$/i.exec(part);
+      return citation ? (
+        <button
+          key={index}
+          type="button"
+          className="font-medium text-primary underline underline-offset-2 hover:text-primary/80 focus-visible:rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+          onClick={() => onCitationClick(Number(citation[1]))}
+          aria-label={`Xem bằng chứng cho ${part}`}
+        >
+          {part}
+        </button>
+      ) : (
+        part
+      );
+    });
   return markdown
     .split(/\n\s*\n/)
     .map((block) => block.trim())
@@ -80,7 +103,9 @@ function renderDraftBlocks(markdown: string) {
             className="list-disc space-y-1 pl-5 text-[15px] leading-7 text-foreground"
           >
             {lines.map((line, itemIndex) => (
-              <li key={itemIndex}>{line.replace(/^\s*[-*]\s+/, "")}</li>
+              <li key={itemIndex}>
+                {renderCitations(line.replace(/^\s*[-*]\s+/, ""))}
+              </li>
             ))}
           </ul>
         );
@@ -90,7 +115,7 @@ function renderDraftBlocks(markdown: string) {
           key={index}
           className="whitespace-pre-wrap text-[15px] leading-7 text-foreground"
         >
-          {block.replace(/\*\*(.+?)\*\*/g, "$1")}
+          {renderCitations(block.replace(/\*\*(.+?)\*\*/g, "$1"))}
         </p>
       );
     });
@@ -101,10 +126,14 @@ export default function ReviewExport() {
   const [searchParams] = useSearchParams();
   const sessionId = searchParams.get("session") ?? "";
   const [draft, setDraft] = useState<DraftInfo | null>(null);
+  const [corpusPapers, setCorpusPapers] = useState<Paper[]>([]);
   const [approval, setApproval] = useState<ApprovalInfo | null>(null);
   const [exports, setExports] = useState<ExportRecord[]>([]);
   const [selectedClaim, setSelectedClaim] = useState<ClaimRow | null>(null);
   const [busy, setBusy] = useState(false);
+  const [exportState, setExportState] = useState<"idle" | "run" | "done">(
+    "idle",
+  );
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   // Draft Editor tích hợp (yêu cầu gộp 30/11): sửa nội dung ngay trong trang —
@@ -149,7 +178,10 @@ export default function ReviewExport() {
     } finally {
       // Precondition: luôn fetch corpus count (kể cả khi chưa có draft)
       await getCorpus(sessionId)
-        .then((papers) => setCorpusCount(papers.length))
+        .then((papers) => {
+          setCorpusCount(papers.length);
+          setCorpusPapers(papers);
+        })
         .catch(() => setCorpusCount(null));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -158,6 +190,10 @@ export default function ReviewExport() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    setExportState("idle");
+  }, [sessionId, draft?.draft_id, approval?.approval_id]);
 
   // Draft Editor tích hợp (yêu cầu gộp 30/11): save content qua PATCH —
   // BE hash tính lại + status về Pending Review → approval stale chặn export.
@@ -214,11 +250,13 @@ export default function ReviewExport() {
   async function handleExport() {
     if (!draft?.draft_id || !sessionId) return;
     setBusy(true);
+    setExportState("run");
     setError("");
     setMessage("");
     try {
       const result = await exportDocx(sessionId, draft.draft_id);
       downloadDocx(result);
+      setExportState("done");
       setExports(await getExportHistory(sessionId, result.approval_id));
       setMessage(
         t("reviewExport.exportedMessage", {
@@ -228,6 +266,7 @@ export default function ReviewExport() {
         }),
       );
     } catch (err) {
+      setExportState("idle");
       setError(err instanceof Error ? err.message : "Export failed");
     } finally {
       setBusy(false);
@@ -261,26 +300,31 @@ export default function ReviewExport() {
     if (!sessionId) return;
     setBusy(true);
     setError("");
+    setMessage("");
     try {
       const d = await generateDraft(sessionId);
+      if (d.generation_status !== "completed" || !d.draft_id) {
+        const failure = t("reviewExport.generateFailed", {
+          error: d.generation_error || d.generation_status || "unknown",
+        });
+        setError(failure);
+        toast.error(failure);
+        return;
+      }
       setDraft(d);
       setSelectedClaim(null);
       setApproval(null);
       // Fix bug user report 05/12: khung draft trơ chữ mờ sau Generate —
       // content state không được đổ (chỉ load() mới set) → article rỗng.
       // Đồng bộ content + thoát editing để preview hiện NGAY, không cần F5.
-      setContent(d.generation_status === "completed" ? d.content : "");
+      setContent(d.content);
       setEditing(false);
       setDirty(false);
       toast.success(
-        d.generation_status === "completed"
-          ? t("reviewExport.generateDone", {
-              id: d.draft_id,
-              count: d.unsupported_count,
-            })
-          : t("reviewExport.generateFailed", {
-              error: d.generation_error ?? d.generation_status,
-            }),
+        t("reviewExport.generateDone", {
+          id: d.draft_id,
+          count: d.unsupported_count,
+        }),
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Generate failed");
@@ -398,11 +442,21 @@ export default function ReviewExport() {
     (c) => c.status === "Verified" || c.status === "Rejected",
   ).length;
   const canExport = approval !== null && !unsupported.length;
+  const selectCitation = (index: number) => {
+    const paper = corpusPapers[index - 1];
+    const claim = claims.find((item) =>
+      item.paper_ids.includes(paper?.paper_id ?? ""),
+    );
+    if (claim) setSelectedClaim(claim);
+  };
 
   if (!sessionId) {
     return (
-      <div className="flex h-full items-center justify-center bg-background p-6">
-        <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+      <div className="workspace-backdrop flex h-full items-center justify-center bg-background p-6">
+        <div className="workspace-empty flex max-w-lg flex-col items-center gap-3 rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+          <span className="flex size-12 items-center justify-center rounded-2xl bg-accent text-primary">
+            <FileText className="size-5" />
+          </span>
           {t("reviewExport.noSession")}{" "}
           <Link to="/" className="underline">
             {t("reviewExport.dashboard")}
@@ -414,9 +468,9 @@ export default function ReviewExport() {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-background">
+    <div className="review-workspace ux flex h-full min-h-0 flex-col bg-background">
       {/* Header */}
-      <div className="flex shrink-0 flex-wrap items-center gap-3 border-b bg-card px-5 py-3">
+      <div className="review-header flex shrink-0 flex-wrap items-center gap-3 border-b bg-card px-5 py-3">
         <div className="min-w-[240px] flex-1">
           <p className="text-xs text-muted-foreground">
             {t("reviewExport.title")}
@@ -546,7 +600,7 @@ export default function ReviewExport() {
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
         {/* Claims list */}
-        <aside className="max-h-48 w-full shrink-0 overflow-y-auto border-b bg-card p-4 lg:max-h-none lg:w-72 lg:border-b-0 lg:border-r">
+        <aside className="review-claims max-h-48 w-full shrink-0 overflow-y-auto border-b bg-card p-4 lg:max-h-none lg:w-72 lg:border-b-0 lg:border-r">
           <div className="mb-4 flex items-center justify-between">
             <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
               {t("reviewExport.claims")} · {claims.length}
@@ -595,19 +649,26 @@ export default function ReviewExport() {
         </aside>
 
         {/* Draft content */}
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 sm:p-6">
+        <main className="review-canvas min-h-0 min-w-0 flex-1 overflow-y-auto p-4 sm:p-6">
           <div className="mx-auto max-w-3xl">
             {!draft?.draft_id ? (
               <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-                {draft?.generation_status &&
-                draft.generation_status !== "completed"
-                  ? t("reviewExport.generationFailed", {
-                      status: draft.generation_status,
-                    })
-                  : t("reviewExport.draftContentEmpty")}
+                <p>{error || t("reviewExport.draftContentEmpty")}</p>
+                {corpusCount !== null && corpusCount > 0 && (
+                  <Button
+                    className="mt-4"
+                    size="sm"
+                    onClick={() => void handleGenerate()}
+                    disabled={busy}
+                  >
+                    {busy
+                      ? t("reviewExport.generating")
+                      : t("reviewExport.generateRebuild")}
+                  </Button>
+                )}
               </div>
             ) : (
-              <Card className="overflow-hidden border-border shadow-sm">
+              <Card className="review-document overflow-hidden border-border shadow-sm">
                 <div className="flex items-center justify-between border-b bg-muted/60 px-6 py-3">
                   <span className="text-xs font-medium text-muted-foreground">
                     {t("reviewExport.synthesisLabel")}
@@ -645,7 +706,7 @@ export default function ReviewExport() {
                       </p>
                     </div>
                     {content.trim() ? (
-                      renderDraftBlocks(content)
+                      renderDraftBlocks(content, selectCitation)
                     ) : (
                       <p className="text-sm text-muted-foreground">
                         {t("reviewExport.emptyDraft")}
@@ -668,7 +729,7 @@ export default function ReviewExport() {
         </main>
 
         {/* Evidence inspector + export */}
-        <aside className="max-h-72 w-full shrink-0 overflow-y-auto border-t bg-card p-4 xl:max-h-none xl:w-80 xl:border-l xl:border-t-0">
+        <aside className="review-evidence max-h-72 w-full shrink-0 overflow-y-auto border-t bg-card p-4 xl:max-h-none xl:w-80 xl:border-l xl:border-t-0">
           <div className="mb-4 flex items-center gap-2">
             <div className="flex size-8 items-center justify-center rounded-lg bg-accent text-primary">
               <ShieldCheck className="size-4" />
@@ -755,14 +816,42 @@ export default function ReviewExport() {
                   ))}
                 </div>
               )}
+              {selectedClaim.evidence_snippets.length === 0 && (
+                <p className="mt-4 rounded-md border border-warning/30 bg-warning-soft p-3 text-xs text-warning-soft-foreground">
+                  Chưa trích được đoạn nào từ abstract hoặc bản tóm tắt của
+                  nguồn đã dẫn. Kiểm tra nguồn, sửa claim rồi bấm Kiểm chứng
+                  lại.
+                </p>
+              )}
               {selectedClaim.paper_ids.length > 0 && (
                 <dl className="mt-4 space-y-2 text-xs">
                   <div className="flex justify-between">
                     <dt className="text-muted-foreground">
                       {t("reviewExport.sources")}
                     </dt>
-                    <dd className="text-primary">
-                      {selectedClaim.paper_ids.join(", ")}
+                    <dd className="flex flex-col items-end gap-1 text-primary">
+                      {selectedClaim.paper_ids.map((id) => {
+                        const paper = corpusPapers.find(
+                          (item) => item.paper_id === id,
+                        );
+                        const url = paper?.best_pdf_url || paper?.openalex_url;
+                        return url ? (
+                          <a
+                            key={id}
+                            href={url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="max-w-52 break-words text-right underline underline-offset-2"
+                            title={paper?.title}
+                          >
+                            {paper?.title || id} · mở nguồn
+                          </a>
+                        ) : (
+                          <span key={id} title={paper?.title}>
+                            {paper?.title || id} · chưa có liên kết nguồn
+                          </span>
+                        );
+                      })}
                     </dd>
                   </div>
                 </dl>
@@ -814,12 +903,24 @@ export default function ReviewExport() {
 
       {/* Footer actions */}
       <div className="flex shrink-0 flex-wrap items-center gap-3 border-t bg-card px-5 py-3">
-        <div className="mr-auto flex items-center gap-2 text-xs text-muted-foreground">
-          <FileText className="size-4" />{" "}
-          {t("reviewExport.hashOnly", {
-            hash: draft?.content_hash.slice(0, 16) ?? "—",
-          })}
-        </div>
+        {draft && !canExport && (
+          <p
+            role="status"
+            className="w-full rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning-soft-foreground"
+          >
+            {unsupported.length > 0
+              ? t("reviewExport.resolveToExport")
+              : t("reviewExport.approveToExport")}
+          </p>
+        )}
+        {draft && (
+          <div className="mr-auto flex items-center gap-2 text-xs text-muted-foreground">
+            <FileText className="size-4" />{" "}
+            {t("reviewExport.hashOnly", {
+              hash: draft.content_hash.slice(0, 16),
+            })}
+          </div>
+        )}
         <Button
           variant="outline"
           size="sm"
@@ -836,9 +937,14 @@ export default function ReviewExport() {
             ? t("reviewExport.approvedWithId", { id: approval.approval_id })
             : t("reviewExport.approveButton")}
         </Button>
-        <Button size="sm" onClick={handleExport} disabled={busy || !canExport}>
-          <FileDown className="size-4" /> {t("reviewExport.exportDocx")}
-        </Button>
+        <LucianExportButton
+          state={exportState}
+          disabled={busy || !canExport}
+          label={t("reviewExport.exportDocx")}
+          runningLabel={t("reviewExport.exportingDocx")}
+          doneLabel={t("reviewExport.exportDone")}
+          onClick={() => void handleExport()}
+        />
         <Button
           variant="outline"
           size="sm"
@@ -856,16 +962,6 @@ export default function ReviewExport() {
           {t("reviewExport.exportRis")}
         </Button>
       </div>
-      {!canExport && (
-        <div
-          role="status"
-          className="pointer-events-none fixed bottom-16 left-1/2 -translate-x-1/2 rounded-full bg-navy px-4 py-2 text-xs text-white shadow-lg dark:bg-primary dark:text-primary-foreground"
-        >
-          {unsupported.length > 0
-            ? t("reviewExport.resolveToExport")
-            : t("reviewExport.approveToExport")}
-        </div>
-      )}
     </div>
   );
 }

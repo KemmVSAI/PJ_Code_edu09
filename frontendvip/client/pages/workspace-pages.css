@@ -1,0 +1,438 @@
+.workspace-backdrop,
+.research-workspace,
+.review-workspace {
+  background-color: hsl(var(--background));
+  background-image:
+    radial-gradient(
+      circle at 20% 0%,
+      hsl(var(--primary) / 0.07),
+      transparent 32rem
+    ),
+    radial-gradient(
+      circle at 100% 100%,
+      hsl(var(--info) / 0.06),
+      transparent 28rem
+    );
+}
+
+.workspace-empty {
+  max-width: 32rem;
+  border-radius: 1.5rem;
+  background: hsl(var(--card));
+  box-shadow: 0 22px 60px -38px hsl(var(--navy) / 0.28);
+}
+
+.research-center {
+  min-width: 0;
+  background: transparent;
+}
+
+.research-workspace {
+  --ux-surface: hsl(var(--card));
+  --ux-surface-2: hsl(var(--muted));
+  --ux-ink: hsl(var(--foreground));
+  --ux-ink-3: hsl(var(--muted-foreground));
+  --ux-line-2: hsl(var(--border));
+  --ux-accent: hsl(var(--ring));
+  --ux-accent-soft: hsl(var(--primary) / 0.13);
+  --ux-shadow-strong: hsl(var(--navy) / 0.35);
+  --ux-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ux-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+.review-workspace {
+  --ux-ink: hsl(var(--primary));
+  --ux-page: hsl(var(--primary-foreground));
+  --ux-accent: hsl(var(--ring));
+  --ux-accent-2: hsl(var(--primary));
+  --ux-accent-ink: hsl(var(--success-foreground));
+  --ux-mint: hsl(var(--success));
+  --ux-shadow-strong: hsl(var(--navy) / 0.35);
+  --ux-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ux-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+.research-header,
+.review-header {
+  position: relative;
+  background: hsl(var(--card) / 0.88);
+  backdrop-filter: blur(18px);
+}
+
+.research-header {
+  background: hsl(var(--card) / 0.95);
+  box-shadow: 0 12px 34px -30px hsl(var(--navy) / 0.45);
+}
+
+.research-header-mark {
+  width: 2.8rem;
+  height: 2.8rem;
+  border: 1px solid hsl(var(--primary) / 0.18);
+  border-radius: 0.95rem;
+  color: hsl(var(--primary));
+  background: linear-gradient(145deg, hsl(var(--accent)), hsl(var(--card)));
+}
+
+.research-page-title {
+  letter-spacing: -0.035em;
+}
+
+.research-header-stats {
+  padding-inline: 0.9rem;
+  border-left: 1px solid hsl(var(--border));
+}
+
+.research-header-stats > div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+
+.research-header-stats strong {
+  color: hsl(var(--foreground));
+  font-size: 0.95rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.research-header-stats span {
+  color: hsl(var(--muted-foreground));
+  font-size: 0.75rem;
+}
+
+/* Lucian UX/UI Prompt #031: the project Select keeps keyboard and typeahead behavior. */
+.research-workspace .u031-btn {
+  border: 1px solid hsl(var(--border));
+  border-radius: 16px;
+  background: var(--ux-surface-2);
+  color: var(--ux-ink);
+  box-shadow: inset 0 0 0 1.5px transparent;
+  transition:
+    box-shadow 0.25s var(--ux-ease),
+    background-color 0.25s;
+}
+
+.research-workspace .u031-btn:hover {
+  box-shadow: inset 0 0 0 1.5px var(--ux-line-2);
+}
+
+.research-workspace .u031-btn:focus-visible,
+.research-workspace .u031-btn[data-state="open"] {
+  outline: 0;
+  background: var(--ux-surface);
+  box-shadow:
+    inset 0 0 0 2px var(--ux-accent),
+    0 0 0 5px var(--ux-accent-soft);
+}
+
+.research-workspace .research-session-trigger {
+  line-height: 1.35;
+  box-shadow: 0 10px 24px -22px var(--ux-shadow-strong);
+}
+
+.research-select-menu {
+  --ux-line-2: hsl(var(--border));
+  --ux-shadow-strong: hsl(var(--navy) / 0.35);
+  --ux-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --ux-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  border-color: hsl(var(--border));
+  box-shadow:
+    0 0 0 1px var(--ux-line-2),
+    0 28px 56px -24px var(--ux-shadow-strong);
+  transform-origin: 50% 0;
+  animation: u031-menu-open 0.4s var(--ux-spring);
+}
+
+.research-select-item {
+  cursor: pointer;
+  transition: background-color 0.2s var(--ux-ease);
+}
+
+.research-select-item[data-state="checked"] {
+  background: hsl(var(--accent));
+  color: hsl(var(--accent-foreground));
+}
+
+@keyframes u031-menu-open {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scaleY(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.research-navigation {
+  background: hsl(var(--card) / 0.92);
+  box-shadow: 0 8px 25px -24px hsl(var(--navy) / 0.38);
+}
+
+/* Lucian UX/UI Prompt #039: sliding pill tabs, adapted to the existing Radix tablist. */
+.research-tabs.ux {
+  --ux-surface: hsl(var(--muted));
+  --ux-ink: hsl(var(--primary));
+  --ux-page: hsl(var(--primary-foreground));
+  --ux-ink-2: hsl(var(--muted-foreground));
+  --ux-accent: hsl(var(--ring));
+  --ux-line: hsl(var(--border));
+  --ux-shadow-strong: hsl(var(--primary) / 0.3);
+  --ux-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --ux-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
+.research-tabs.ux *,
+.research-tabs.ux *::before,
+.research-tabs.ux *::after {
+  box-sizing: border-box;
+}
+
+.research-tabs {
+  position: relative;
+  display: flex;
+  min-height: 3.35rem;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding: 5px;
+  border: 1px solid var(--ux-line);
+  border-radius: 999px;
+  background: var(--ux-surface);
+}
+
+.research-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.research-tabs .u039-pill {
+  position: absolute;
+  z-index: 0;
+  left: 0;
+  top: 5px;
+  bottom: 5px;
+  width: var(--w, 80px);
+  border-radius: 999px;
+  background: var(--ux-ink);
+  transform: translateX(var(--x, 5px));
+  box-shadow: 0 8px 16px -10px var(--ux-shadow-strong);
+  opacity: 0;
+  transition:
+    transform 0.5s var(--ux-spring),
+    width 0.5s var(--ux-spring);
+}
+
+.research-tabs .u039-pill[data-ready="true"] {
+  opacity: 1;
+}
+
+.research-tabs .u039-tab {
+  position: relative;
+  z-index: 1;
+  min-height: 42px;
+  flex: none;
+  padding-inline: 0.9rem;
+  border-radius: 999px;
+  background: none;
+  color: var(--ux-ink-2);
+  box-shadow: none;
+  transition: color 0.35s var(--ux-ease);
+}
+
+.research-tabs .u039-tab[data-state="active"] {
+  color: var(--ux-page);
+  background: var(--ux-ink);
+  box-shadow: none;
+}
+
+.research-tabs:has(.u039-pill[data-ready="true"]) .u039-tab[data-state="active"] {
+  background: none;
+}
+
+.research-tabs .u039-tab:focus-visible {
+  outline: 2px solid var(--ux-accent);
+  outline-offset: -3px;
+}
+
+.research-tabs .u039-tab[data-state="inactive"]:hover {
+  color: hsl(var(--foreground));
+}
+
+.research-nav-caption {
+  min-height: 1.35rem;
+  white-space: nowrap;
+}
+
+.research-search-form {
+  padding-inline: clamp(1rem, 3vw, 2rem);
+  background: hsl(var(--card) / 0.96);
+}
+
+.research-paper-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.15rem;
+  box-shadow: 0 16px 42px -36px hsl(var(--navy) / 0.5);
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.research-paper-card:hover,
+.research-paper-card:focus-within {
+  border-color: hsl(var(--primary) / 0.32);
+  box-shadow: 0 20px 46px -34px hsl(var(--navy) / 0.38);
+}
+
+.research-screening-list > li {
+  border-radius: 1.15rem;
+  box-shadow: 0 16px 42px -36px hsl(var(--navy) / 0.5);
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.research-screening-list > li:hover,
+.research-screening-list > li:focus-within {
+  border-color: hsl(var(--primary) / 0.3);
+  box-shadow: 0 20px 46px -34px hsl(var(--navy) / 0.38);
+}
+
+.research-summary-picker {
+  background: linear-gradient(
+    145deg,
+    hsl(var(--card)),
+    hsl(var(--accent) / 0.45)
+  );
+}
+
+.research-workspace .research-paper-trigger {
+  border-color: hsl(var(--primary) / 0.2);
+  background: hsl(var(--card));
+  font-size: 0.9rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.research-paper-trigger-icon {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  place-items: center;
+  border-radius: 0.65rem;
+  background: hsl(var(--primary) / 0.1);
+  color: hsl(var(--primary));
+}
+
+.research-chat-compose {
+  background: hsl(var(--card) / 0.97);
+  box-shadow: 0 -12px 30px -28px hsl(var(--navy) / 0.4);
+}
+
+.research-chat-message {
+  border-radius: 1.2rem;
+  box-shadow: 0 16px 42px -34px hsl(var(--navy) / 0.36);
+}
+
+.research-workspace > aside,
+.review-claims,
+.review-evidence {
+  background: hsl(var(--card) / 0.84);
+}
+
+.research-workspace :is(input, textarea, select),
+.review-workspace :is(input, textarea, select) {
+  border-radius: 0.75rem;
+}
+
+.research-workspace :is(.rounded-lg.border, .rounded-xl.border),
+.review-workspace :is(.rounded-lg.border, .rounded-xl.border) {
+  box-shadow: 0 10px 30px -26px hsl(var(--navy) / 0.3);
+}
+
+.review-header {
+  padding-block: 1rem;
+}
+
+.review-claims button {
+  border-radius: 0.9rem;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.review-canvas {
+  background-image:
+    radial-gradient(
+      circle at 50% 0%,
+      hsl(var(--primary) / 0.09),
+      transparent 28rem
+    ),
+    linear-gradient(hsl(var(--border) / 0.16) 1px, transparent 1px);
+  background-size:
+    auto,
+    100% 2.5rem;
+}
+
+.review-document {
+  border-radius: 1.25rem;
+  box-shadow: 0 24px 70px -42px hsl(var(--navy) / 0.38);
+}
+
+.gap-workspace {
+  background-image: radial-gradient(
+    circle at 80% 0%,
+    hsl(var(--primary) / 0.09),
+    transparent 25rem
+  );
+}
+
+.gap-form,
+.gap-result {
+  border-color: hsl(var(--border));
+  border-radius: 1.5rem;
+  padding: clamp(1rem, 3vw, 1.7rem);
+  box-shadow: 0 18px 55px -40px hsl(var(--navy) / 0.35);
+}
+
+.gap-form :is(input, textarea),
+.gap-result input {
+  min-height: 2.7rem;
+  border-radius: 0.75rem;
+  padding-inline: 0.85rem;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.gap-form :is(input, textarea):focus-visible,
+.gap-result input:focus-visible {
+  outline: none;
+  border-color: hsl(var(--primary));
+  box-shadow: 0 0 0 3px hsl(var(--primary) / 0.13);
+}
+
+.gap-result article {
+  border-radius: 1rem;
+  background: hsl(var(--background) / 0.65);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .research-tabs .u039-pill,
+  .research-tabs .u039-tab,
+  .research-paper-card,
+  .research-screening-list > li,
+  .research-workspace .u031-btn,
+  .research-select-item,
+  .research-select-menu,
+  .review-claims button,
+  .gap-form :is(input, textarea),
+  .gap-result input {
+    transition: none;
+  }
+}

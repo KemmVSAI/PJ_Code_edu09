@@ -1,0 +1,192 @@
+.dashboard-page .dashboard-create-button,
+.dashboard-page .u440 .u440-go {
+  border-color: hsl(var(--primary) / 0.28);
+  background: color-mix(in srgb, hsl(var(--primary)) 14%, hsl(var(--card)));
+  color: hsl(var(--foreground)) !important;
+  box-shadow: 0 9px 24px -17px hsl(var(--primary) / 0.55);
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.dashboard-page .dashboard-create-button:hover,
+.dashboard-page .u440 .u440-go:hover {
+  border-color: hsl(var(--primary) / 0.48);
+  background: color-mix(in srgb, hsl(var(--primary)) 22%, hsl(var(--card)));
+  box-shadow: 0 13px 28px -16px hsl(var(--primary) / 0.6);
+}
+
+.dashboard-page .dashboard-create-button:active,
+.dashboard-page .u440 .u440-go:active {
+  transform: scale(0.97);
+}
+
+.dashboard-page .dashboard-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.dashboard-page .dashboard-overview .u426-cd {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.dashboard-page .dashboard-overview [aria-labelledby="sessions-heading"] > h2 {
+  margin: 0;
+  padding: 16px 20px;
+  border-top: 1px solid hsl(var(--border));
+}
+
+.dashboard-page .dashboard-overview .dashboard-sessions-table {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.dashboard-page .dashboard-overview .dashboard-sessions-empty {
+  border-top: 1px solid hsl(var(--border));
+}
+
+.dashboard-page .dashboard-hero-gradient {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    115deg,
+    #ffffff 7%,
+    #e8efff 31%,
+    #f1e9ff 54%,
+    #e1f3f6 77%,
+    #ffffff 100%
+  );
+  background-size: 400% 400%;
+  pointer-events: none;
+}
+
+.dark .dashboard-page .dashboard-hero-gradient {
+  background: linear-gradient(
+    115deg,
+    #11192c 7%,
+    #1c2850 31%,
+    #292246 54%,
+    #173444 77%,
+    #11192c 100%
+  );
+  background-size: 400% 400%;
+}
+
+.dashboard-page .dashboard-hero::before {
+  position: absolute;
+  z-index: 1;
+  top: -9rem;
+  right: -7rem;
+  width: 28rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    hsl(var(--primary) / 0.17),
+    transparent 68%
+  );
+  content: "";
+  pointer-events: none;
+}
+
+.dashboard-page .dashboard-hero::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background-image:
+    linear-gradient(hsl(var(--primary) / 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, hsl(var(--primary) / 0.08) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: linear-gradient(100deg, transparent 30%, black 100%);
+  content: "";
+  opacity: 0.42;
+  pointer-events: none;
+}
+
+.dashboard-page .dashboard-hero-greeting,
+.dashboard-page .dashboard-hero-description,
+.dashboard-page .dashboard-hero-actions {
+  animation: dashboard-enter 550ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.dashboard-page .dashboard-hero-greeting {
+  animation-delay: 70ms;
+}
+
+.dashboard-page .dashboard-hero-description {
+  animation-delay: 140ms;
+}
+
+.dashboard-page .dashboard-hero-actions {
+  animation-delay: 210ms;
+}
+
+.dashboard-page .u426-c {
+  border-radius: 14px;
+  transition:
+    background-color 220ms ease,
+    transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.dashboard-page .u426-label svg {
+  transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.dashboard-page .dashboard-project-card {
+  transition:
+    border-color 200ms ease,
+    box-shadow 280ms ease,
+    transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dashboard-page .u426-c:hover {
+    background: hsl(var(--primary) / 0.06);
+    transform: translateY(-3px);
+  }
+
+  .dashboard-page .u426-c:hover .u426-label svg {
+    transform: rotate(-9deg) scale(1.15);
+  }
+
+  .dashboard-page .dashboard-project-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 18px 36px -24px hsl(var(--navy) / 0.28);
+  }
+}
+
+@keyframes dashboard-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-page .dashboard-hero-greeting,
+  .dashboard-page .dashboard-hero-description,
+  .dashboard-page .dashboard-hero-actions {
+    animation: none;
+  }
+
+  .dashboard-page .u426-c,
+  .dashboard-page .u426-label svg,
+  .dashboard-page .dashboard-project-card,
+  .dashboard-page .dashboard-create-button,
+  .dashboard-page .u440 .u440-go {
+    transition: none;
+  }
+}

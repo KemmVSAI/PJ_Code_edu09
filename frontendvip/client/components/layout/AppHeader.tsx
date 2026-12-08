@@ -32,7 +32,11 @@ import { ThemeToggle } from "./ThemeToggle";
 
 function initialsOf(name: string): string {
   const parts = name.trim().split(/\s+/);
-  return (parts.length >= 2 ? parts[0][0] + parts[parts.length - 1][0] : name.slice(0, 2)).toUpperCase();
+  return (
+    parts.length >= 2
+      ? parts[0][0] + parts[parts.length - 1][0]
+      : name.slice(0, 2)
+  ).toUpperCase();
 }
 
 interface AppHeaderProps {
@@ -54,12 +58,9 @@ export function AppHeader({
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const title =
-    NAV_ITEMS.find((item) => item.to === pathname)
-      ? t(
-          NAV_ITEMS.find((item) => item.to === pathname)!.labelKey,
-        )
-      : t("nav.dashboardDefault");
+  const title = NAV_ITEMS.find((item) => item.to === pathname)
+    ? t(NAV_ITEMS.find((item) => item.to === pathname)!.labelKey)
+    : t("nav.dashboardDefault");
 
   // ── Search Session dropdown (yêu cầu cải thiện #2) ──
   // Click ô search → dropdown danh sách session (fetch khi mở). Enter → về
@@ -109,11 +110,14 @@ export function AppHeader({
     const q = sessionQuery.trim().toLowerCase();
     if (!q) return sessionOptions;
     return sessionOptions.filter(
-      (s) => s.topic.toLowerCase().includes(q) || s.id.toLowerCase().includes(q),
+      (s) =>
+        s.topic.toLowerCase().includes(q) || s.id.toLowerCase().includes(q),
     );
   }, [sessionOptions, sessionQuery]);
 
-  const handleSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleSearchKeyDown = (
+    event: React.KeyboardEvent<HTMLInputElement>,
+  ) => {
     if (event.key !== "Enter") return;
     event.preventDefault();
     // Enter = điều hướng Dashboard + lọc theo từ khóa — KHÔNG tự mở session đầu
@@ -123,7 +127,7 @@ export function AppHeader({
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/90 px-4 backdrop-blur sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-card px-4 sm:px-6 lg:px-8">
       <Button
         variant="ghost"
         size="icon"
@@ -187,15 +191,19 @@ export function AppHeader({
                 </p>
               )}
               {!sessionLoading && sessionError && (
-                <p className="px-4 py-3 text-sm text-destructive">{sessionError}</p>
-              )}
-              {!sessionLoading && !sessionError && filteredSessions.length === 0 && (
-                <p className="px-4 py-3 text-sm text-muted-foreground">
-                  {sessionQuery.trim()
-                    ? t("dashboard.noSearchResult")
-                    : t("dashboard.noSessions")}
+                <p className="px-4 py-3 text-sm text-destructive">
+                  {sessionError}
                 </p>
               )}
+              {!sessionLoading &&
+                !sessionError &&
+                filteredSessions.length === 0 && (
+                  <p className="px-4 py-3 text-sm text-muted-foreground">
+                    {sessionQuery.trim()
+                      ? t("dashboard.noSearchResult")
+                      : t("dashboard.noSessions")}
+                  </p>
+                )}
               {!sessionLoading &&
                 filteredSessions.map((s) => (
                   <button

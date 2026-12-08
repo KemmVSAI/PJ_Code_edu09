@@ -24,14 +24,12 @@
     "strictNullChecks": false,
 
     "paths": {
-      "@/*": ["./client/*"],
-      "@shared/*": ["./shared/*"]
+      "@/*": ["./client/*"]
     }
   },
   "include": [
     "client/**/*",
     "server/**/*",
-    "shared/**/*",
     "scripts/**/*.ts",
     "vite.config.ts",
     "vite.config.server.ts"

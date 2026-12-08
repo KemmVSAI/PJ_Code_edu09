@@ -1,7 +1,24 @@
-import { AlertCircle, ListChecks, Search, Send, Sparkles, Table2, TriangleAlert } from "lucide-react";
-import { useEffect, useMemo, useRef, type KeyboardEvent } from "react";
+import {
+  AlertCircle,
+  ListChecks,
+  Search,
+  Send,
+  Sparkles,
+  Table2,
+  TriangleAlert,
+} from "lucide-react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 
-import { getChatSuggestions, getPerspectiveQuestions } from "@/lib/research-suggestions";
+import {
+  getChatSuggestions,
+  getPerspectiveQuestions,
+} from "@/lib/research-suggestions";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -94,7 +111,7 @@ function AssistantMessage({
       >
         <p className="flex items-center gap-2 text-xs font-semibold text-primary">
           <Sparkles className="size-3.5" />
-          {message.progressLabel ?? t("chat.synthesizing")}
+          {message.progressLabel || t("chat.waitingStatus")}
         </p>
         <div className="mt-4 space-y-2.5">
           <Skeleton className="h-3 w-full" />
@@ -172,7 +189,7 @@ function AssistantMessage({
   }
 
   return (
-    <article className="rounded-xl border border-border bg-card p-5 shadow-card">
+    <article className="research-chat-message rounded-xl border border-border bg-card p-5 shadow-card">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <span className="flex items-center gap-2 text-xs font-semibold text-primary">
           <Sparkles className="size-3.5" />
@@ -221,11 +238,32 @@ export function ChatView({
     resumeAnswer,
   } = workspace;
   const collectedCount = collectedPapers.length;
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const composerRef = useRef<HTMLFormElement>(null);
+  const [waitingSeconds, setWaitingSeconds] = useState(0);
+  const latestMessage = messages[messages.length - 1];
+  const loadingMessage =
+    latestMessage?.role === "assistant" && latestMessage.status === "loading"
+      ? latestMessage
+      : null;
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ block: "end" });
-  }, [messages.length]);
+    if (messages.length === 0) return;
+    const frame = requestAnimationFrame(() =>
+      composerRef.current?.scrollIntoView({ block: "end" }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [messages.length, latestMessage?.status]);
+
+  useEffect(() => {
+    if (!loadingMessage) return;
+    setWaitingSeconds(0);
+    const started = Date.now();
+    const timer = window.setInterval(
+      () => setWaitingSeconds(Math.floor((Date.now() - started) / 1000)),
+      1000,
+    );
+    return () => window.clearInterval(timer);
+  }, [loadingMessage?.id]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (
@@ -239,7 +277,7 @@ export function ChatView({
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border px-5">
         <p className="truncate text-sm text-muted-foreground">
           {t("chat.scopeNote")}
@@ -254,8 +292,8 @@ export function ChatView({
         </Button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto bg-background/60">
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-5 py-6">
+      <div className="flex-1 bg-background/60">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
           {messages.length === 0 && (
             <div className="rounded-xl border border-dashed border-border bg-card p-8 text-center">
               <span className="mx-auto flex size-12 items-center justify-center rounded-xl bg-accent text-primary">
@@ -266,26 +304,26 @@ export function ChatView({
               </h3>
               <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
                 {t("chat.emptyDescription")}
-            </p>
-            {/* STORM-style perspective questions (feedback 02/12): gợi ý 4 góc
+              </p>
+              {/* STORM-style perspective questions (feedback 02/12): gợi ý 4 góc
                 nhìn khi user bí — chỉ hiện khi corpus có paper. */}
-            {collectedCount > 0 && (
-              <div className="mt-5 flex flex-wrap justify-center gap-2">
-                {perspectiveQuestions.map((question) => (
-                  <button
-                    key={question}
-                    type="button"
-                    disabled={isAnswering}
-                    onClick={() => sendMessage(question)}
-                    className="max-w-[min(80vw,28rem)] break-words rounded-full border border-border bg-card px-3 py-1.5 text-left text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-accent hover:text-primary disabled:pointer-events-none disabled:opacity-50"
-                  >
-                    {question}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+              {collectedCount > 0 && (
+                <div className="mt-5 flex flex-wrap justify-center gap-2">
+                  {perspectiveQuestions.map((question) => (
+                    <button
+                      key={question}
+                      type="button"
+                      disabled={isAnswering}
+                      onClick={() => sendMessage(question)}
+                      className="max-w-[min(80vw,28rem)] break-words rounded-full border border-border bg-card px-3 py-1.5 text-left text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+                    >
+                      {question}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {messages.map((message) =>
             message.role === "user" ? (
@@ -316,7 +354,8 @@ export function ChatView({
               (openalexQuery không persist qua history). */}
           {(() => {
             const last = messages[messages.length - 1];
-            if (!last || last.role !== "assistant" || !last.openalexQuery) return null;
+            if (!last || last.role !== "assistant" || !last.openalexQuery)
+              return null;
             return (
               <div className="flex justify-center">
                 <Button
@@ -324,7 +363,10 @@ export function ChatView({
                   size="sm"
                   disabled={isAnswering}
                   onClick={() => {
-                    workspace.setSearchForm((prev) => ({ ...prev, query: last.openalexQuery! }));
+                    workspace.setSearchForm((prev) => ({
+                      ...prev,
+                      query: last.openalexQuery!,
+                    }));
                     workspace.setView("search");
                   }}
                 >
@@ -340,7 +382,8 @@ export function ChatView({
               qua history — như openalexQuery. */}
           {(() => {
             const last = messages[messages.length - 1];
-            if (!last || last.role !== "assistant" || !last.actionHint) return null;
+            if (!last || last.role !== "assistant" || !last.actionHint)
+              return null;
             const isScreening = last.actionHint === "screening";
             return (
               <div className="flex justify-center">
@@ -348,7 +391,9 @@ export function ChatView({
                   variant="outline"
                   size="sm"
                   disabled={isAnswering}
-                  onClick={() => workspace.setView(isScreening ? "screening" : "compare")}
+                  onClick={() =>
+                    workspace.setView(isScreening ? "screening" : "compare")
+                  }
                 >
                   {isScreening ? (
                     <ListChecks className="size-4" />
@@ -360,18 +405,36 @@ export function ChatView({
               </div>
             );
           })()}
-          <div ref={bottomRef} />
         </div>
       </div>
 
       <form
+        ref={composerRef}
         onSubmit={(event) => {
           event.preventDefault();
           sendMessage(draft);
         }}
-        className="shrink-0 border-t border-border bg-card px-5 py-4"
+        className="research-chat-compose shrink-0 border-t border-border bg-card px-4 py-3 sm:px-5"
       >
         <div className="mx-auto w-full max-w-3xl">
+          {loadingMessage && (
+            <p
+              role="status"
+              aria-live="polite"
+              className="mb-3 flex flex-wrap items-center gap-2 text-xs font-medium text-primary"
+            >
+              <span
+                className="size-2 shrink-0 animate-pulse rounded-full bg-primary motion-reduce:animate-none"
+                aria-hidden="true"
+              />
+              <span>
+                {loadingMessage.progressLabel || t("chat.waitingStatus")}
+              </span>
+              <span className="text-muted-foreground">
+                {t("chat.waitingSeconds", { seconds: waitingSeconds })}
+              </span>
+            </p>
+          )}
           {collectedCount === 0 && (
             <p className="mb-3 flex items-center gap-2 rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning-soft-foreground">
               <TriangleAlert className="size-3.5 shrink-0" />
@@ -387,9 +450,9 @@ export function ChatView({
               placeholder={t("chat.askPlaceholder")}
               aria-label={t("chat.askAria")}
               disabled={isAnswering}
-              className="min-h-[56px] resize-none border-0 px-4 pt-3 shadow-none focus-visible:ring-0"
+              className="min-h-[44px] resize-none border-0 px-4 py-2 shadow-none focus-visible:ring-0"
             />
-            <div className="flex items-center justify-between gap-3 px-3 pb-3">
+            <div className="flex items-center justify-between gap-3 px-3 pb-2">
               <span className="truncate text-xs text-muted-foreground">
                 {t("chat.workingSetCount", { count: collectedCount })}
               </span>
