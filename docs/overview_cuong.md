@@ -130,4 +130,35 @@ Nhận xét:
   "bằng cách nào" nên `insufficient_evidence` có vẻ đúng hơn.
 - Khi LLM trả 429, hệ thống báo `failed` chứ không bịa câu trả lời, đúng thiết kế.
 
-Việc tiếp theo: thử thêm vài cặp câu hỏi dịch sát nghĩa, trên nhiều bài hơn.
+## 7. Ngày 09/12/2026: cặp câu hỏi Anh–Việt dịch sát
+
+Cùng bài `W4401042735`, commit `418e15f`, mỗi câu hỏi 2 lần.
+[Response thô](../eval/results/rag-pairs-2026-12-09.json). Điểm truy xuất được
+tính riêng bằng `keyword_retrieve`, không gọi LLM.
+
+| Câu hỏi | Mong đợi | Tiếng Anh (lần 1, lần 2) | Tiếng Việt (lần 1, lần 2) | Điểm truy xuất cao nhất Anh / Việt |
+|---|---|---|---|---|
+| Q1: RAG giảm ảo giác bằng cách nào? | insufficient | failed, insufficient | **sufficient**, insufficient | 0.600 / 0.125 |
+| Q2: RAG có làm giảm ảo giác không? | sufficient | failed, sufficient | sufficient, sufficient | 0.750 / 0.143 |
+| Q3: Độ chính xác bao nhiêu phần trăm? | insufficient | insufficient, insufficient | **no_matching**, **no_matching** | 0.167 / không có |
+
+(`failed` là lỗi 429 của nhà cung cấp LLM.)
+
+### Sửa lại nhận xét của mục 6
+
+Mục 6 cho rằng chênh lệch trạng thái giữa hai ngôn ngữ lặp lại được. Với câu
+dịch sát, Q1 tiếng Việt ra cả `sufficient` lẫn `insufficient`. Vậy LLM chấm
+trạng thái không ổn định với loại câu "bằng cách nào", và chưa đủ cơ sở để nói
+nguyên nhân là ngôn ngữ.
+
+### Vấn đề rõ hơn: truy xuất với câu hỏi tiếng Việt
+
+Abstract bằng tiếng Anh, truy xuất theo từ khóa, nên câu tiếng Việt chỉ khớp
+nhờ từ tiếng Anh lẫn trong câu (ở đây là "RAG"). Q3 tiếng Việt không có từ nào
+như vậy nên không lấy được đoạn trích. Người dùng nhận "không tìm thấy bằng
+chứng" dù corpus có bài liên quan.
+
+Hướng có thể thử: chuyển câu hỏi sang từ khóa tiếng Anh trước khi truy xuất,
+tương tự bước tiền xử lý đang có ở chức năng tìm kiếm (`query_preprocess`).
+
+Giới hạn của lần thử: một bài báo, ba câu hỏi, mỗi câu hai lần.
