@@ -199,10 +199,7 @@ def _is_transient_error(error_text: str) -> bool:
     """Lỗi provider THƯỜNG TỜI (retry lại được) — 429/402/403 capacity/503/
     timeout/connection. Ngược lại (schema, auth sai cứng...) → không retry thêm."""
     t = error_text.lower()
-    return any(
-        code in t
-        for code in ("429", "402", "403", "503", "timeout", "timed out", "connection")
-    )
+    return any(code in t for code in ("429", "402", "403", "503", "timeout", "timed out", "connection"))
 
 
 async def screen_papers(papers: list[PaperOut], research_question: str) -> list[dict]:

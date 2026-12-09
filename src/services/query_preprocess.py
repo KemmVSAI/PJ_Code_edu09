@@ -51,9 +51,17 @@ _RECENCY_STRIP = re.compile(
     re.I,
 )
 _RESEARCH_TERMS = (
-    "3D Gaussian Splatting", "Gaussian Splatting", "retrieval augmented generation",
-    "hallucination", "large language models", "LoRA", "diffusion models",
-    "federated learning", "computer vision", "medical imaging", "transformer",
+    "3D Gaussian Splatting",
+    "Gaussian Splatting",
+    "retrieval augmented generation",
+    "hallucination",
+    "large language models",
+    "LoRA",
+    "diffusion models",
+    "federated learning",
+    "computer vision",
+    "medical imaging",
+    "transformer",
 )
 
 
@@ -75,8 +83,7 @@ def suggest_research_terms(query: str) -> list[str]:
         if candidate in normalized:
             continue
         best = max(
-            (SequenceMatcher(None, token, part).ratio()
-             for token in normalized.split() for part in candidate.split()),
+            (SequenceMatcher(None, token, part).ratio() for token in normalized.split() for part in candidate.split()),
             default=0,
         )
         if best >= 0.78:
@@ -100,7 +107,7 @@ def extract_year_filters(query: str) -> tuple[int | None, int | None, str]:
         a, b = int(m.group(1)), int(m.group(2))
         if MIN_YEAR <= a <= now_plus and MIN_YEAR <= b <= now_plus and a <= b:
             year_from, year_to = a, b
-            cleaned = query[: m.start()] + " " + query[m.end():]
+            cleaned = query[: m.start()] + " " + query[m.end() :]
 
     if year_from is None:
         m = _YEAR_SINGLE_RE.search(query)
@@ -108,7 +115,7 @@ def extract_year_filters(query: str) -> tuple[int | None, int | None, str]:
             a = int(m.group(1))
             if MIN_YEAR <= a <= now_plus:
                 year_from = a
-                cleaned = query[: m.start()] + " " + query[m.end():]
+                cleaned = query[: m.start()] + " " + query[m.end() :]
 
     if year_from is None:
         m = _YEAR_CONTEXT_RE.search(query)
@@ -116,7 +123,7 @@ def extract_year_filters(query: str) -> tuple[int | None, int | None, str]:
             year = int(m.group(1))
             if MIN_YEAR <= year <= now_plus:
                 year_from = year_to = year
-                cleaned = query[: m.start()] + " " + query[m.end():]
+                cleaned = query[: m.start()] + " " + query[m.end() :]
 
     return year_from, year_to, re.sub(r"\s{2,}", " ", cleaned).strip(" ,.")
 
@@ -209,10 +216,11 @@ async def rewrite_query_variations(query: str) -> dict[str, str] | None:
         data = json.loads(text)
         if not isinstance(data, dict):
             return None
+
         def _clean(value: object) -> str:
             cleaned = str(value)
-            cleaned = re.sub(r'^(keywords?|từ khóa)\s*[:\-]\s*', '', cleaned, flags=re.I)
-            cleaned = re.sub(r'^\s*\d+[.)]\s*', '', cleaned, flags=re.M).replace("\n", " ")
+            cleaned = re.sub(r"^(keywords?|từ khóa)\s*[:\-]\s*", "", cleaned, flags=re.I)
+            cleaned = re.sub(r"^\s*\d+[.)]\s*", "", cleaned, flags=re.M).replace("\n", " ")
             cleaned = re.sub(r"[^\w\s\-]", " ", cleaned)
             return re.sub(r"\s{2,}", " ", cleaned).strip()
 

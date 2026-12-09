@@ -88,6 +88,22 @@ export function useSessions() {
     }
   }, []);
 
-  return { sessions, loading, error, refresh, createNew, removeSession };
+  const updateSessionTopic = useCallback((sessionId: string, topic: string) => {
+    setSessions((previous) =>
+      previous.map((session) =>
+        session.id === sessionId ? { ...session, topic } : session,
+      ),
+    );
+  }, []);
+
+  return {
+    sessions,
+    loading,
+    error,
+    refresh,
+    createNew,
+    removeSession,
+    updateSessionTopic,
+  };
 }
 

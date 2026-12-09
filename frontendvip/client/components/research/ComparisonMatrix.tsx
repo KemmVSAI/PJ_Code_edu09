@@ -98,6 +98,8 @@ export function ComparisonMatrix({
         </p>
         <form onSubmit={handleAddColumn} className="flex gap-2">
           <Input
+            id="matrix-custom-column"
+            name="customColumn"
             value={customName}
             onChange={(event) => setCustomName(event.target.value)}
             placeholder={t("matrix.customColumnPlaceholder")}

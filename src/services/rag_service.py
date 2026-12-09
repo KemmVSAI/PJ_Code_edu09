@@ -177,9 +177,11 @@ async def answer_question(
     if not retrieved:
         return {
             "answer_status": "no_matching_evidence",
-            "answer": ("Không tìm thấy bằng chứng phù hợp trong kho bài báo đã xác nhận cho câu hỏi này."
-                       if language == "vi" else
-                       "No matching evidence found in the Confirmed Corpus for this question."),
+            "answer": (
+                "Không tìm thấy bằng chứng phù hợp trong kho bài báo đã xác nhận cho câu hỏi này."
+                if language == "vi"
+                else "No matching evidence found in the Confirmed Corpus for this question."
+            ),
             "citations": [],
             "corpus_version": corpus_version,
         }
@@ -230,7 +232,8 @@ async def answer_question(
                 status = "no_matching_evidence"
                 out_answer = (
                     "Không tìm thấy bằng chứng phù hợp trong kho bài báo đã xác nhận cho câu hỏi này."
-                    if language == "vi" else "No matching evidence found in the Confirmed Corpus for this question."
+                    if language == "vi"
+                    else "No matching evidence found in the Confirmed Corpus for this question."
                 )
             else:
                 out_answer = out.answer

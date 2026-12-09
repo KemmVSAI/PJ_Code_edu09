@@ -197,13 +197,15 @@ async def test_claim_edit_is_unsupported_until_verified_and_can_be_removed(clien
         {
             "content": "RAG combines retrieval and generation.",
             "matrix": [],
-            "claims": [{
-                "claim_text": "RAG combines retrieval with generation.",
-                "claim_type": "factual",
-                "paper_ids": ["W10000001"],
-                "evidence_snippets": ["RAG combines retrieval with generation."],
-                "support_status": "supported",
-            }],
+            "claims": [
+                {
+                    "claim_text": "RAG combines retrieval with generation.",
+                    "claim_type": "factual",
+                    "paper_ids": ["W10000001"],
+                    "evidence_snippets": ["RAG combines retrieval with generation."],
+                    "support_status": "supported",
+                }
+            ],
             "unsupported_count": 0,
             "corpus_version": 2,
         },
@@ -213,11 +215,13 @@ async def test_claim_edit_is_unsupported_until_verified_and_can_be_removed(clien
         f"/api/v1/sessions/{screened_session}/draft/claims",
         json={
             "draft_id": draft["draft_id"],
-            "claims": [{
-                "claim_text": "RAG always eliminates hallucinations.",
-                "original_claim_text": "RAG combines retrieval with generation.",
-                "claim_type": "factual",
-            }],
+            "claims": [
+                {
+                    "claim_text": "RAG always eliminates hallucinations.",
+                    "original_claim_text": "RAG combines retrieval with generation.",
+                    "claim_type": "factual",
+                }
+            ],
         },
     )
     assert edited.status_code == 200

@@ -145,6 +145,8 @@ export function GapInvestigation({ sessionId }: { sessionId: string }) {
             <label className="text-sm">
               {t("gaps.yearFrom")}
               <input
+                id="gap-year-from"
+                name="yearFrom"
                 type="number"
                 min="1900"
                 max="2100"
@@ -156,6 +158,8 @@ export function GapInvestigation({ sessionId }: { sessionId: string }) {
             <label className="text-sm">
               {t("gaps.yearTo")}
               <input
+                id="gap-year-to"
+                name="yearTo"
                 type="number"
                 min="1900"
                 max="2100"
@@ -206,6 +210,8 @@ export function GapInvestigation({ sessionId }: { sessionId: string }) {
           <label className="block text-sm">
             {t("gaps.previous")}
             <select
+              id="gap-record-select"
+              name="gapRecord"
               className="ml-2 max-w-full rounded-md border bg-background p-2"
               value={selected?.gap_id ?? ""}
               onChange={(e) => setSelectedId(Number(e.target.value))}

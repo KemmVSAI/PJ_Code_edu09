@@ -174,10 +174,7 @@ async def nli_check_claims(claims: list[dict]) -> list[dict]:
         c
         for c in claims
         if c.get("claim_type") != "gap_note"
-        and (
-            (c["support_status"] != "unsupported" and c["evidence_snippets"])
-            or c.get("_candidate_passage")
-        )
+        and ((c["support_status"] != "unsupported" and c["evidence_snippets"]) or c.get("_candidate_passage"))
     ]
     if not to_check:
         for claim in claims:
@@ -289,16 +286,12 @@ def _resolve_claim_citations(
         # (Kết hợp merge lesy: contiguous-check của lesy dùng cho VERIFY quote — chặt
         # hơn fuzzy; evidence-match fallback giữ fuzzy vì mục đích là TÌM paper.)
         if not paper_ids and claim.evidence_snippets:
-            snip_words = [
-                w
-                for w in re.findall(r"[a-zA-Z]{4,}", claim.evidence_snippets[0].lower())
-            ]
+            snip_words = [w for w in re.findall(r"[a-zA-Z]{4,}", claim.evidence_snippets[0].lower())]
             if snip_words:
                 abstracts_fb = {p.paper_id: (p.abstract or "").lower() for p in papers}
                 summary_texts_fb = {
                     pid: " ".join(
-                        (f.get("value") or "")
-                        for f in (summaries.get(pid, {}).get("fields", {}) or {}).values()
+                        (f.get("value") or "") for f in (summaries.get(pid, {}).get("fields", {}) or {}).values()
                     ).lower()
                     for pid in abstracts_fb
                 }
@@ -328,12 +321,8 @@ def _resolve_claim_citations(
             # Verify a contiguous quote after punctuation/whitespace normalization;
             # token presence alone can accept a stitched or invented passage.
             normalized_snippet = re.sub(r"[\W_]+", " ", snip).strip()
-            ok = (
-                len(normalized_snippet.split()) >= 3
-                and any(
-                    normalized_snippet in re.sub(r"[\W_]+", " ", source).strip()
-                    for source in sources
-                )
+            ok = len(normalized_snippet.split()) >= 3 and any(
+                normalized_snippet in re.sub(r"[\W_]+", " ", source).strip() for source in sources
             )
             if ok:
                 verified_snippets.append(snippet)
@@ -358,11 +347,7 @@ def _resolve_claim_citations(
         support = (
             "supported"
             if (has_evidence and claim.claim_type in ("factual", "synthesis"))
-            else (
-                "partially_supported"
-                if has_evidence and claim.claim_type == "interpretation"
-                else "unsupported"
-            )
+            else ("partially_supported" if has_evidence and claim.claim_type == "interpretation" else "unsupported")
         )
 
         if candidate_passage:

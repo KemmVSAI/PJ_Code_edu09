@@ -62,9 +62,7 @@ def test_verbatim_evidence_can_support_cited_claim():
                 claim_text="Retrieval augmented generation combines search and language models.",
                 claim_type="factual",
                 citation_titles=["Retrieval augmented generation"],
-                evidence_snippets=[
-                    "Retrieval augmented generation combines search with language models."
-                ],
+                evidence_snippets=["Retrieval augmented generation combines search with language models."],
             )
         ],
         [_paper()],

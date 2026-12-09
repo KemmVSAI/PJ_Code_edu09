@@ -1,4 +1,5 @@
 """NLI check tests — LLM-judge song song hạ grade claim (FB-10)."""
+
 from __future__ import annotations
 
 import asyncio
@@ -27,6 +28,7 @@ def _patch_judge(monkeypatch, verdict):
             return _FakeResp(f'{{"verdict": "{verdict}", "reason": "test"}}')
 
     import src.services.generator_service as gs
+
     monkeypatch.setattr(gs, "get_llm", lambda _t: FakeLLM())
 
     async def fake_limited(llm, prompt):
@@ -68,6 +70,7 @@ def test_unsupported_claim_skipped(monkeypatch):
             return _FakeResp('{"verdict": "supported"}')
 
     import src.services.generator_service as gs
+
     monkeypatch.setattr(gs, "get_llm", lambda _t: CountingLLM())
 
     async def fake_limited(llm, prompt):
@@ -102,6 +105,7 @@ def test_judge_error_fail_safe(monkeypatch):
 def test_no_evidence_skipped(monkeypatch):
     """Claim không có evidence → không judge."""
     import src.services.generator_service as gs
+
     monkeypatch.setattr(gs, "get_llm", lambda _t: (_ for _ in ()).throw(AssertionError("should not call")))
     claims = [_claim(snippets=[])]
     out = asyncio.run(nli_check_claims(claims))

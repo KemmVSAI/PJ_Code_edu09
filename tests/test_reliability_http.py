@@ -3,6 +3,7 @@
 Các fixture dưới đây cô lập cả research/auth DB bằng monkeypatch tại seam
 ``_db_file``; không đụng ``data/app.db`` và không gọi mạng ngoài.
 """
+
 from __future__ import annotations
 
 import importlib
@@ -274,7 +275,12 @@ class TestAuthenticationAndIsolationHTTP:
             ]
             session_store.upsert_papers(sid, [_mk_paper("W-RELOAD")])
             session_store.save_screening_result(
-                sid, "W-RELOAD", "completed", "", "Relevant", "reason",
+                sid,
+                "W-RELOAD",
+                "completed",
+                "",
+                "Relevant",
+                "reason",
                 {"source_type": "abstract", "source_reference": "abstract", "snippet": "RAG hallucination"},
             )
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as refreshed:
@@ -293,9 +299,9 @@ class TestAuthenticationAndIsolationHTTP:
         sid = ""
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as before:
             token = await _register(before, "restart-user")
-            sid = (await before.post("/api/v1/sessions", json={"message": "restart RQ"}, headers=_bearer(token))).json()[
-                "session_id"
-            ]
+            sid = (
+                await before.post("/api/v1/sessions", json={"message": "restart RQ"}, headers=_bearer(token))
+            ).json()["session_id"]
             session_store.upsert_papers(sid, [_mk_paper("W-RESTART")])
         for module in (session_store, auth_service):
             conn = getattr(module._LOCAL, "conn", None)

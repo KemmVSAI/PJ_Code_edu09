@@ -64,7 +64,6 @@ async def test_resume_surfaces_second_interrupt(client, monkeypatch):
     assert resumed.json()["response"].startswith("[CẦN PHÊ DUYỆT]")
 
 
-
 @pytest.mark.asyncio
 async def test_resume_without_pending_interrupt_409(client, monkeypatch):
     """Audit vòng 7: resume khi KHÔNG có interrupt pending → 409 (không chạy

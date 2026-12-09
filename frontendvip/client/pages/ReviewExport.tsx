@@ -690,6 +690,8 @@ export default function ReviewExport() {
                   // Draft Editor tích hợp: textarea sửa trực tiếp — PATCH
                   // /draft/content khi Save (hash mới → approval stale).
                   <Textarea
+                    id="draft-content-editor"
+                    name="draftContent"
                     value={content}
                     onChange={(e) => {
                       setContent(e.target.value);
@@ -761,6 +763,8 @@ export default function ReviewExport() {
                 </span>
               </div>
               <Textarea
+                id="claim-text-editor"
+                name="claimText"
                 className="mt-3 min-h-24 text-sm"
                 value={selectedClaim.claim_text}
                 onChange={(event) =>

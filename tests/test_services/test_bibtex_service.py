@@ -1,4 +1,5 @@
 """BibTeX/RIS export tests — bibliography từ Confirmed Corpus (feedback 02/12)."""
+
 from __future__ import annotations
 
 from src.services.bibtex_service import build_bibtex, build_ris
@@ -6,9 +7,17 @@ from src.services.session_store import PaperOut
 
 
 def _paper(pid="W1", title="RAG study", authors=None, year=2024, venue="NeurIPS", doi="10.1/x"):
-    return PaperOut(paper_id=pid, title=title, authors=authors or ["Nguyen A"], year=year,
-                    venue=venue, doi=doi, abstract="", source_type="abstract",
-                    openalex_url=f"https://openalex.org/{pid}")
+    return PaperOut(
+        paper_id=pid,
+        title=title,
+        authors=authors or ["Nguyen A"],
+        year=year,
+        venue=venue,
+        doi=doi,
+        abstract="",
+        source_type="abstract",
+        openalex_url=f"https://openalex.org/{pid}",
+    )
 
 
 class TestBuildBibtex:
@@ -22,13 +31,14 @@ class TestBuildBibtex:
         assert "doi = 10.1/x" in out
 
     def test_special_chars_escaped(self):
-        out = build_bibtex([_paper(title="RAG & hallucination: a \"study\"")])
+        out = build_bibtex([_paper(title='RAG & hallucination: a "study"')])
         assert r"\&" in out  # & → \& (LaTeX escape)
         assert out.count("{") >= 2  # title bọc ngoặc
 
     def test_multiple_entries_sorted(self):
-        out = build_bibtex([_paper(pid="W2", authors=["Zoe B"], year=2023),
-                            _paper(pid="W1", authors=["Adam C"], year=2024)])
+        out = build_bibtex(
+            [_paper(pid="W2", authors=["Zoe B"], year=2023), _paper(pid="W1", authors=["Adam C"], year=2024)]
+        )
         keys = [line.split("{")[1].split(",")[0] for line in out.splitlines() if line.startswith("@article")]
         assert keys == sorted(keys)  # W1, W2 — theo paper_id
 

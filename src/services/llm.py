@@ -104,8 +104,9 @@ class _KeyRotator:
         if not key:
             return False
         text = error_text.lower()
-        is_quota = ("error code: 429" in text or "error code: 402" in text
-                    or "rate-limited" in text or "rate limit" in text)
+        is_quota = (
+            "error code: 429" in text or "error code: 402" in text or "rate-limited" in text or "rate limit" in text
+        )
         if not is_quota:
             return False
         until = self._reset_at(time.time())
@@ -204,11 +205,7 @@ def get_llm(task_type: TaskType = "generate") -> ChatOpenAI:
     else:
         task_max_tokens = settings.llm_max_tokens_generate
 
-    extra_body = (
-        {"models": settings.llm_fallback_models}
-        if settings.llm_provider == "openrouter"
-        else None
-    )
+    extra_body = {"models": settings.llm_fallback_models} if settings.llm_provider == "openrouter" else None
 
     return ChatOpenAI(
         model=model_name,
@@ -269,10 +266,15 @@ async def limited_ainvoke(llm, prompt: str):
     # chứa chữ gì nhận biết). Bug audit observability 02/12.
     _m = str(getattr(llm, "model_name", ""))
     _s = get_settings()
-    task = ("classify" if _m == _s.model_classify
-            else "generate" if _m == _s.model_generate
-            else "judge" if _m == _s.model_judge
-            else _m or "unknown")
+    task = (
+        "classify"
+        if _m == _s.model_classify
+        else "generate"
+        if _m == _s.model_generate
+        else "judge"
+        if _m == _s.model_judge
+        else _m or "unknown"
+    )
     start = _time.monotonic()
     last_error: Exception | None = None
     # Extra_body models của client là instance-bound — cần client mới khi đổi
@@ -369,8 +371,6 @@ def _rekey_llm_client(llm, new_key: str) -> None:
             except Exception:  # noqa: BLE001 — pydantic frozen? fallback dưới
                 pass
     # Fallback: nếu client pydantic frozen — dùng private attribute trực tiếp
-    if getattr(llm, "root_client", None) is not None or getattr(
-        llm, "root_async_client", None
-    ) is not None:
+    if getattr(llm, "root_client", None) is not None or getattr(llm, "root_async_client", None) is not None:
         object.__setattr__(llm, "root_client", None)
         object.__setattr__(llm, "root_async_client", None)

@@ -62,9 +62,7 @@ def _normalize_work(work: dict[str, Any]) -> PaperOut:
     # nội dung paywall.
     best_oa = work.get("best_oa_location") or {}
     pdf_url = str(best_oa.get("pdf_url") or "")
-    landing_page_url = str(
-        best_oa.get("landing_page_url") or primary.get("landing_page_url") or ""
-    )
+    landing_page_url = str(best_oa.get("landing_page_url") or primary.get("landing_page_url") or "")
     # License (liêm chính học thuật — feedback 01/12): hiển thị cho user biết
     # quyền dùng bản open-access; rỗng = không rõ (không đoán).
     license = str(best_oa.get("license") or "")

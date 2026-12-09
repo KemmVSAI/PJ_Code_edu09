@@ -81,10 +81,7 @@ def search_knowledge(query: str) -> str:
 
         corpus = get_corpus(session_id)
         if not corpus:
-            return (
-                "CORPUS_EMPTY: the Confirmed Corpus is empty. Screen and include "
-                "papers first, then ask again."
-            )
+            return "CORPUS_EMPTY: the Confirmed Corpus is empty. Screen and include papers first, then ask again."
         chunks_with_paper = []
         titles: dict[str, str] = {}
         for paper in corpus:
@@ -101,11 +98,7 @@ def search_knowledge(query: str) -> str:
                 key=lambda pair: -pair[0],
             )
             # Ngưỡng cosine thấp (>0.05) — chỉ loại chunk hoàn toàn không liên quan
-            retrieved = [
-                (chunks_with_paper[i], score * 100)
-                for score, i in scored[:3]
-                if score > 0.05
-            ]
+            retrieved = [(chunks_with_paper[i], score * 100) for score, i in scored[:3] if score > 0.05]
             if not retrieved:
                 # Tầng 3 — context fallback: cả 2 tầng miss (từ ngữ query không
                 # xuất hiện trong abstract — giới hạn lexical của TF-IDF/BM25).
@@ -118,9 +111,7 @@ def search_knowledge(query: str) -> str:
                 lines = []
                 for chunk, _score in retrieved:
                     title = titles.get(chunk.paper_id, "unknown paper")
-                    lines.append(
-                        f"[cite:{chunk.chunk_id}] (from: {title}) {chunk.content}"
-                    )
+                    lines.append(f"[cite:{chunk.chunk_id}] (from: {title}) {chunk.content}")
                 return (
                     "NO_DIRECT_MATCH: no chunk directly matches this query. The corpus "
                     "covers these topics instead:\n\n" + "\n\n".join(lines)
@@ -177,9 +168,7 @@ def search_openalex(query: str, max_results: int = 5) -> str:
             import concurrent.futures
 
             with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-                papers, total = pool.submit(
-                    asyncio.run, openalex_service.search(query, n)
-                ).result()
+                papers, total = pool.submit(asyncio.run, openalex_service.search(query, n)).result()
     except Exception as exc:  # noqa: BLE001 — lỗi tool là dữ kiện cho vòng reason
         return f"TOOL_ERROR: OpenAlex search failed: {exc}"
 

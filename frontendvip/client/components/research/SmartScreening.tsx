@@ -634,6 +634,8 @@ function WeightEditor({
               </span>
             </span>
             <input
+              id={`ranking-weight-${c}`}
+              name={`ranking-weight-${c}`}
               type="range"
               min={WEIGHT_PRESETS[c].min}
               max={WEIGHT_PRESETS[c].max}

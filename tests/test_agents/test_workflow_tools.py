@@ -29,13 +29,15 @@ def _session(monkeypatch):
 def _patch_store(monkeypatch, **overrides):
     """Mock session_store — các hàm tool đọc dùng. Override theo tên."""
     defaults = dict(
-        get_session=lambda sid: {
-            "session_id": sid,
-            "research_question": "RAG hallucination mitigation",
-            "corpus_version": 3,
-        }
-        if sid == "sess-1"
-        else None,
+        get_session=lambda sid: (
+            {
+                "session_id": sid,
+                "research_question": "RAG hallucination mitigation",
+                "corpus_version": 3,
+            }
+            if sid == "sess-1"
+            else None
+        ),
         get_working_set=lambda sid: [
             SimpleNamespace(paper_id="W1", title="Paper One"),
             SimpleNamespace(paper_id="W2", title="Paper Two"),
@@ -56,9 +58,7 @@ def _patch_store(monkeypatch, **overrides):
                 "review_status": "Rejected",
             },
         ],
-        get_corpus=lambda sid: [
-            SimpleNamespace(paper_id="W1", title="Paper One", year=2024, venue="Venue A")
-        ],
+        get_corpus=lambda sid: [SimpleNamespace(paper_id="W1", title="Paper One", year=2024, venue="Venue A")],
         get_latest_draft=lambda sid: None,
     )
     store = SimpleNamespace(**{**defaults, **overrides})
@@ -155,9 +155,7 @@ def test_run_screening_uses_pipeline_service_and_saves(monkeypatch):
         "src.services.session_store.save_screening_result",
         lambda sid, pid, **kw: saved.append((sid, pid, kw["ai_classification"])),
     )
-    monkeypatch.setattr(
-        "src.services.session_store.list_screening", lambda sid: []
-    )  # chưa screen gì → "all" chọn cả 2
+    monkeypatch.setattr("src.services.session_store.list_screening", lambda sid: [])  # chưa screen gì → "all" chọn cả 2
     monkeypatch.setattr(
         "src.services.screening.classify_paper",
         lambda paper, rq, language="en": _async_return(
@@ -228,9 +226,7 @@ def test_generate_synthesis_completed_saves_draft(monkeypatch):
 def test_generate_synthesis_failed_no_fake_draft(monkeypatch):
     """Fail-loudly: LLM lỗi → GENERATION_FAILED, không tạo draft giả."""
     _patch_store(monkeypatch)
-    monkeypatch.setattr(
-        "src.services.session_store.list_summaries", lambda sid: [{"paper_id": "W1", "fields": {}}]
-    )
+    monkeypatch.setattr("src.services.session_store.list_summaries", lambda sid: [{"paper_id": "W1", "fields": {}}])
     saved = []
     monkeypatch.setattr(
         "src.services.session_store.save_draft", lambda sid, draft: saved.append(draft) or {**draft, "draft_id": 1}
