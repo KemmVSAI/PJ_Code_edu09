@@ -290,31 +290,58 @@ def _normalize_doi(doi: str) -> str:
 
 
 def create_gap_investigation(
-    session_id: str, hypothesis: str, corpus_version: int, eligibility_criteria: str,
-    rationale: str = "", source_paper_ids: list[str] | None = None,
+    session_id: str,
+    hypothesis: str,
+    corpus_version: int,
+    eligibility_criteria: str,
+    rationale: str = "",
+    source_paper_ids: list[str] | None = None,
 ) -> int:
     conn = _conn()
     now = _now()
     cursor = conn.execute(
         "INSERT INTO gap_investigation (session_id, hypothesis, corpus_version, eligibility_criteria, "
         "rationale, source_paper_ids_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        (session_id, hypothesis, corpus_version, eligibility_criteria, rationale,
-         json.dumps(source_paper_ids or []), now, now),
+        (
+            session_id,
+            hypothesis,
+            corpus_version,
+            eligibility_criteria,
+            rationale,
+            json.dumps(source_paper_ids or []),
+            now,
+            now,
+        ),
     )
     conn.commit()
     return int(cursor.lastrowid)
 
 
 def save_gap_search_run(
-    gap_id: int, query: str, year_from: int | None, year_to: int | None,
-    max_results: int, total_results: int, results: list[dict], error: str = "",
+    gap_id: int,
+    query: str,
+    year_from: int | None,
+    year_to: int | None,
+    max_results: int,
+    total_results: int,
+    results: list[dict],
+    error: str = "",
 ) -> None:
     conn = _conn()
     conn.execute(
         "INSERT INTO gap_search_run (gap_id, source, query, year_from, year_to, max_results, "
         "total_results, results_json, error, searched_at) VALUES (?, 'OpenAlex', ?, ?, ?, ?, ?, ?, ?, ?)",
-        (gap_id, query, year_from, year_to, max_results, total_results,
-         json.dumps(results, ensure_ascii=False), error, _now()),
+        (
+            gap_id,
+            query,
+            year_from,
+            year_to,
+            max_results,
+            total_results,
+            json.dumps(results, ensure_ascii=False),
+            error,
+            _now(),
+        ),
     )
     conn.commit()
 
@@ -327,14 +354,11 @@ def get_gap_investigation(session_id: str, gap_id: int) -> dict | None:
     ).fetchone()
     if row is None:
         return None
-    runs = conn.execute(
-        "SELECT * FROM gap_search_run WHERE gap_id = ? ORDER BY run_id", (gap_id,)
-    ).fetchall()
-    reviews = conn.execute(
-        "SELECT * FROM gap_paper_review WHERE gap_id = ?", (gap_id,)
-    ).fetchall()
-    review_map = {r["paper_id"]: {"decision": r["decision"], "note": r["note"],
-                                  "reviewed_at": r["reviewed_at"]} for r in reviews}
+    runs = conn.execute("SELECT * FROM gap_search_run WHERE gap_id = ? ORDER BY run_id", (gap_id,)).fetchall()
+    reviews = conn.execute("SELECT * FROM gap_paper_review WHERE gap_id = ?", (gap_id,)).fetchall()
+    review_map = {
+        r["paper_id"]: {"decision": r["decision"], "note": r["note"], "reviewed_at": r["reviewed_at"]} for r in reviews
+    }
     seen: set[str] = set()
     papers = []
     for run in runs:
@@ -343,10 +367,23 @@ def get_gap_investigation(session_id: str, gap_id: int) -> dict | None:
                 seen.add(paper["paper_id"])
                 papers.append({**paper, "review": review_map.get(paper["paper_id"])})
     search_runs = [
-        {**{key: run[key] for key in (
-            "run_id", "source", "query", "year_from", "year_to", "max_results",
-            "total_results", "error", "searched_at",
-        )}, "result_ids": [paper["paper_id"] for paper in json.loads(run["results_json"])]}
+        {
+            **{
+                key: run[key]
+                for key in (
+                    "run_id",
+                    "source",
+                    "query",
+                    "year_from",
+                    "year_to",
+                    "max_results",
+                    "total_results",
+                    "error",
+                    "searched_at",
+                )
+            },
+            "result_ids": [paper["paper_id"] for paper in json.loads(run["results_json"])],
+        }
         for run in runs
     ]
     current = get_session(session_id)
@@ -363,20 +400,30 @@ def get_gap_investigation(session_id: str, gap_id: int) -> dict | None:
     else:
         assessment = "no_counterexample_in_searched_results"
     return {
-        "gap_id": gap_id, "session_id": session_id, "hypothesis": row["hypothesis"],
+        "gap_id": gap_id,
+        "session_id": session_id,
+        "hypothesis": row["hypothesis"],
         "eligibility_criteria": row["eligibility_criteria"],
-        "rationale": row["rationale"], "source_paper_ids": json.loads(row["source_paper_ids_json"]),
-        "corpus_version": row["corpus_version"], "stale": stale,
-        "assessment": assessment, "status": row["status"], "created_at": row["created_at"],
-        "updated_at": row["updated_at"], "search_runs": search_runs, "papers": papers,
+        "rationale": row["rationale"],
+        "source_paper_ids": json.loads(row["source_paper_ids_json"]),
+        "corpus_version": row["corpus_version"],
+        "stale": stale,
+        "assessment": assessment,
+        "status": row["status"],
+        "created_at": row["created_at"],
+        "updated_at": row["updated_at"],
+        "search_runs": search_runs,
+        "papers": papers,
         "scope_note": "Chỉ OpenAlex và các kết quả đã tải; metadata/abstract không chứng minh toàn lĩnh vực chưa có nghiên cứu.",
     }
 
 
 def list_gap_investigations(session_id: str) -> list[dict]:
-    rows = _conn().execute(
-        "SELECT gap_id FROM gap_investigation WHERE session_id = ? ORDER BY gap_id DESC", (session_id,)
-    ).fetchall()
+    rows = (
+        _conn()
+        .execute("SELECT gap_id FROM gap_investigation WHERE session_id = ? ORDER BY gap_id DESC", (session_id,))
+        .fetchall()
+    )
     return [get_gap_investigation(session_id, int(row["gap_id"])) for row in rows]
 
 
@@ -397,8 +444,9 @@ def review_gap_paper(session_id: str, gap_id: int, paper_id: str, decision: str,
         "note=excluded.note, reviewed_at=excluded.reviewed_at",
         (gap_id, paper_id, decision, note, _now()),
     )
-    conn.execute("UPDATE gap_investigation SET status = 'unreviewed', updated_at = ? WHERE gap_id = ?",
-                 (_now(), gap_id))
+    conn.execute(
+        "UPDATE gap_investigation SET status = 'unreviewed', updated_at = ? WHERE gap_id = ?", (_now(), gap_id)
+    )
     conn.commit()
     return get_gap_investigation(session_id, gap_id)
 
@@ -414,8 +462,7 @@ def finalize_gap_investigation(session_id: str, gap_id: int, status: str) -> dic
     if status == "refuted" and gap["assessment"] != "counterexample_found":
         raise ValueError("Cần đánh dấu ít nhất một bài là đã nghiên cứu hướng này.")
     conn = _conn()
-    conn.execute("UPDATE gap_investigation SET status = ?, updated_at = ? WHERE gap_id = ?",
-                 (status, _now(), gap_id))
+    conn.execute("UPDATE gap_investigation SET status = ?, updated_at = ? WHERE gap_id = ?", (status, _now(), gap_id))
     conn.commit()
     return get_gap_investigation(session_id, gap_id)
 
@@ -454,9 +501,7 @@ def update_session_question(session_id: str, research_question: str) -> dict | N
     Returns: session dict sau cập nhật; None nếu session không tồn tại.
     """
     conn = _conn()
-    row = conn.execute(
-        "SELECT 1 FROM research_session WHERE session_id = ?", (session_id,)
-    ).fetchone()
+    row = conn.execute("SELECT 1 FROM research_session WHERE session_id = ?", (session_id,)).fetchone()
     if row is None:
         return None
     conn.execute(
@@ -490,19 +535,25 @@ def get_session(session_id: str, user_id: str | None = None) -> dict | None:
     if user_id is not None and user_id != "__legacy_only__" and row["user_id"] != user_id:
         return None
     sid = row["session_id"]
-    papers = _conn().execute(
-        "SELECT COUNT(*) FROM paper WHERE session_id = ?", (sid,)
-    ).fetchone()[0]
-    in_corpus = _conn().execute(
-        "SELECT COUNT(*) FROM screening_result WHERE session_id = ? "
-        "AND review_status IN ('Accepted', 'Overridden') "
-        "AND final_classification IN ('Relevant', 'Partially Relevant')",
-        (sid,),
-    ).fetchone()[0]
-    has_draft = _conn().execute(
-        "SELECT status FROM review_draft WHERE session_id = ? ORDER BY draft_id DESC LIMIT 1",
-        (sid,),
-    ).fetchone()
+    papers = _conn().execute("SELECT COUNT(*) FROM paper WHERE session_id = ?", (sid,)).fetchone()[0]
+    in_corpus = (
+        _conn()
+        .execute(
+            "SELECT COUNT(*) FROM screening_result WHERE session_id = ? "
+            "AND review_status IN ('Accepted', 'Overridden') "
+            "AND final_classification IN ('Relevant', 'Partially Relevant')",
+            (sid,),
+        )
+        .fetchone()[0]
+    )
+    has_draft = (
+        _conn()
+        .execute(
+            "SELECT status FROM review_draft WHERE session_id = ? ORDER BY draft_id DESC LIMIT 1",
+            (sid,),
+        )
+        .fetchone()
+    )
     return {
         "session_id": sid,
         "research_question": row["research_question"],
@@ -532,12 +583,12 @@ def delete_session(session_id: str, user_id: str) -> bool:
             (session_id,),
         )
         conn.execute(
-            "DELETE FROM gap_paper_review WHERE gap_id IN "
-            "(SELECT gap_id FROM gap_investigation WHERE session_id = ?)", (session_id,),
+            "DELETE FROM gap_paper_review WHERE gap_id IN (SELECT gap_id FROM gap_investigation WHERE session_id = ?)",
+            (session_id,),
         )
         conn.execute(
-            "DELETE FROM gap_search_run WHERE gap_id IN "
-            "(SELECT gap_id FROM gap_investigation WHERE session_id = ?)", (session_id,),
+            "DELETE FROM gap_search_run WHERE gap_id IN (SELECT gap_id FROM gap_investigation WHERE session_id = ?)",
+            (session_id,),
         )
         for table in (
             "gap_investigation",
@@ -594,8 +645,7 @@ def list_sessions(limit: int = 20, user_id: str | None = None) -> list[dict]:
         r["session_id"]: r["n"]
         for r in _conn()
         .execute(
-            f"SELECT session_id, COUNT(*) AS n FROM paper "
-            f"WHERE session_id IN ({placeholders}) GROUP BY session_id",
+            f"SELECT session_id, COUNT(*) AS n FROM paper WHERE session_id IN ({placeholders}) GROUP BY session_id",
             sids,
         )
         .fetchall()
@@ -997,9 +1047,7 @@ def _summary_row(row) -> dict:
         "truncated": bool(row["truncated"]),
         # Field approvals (fix #4 audit 28/11) — cột do migration thêm; row cũ
         # không có cột thì trả {} (giữ tương thích DB dựng trước migration).
-        "approvals": (
-            json.loads(row["approvals_json"] or "{}") if "approvals_json" in keys else {}
-        ),
+        "approvals": (json.loads(row["approvals_json"] or "{}") if "approvals_json" in keys else {}),
     }
 
 
@@ -1135,8 +1183,7 @@ def list_chat_messages(session_id: str, limit: int = 100) -> list[dict]:
     rows = (
         _conn()
         .execute(
-            "SELECT * FROM chat_message WHERE session_id = ? "
-            "ORDER BY message_id DESC LIMIT ?",
+            "SELECT * FROM chat_message WHERE session_id = ? ORDER BY message_id DESC LIMIT ?",
             (session_id, limit),
         )
         .fetchall()
@@ -1221,9 +1268,11 @@ def set_draft_status(session_id: str, draft_id: int, status: str) -> dict | None
     _conn().commit()
     return get_latest_draft(session_id)
 
+
 # ---------------------------------------------------------------------------
 # Approval Snapshot & Export Record (W5 — PRD v1.1 mục 11.2 Approval/Export).
 # ---------------------------------------------------------------------------
+
 
 def create_approval_snapshot(session_id: str, draft_id: int) -> dict | None:
     """Tạo Approval Snapshot bất biến khi người dùng duyệt (FR-APR-02).
@@ -1277,8 +1326,7 @@ def create_approval_snapshot(session_id: str, draft_id: int) -> dict | None:
         ),
     )
     conn.execute(
-        "UPDATE review_draft SET status = 'Approved', updated_at = ? "
-        "WHERE session_id = ? AND draft_id = ?",
+        "UPDATE review_draft SET status = 'Approved', updated_at = ? WHERE session_id = ? AND draft_id = ?",
         (now, session_id, draft_id),
     )
     conn.commit()
@@ -1286,19 +1334,27 @@ def create_approval_snapshot(session_id: str, draft_id: int) -> dict | None:
 
 
 def get_active_approval(session_id: str, draft_id: int) -> dict | None:
-    row = _conn().execute(
-        "SELECT * FROM approval_snapshot WHERE session_id = ? AND draft_id = ? "
-        "AND status = 'Active' ORDER BY approval_id DESC LIMIT 1",
-        (session_id, draft_id),
-    ).fetchone()
+    row = (
+        _conn()
+        .execute(
+            "SELECT * FROM approval_snapshot WHERE session_id = ? AND draft_id = ? "
+            "AND status = 'Active' ORDER BY approval_id DESC LIMIT 1",
+            (session_id, draft_id),
+        )
+        .fetchone()
+    )
     return _approval_row(row) if row else None
 
 
 def get_draft_by_id(session_id: str, draft_id: int) -> dict | None:
-    row = _conn().execute(
-        "SELECT * FROM review_draft WHERE session_id = ? AND draft_id = ?",
-        (session_id, draft_id),
-    ).fetchone()
+    row = (
+        _conn()
+        .execute(
+            "SELECT * FROM review_draft WHERE session_id = ? AND draft_id = ?",
+            (session_id, draft_id),
+        )
+        .fetchone()
+    )
     return _draft_row(row) if row else None
 
 
@@ -1334,8 +1390,7 @@ def save_export_record(approval_id: int, file_name: str, export_file_hash: str) 
     conn = _conn()
     now = _now()
     cur = conn.execute(
-        "INSERT INTO export_record (approval_id, file_name, export_file_hash, exported_at) "
-        "VALUES (?, ?, ?, ?)",
+        "INSERT INTO export_record (approval_id, file_name, export_file_hash, exported_at) VALUES (?, ?, ?, ?)",
         (approval_id, file_name, export_file_hash, now),
     )
     conn.commit()
@@ -1353,16 +1408,24 @@ def list_export_records(approval_id: int, session_id: str | None = None) -> list
     thuộc đúng session (gap #1 audit vi mô 29/11: approval_id đoán được —
     leak file_name + hash của user khác nếu chỉ check session ở route)."""
     if session_id is not None:
-        owned = _conn().execute(
-            "SELECT 1 FROM approval_snapshot WHERE approval_id = ? AND session_id = ?",
-            (approval_id, session_id),
-        ).fetchone()
+        owned = (
+            _conn()
+            .execute(
+                "SELECT 1 FROM approval_snapshot WHERE approval_id = ? AND session_id = ?",
+                (approval_id, session_id),
+            )
+            .fetchone()
+        )
         if owned is None:
             return []
-    rows = _conn().execute(
-        "SELECT * FROM export_record WHERE approval_id = ? ORDER BY export_id DESC",
-        (approval_id,),
-    ).fetchall()
+    rows = (
+        _conn()
+        .execute(
+            "SELECT * FROM export_record WHERE approval_id = ? ORDER BY export_id DESC",
+            (approval_id,),
+        )
+        .fetchall()
+    )
     return [
         {
             "export_id": r["export_id"],
@@ -1373,6 +1436,7 @@ def list_export_records(approval_id: int, session_id: str | None = None) -> list
         }
         for r in rows
     ]
+
 
 def update_draft_content(session_id: str, draft_id: int, content: str) -> dict | None:
     """Sửa nội dung draft (FR-APR-03/07): content mới + hash mới + về Pending Review.
@@ -1391,6 +1455,7 @@ def update_draft_content(session_id: str, draft_id: int, content: str) -> dict |
     )
     conn.commit()
     return get_draft_by_id(session_id, draft_id)
+
 
 def update_draft_claims(session_id: str, draft_id: int, claims: list[dict]) -> dict | None:
     """Cập nhật claims sau khi người dùng sửa/loại bỏ claim (FR-GEN-06).

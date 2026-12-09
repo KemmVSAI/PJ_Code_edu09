@@ -427,6 +427,8 @@ export function AcademicSearch({
           <div className="relative col-span-2 min-w-0 sm:flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
+              id="academic-search-query"
+              name="query"
               value={searchForm.query}
               onChange={(event) => updateForm({ query: event.target.value })}
               placeholder={t("search.searchPlaceholder")}

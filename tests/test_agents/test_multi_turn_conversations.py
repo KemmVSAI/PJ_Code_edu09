@@ -96,7 +96,9 @@ async def test_status_then_pending_then_screen_then_status(session_with_papers, 
 
     # Turn 2: pending (chưa screen gì → ALL_REVIEWED)
     s2 = TurnScript()
-    s2.add(AgentDecision(thought="t", action="tool", tool_name="list_screening_pending", tool_args={}, enough_data=False))
+    s2.add(
+        AgentDecision(thought="t", action="tool", tool_name="list_screening_pending", tool_args={}, enough_data=False)
+    )
     s2.add(AgentDecision(thought="t", action="final", final_answer="none", enough_data=True))
     r2 = await _run_turn(s2, thread, sid)
     assert r2["tool_trace"][0]["output"].startswith("ALL_REVIEWED")
@@ -114,7 +116,11 @@ async def test_status_then_pending_then_screen_then_status(session_with_papers, 
 
     monkeypatch.setattr(screening_mod, "classify_paper", fake_classify)
     s3 = TurnScript()
-    s3.add(AgentDecision(thought="t", action="tool", tool_name="run_screening", tool_args={"paper_ids": "all"}, enough_data=False))
+    s3.add(
+        AgentDecision(
+            thought="t", action="tool", tool_name="run_screening", tool_args={"paper_ids": "all"}, enough_data=False
+        )
+    )
     s3.add(AgentDecision(thought="t", action="final", final_answer="screened", enough_data=True))
     r3 = await _run_turn(s3, thread, sid)
     assert "Screening done for 2 paper(s)" in r3["tool_trace"][0]["output"]

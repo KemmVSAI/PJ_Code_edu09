@@ -85,8 +85,11 @@ def _truncate_abstract(abstract: str) -> tuple[str, bool]:
 
 
 def _empty_field(provenance: str = "metadata", language: str = "en") -> dict:
-    return {"value": NOT_MENTIONED_VI if language == "vi" else NOT_MENTIONED,
-            "not_mentioned": True, "provenance": provenance}
+    return {
+        "value": NOT_MENTIONED_VI if language == "vi" else NOT_MENTIONED,
+        "not_mentioned": True,
+        "provenance": provenance,
+    }
 
 
 def metadata_only_summary(paper: PaperOut, language: str = "en") -> dict:

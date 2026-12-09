@@ -6,6 +6,7 @@ Mở rộng tests/ có sẵn — chạy trực tiếp bằng pytest:
 
 Các test không phụ thuộc LLM thật (mock/fake theo setup có sẵn) nên chạy nhanh.
 """
+
 from __future__ import annotations
 
 import threading
@@ -50,7 +51,12 @@ def _mk_paper(pid: str, doi: str = "", abstract: str = "RAG hallucination") -> P
 def _accept(session_id: str, pid: str, label: str = "Relevant") -> None:
     """Screen (required bởi FR-SCRN-04) rồi accept — đúng flow nghiệp vụ."""
     session_store.save_screening_result(
-        session_id, pid, "completed", "", label, "r",
+        session_id,
+        pid,
+        "completed",
+        "",
+        label,
+        "r",
         {"source_type": "abstract", "source_reference": "x", "snippet": "y"},
     )
     session_store.apply_review_decision(session_id, pid, "Accepted", label, "")
@@ -104,10 +110,16 @@ class TestSessionIsolation:
         s2 = _mk_session()
         upsert_papers(s1, [_mk_paper("W1")])
         _accept(s1, "W1")
-        saved = save_draft(s1, {
-            "content": "Draft for A", "matrix": [], "claims": [],
-            "unsupported_count": 0, "corpus_version": get_session(s1)["corpus_version"],
-        })
+        saved = save_draft(
+            s1,
+            {
+                "content": "Draft for A",
+                "matrix": [],
+                "claims": [],
+                "unsupported_count": 0,
+                "corpus_version": get_session(s1)["corpus_version"],
+            },
+        )
         snap = create_approval_snapshot(s1, saved["draft_id"])
         assert snap.get("approval_id") is not None
         assert get_active_approval(s2, saved["draft_id"]) is None
@@ -120,7 +132,12 @@ class TestSessionIsolation:
         for sid in (s1, s2):
             upsert_papers(sid, [_mk_paper("W1")])
         session_store.save_screening_result(
-            s1, "W1", "completed", "", "Relevant", "r",
+            s1,
+            "W1",
+            "completed",
+            "",
+            "Relevant",
+            "r",
             {"source_type": "abstract", "source_reference": "x", "snippet": "y"},
         )
         assert session_store.get_screening(s1, "W1")["ai_classification"] == "Relevant"
@@ -189,10 +206,16 @@ class TestStaleApproval:
         upsert_papers(s, [_mk_paper("W1")])
         _accept(s, "W1")
         v1 = get_session(s)["corpus_version"]
-        saved = save_draft(s, {
-            "content": "content v1", "matrix": [], "claims": [],
-            "unsupported_count": 0, "corpus_version": v1,
-        })
+        saved = save_draft(
+            s,
+            {
+                "content": "content v1",
+                "matrix": [],
+                "claims": [],
+                "unsupported_count": 0,
+                "corpus_version": v1,
+            },
+        )
         snap = create_approval_snapshot(s, saved["draft_id"])
         return s, v1, snap
 
@@ -231,10 +254,16 @@ class TestEmptyDraftGuard:
         s = _mk_session()
         upsert_papers(s, [_mk_paper("W1")])
         _accept(s, "W1")
-        saved = save_draft(s, {
-            "content": "", "matrix": [], "claims": [],
-            "unsupported_count": 0, "corpus_version": 1,
-        })
+        saved = save_draft(
+            s,
+            {
+                "content": "",
+                "matrix": [],
+                "claims": [],
+                "unsupported_count": 0,
+                "corpus_version": 1,
+            },
+        )
         result = create_approval_snapshot(s, saved["draft_id"])
         assert result == {"error": "empty_draft"}
 
@@ -242,10 +271,16 @@ class TestEmptyDraftGuard:
         s = _mk_session()
         upsert_papers(s, [_mk_paper("W1")])
         apply_review_decision(s, "W1", "Accepted", "Relevant", "")
-        saved = save_draft(s, {
-            "content": "   \n  ", "matrix": [], "claims": [],
-            "unsupported_count": 0, "corpus_version": 1,
-        })
+        saved = save_draft(
+            s,
+            {
+                "content": "   \n  ",
+                "matrix": [],
+                "claims": [],
+                "unsupported_count": 0,
+                "corpus_version": 1,
+            },
+        )
         result = create_approval_snapshot(s, saved["draft_id"])
         assert result == {"error": "empty_draft"}
 
@@ -253,10 +288,16 @@ class TestEmptyDraftGuard:
         s = _mk_session()
         upsert_papers(s, [_mk_paper("W1")])
         _accept(s, "W1")
-        saved = save_draft(s, {
-            "content": "has content", "matrix": [], "claims": [],
-            "unsupported_count": 2, "corpus_version": 1,
-        })
+        saved = save_draft(
+            s,
+            {
+                "content": "has content",
+                "matrix": [],
+                "claims": [],
+                "unsupported_count": 2,
+                "corpus_version": 1,
+            },
+        )
         result = create_approval_snapshot(s, saved["draft_id"])
         assert result["error"] == "unsupported_claims"
         assert result["unsupported_count"] == 2

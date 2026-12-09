@@ -55,25 +55,17 @@ def setup_prometheus(app) -> None:
         from prometheus_client import Counter, Histogram
         from prometheus_fastapi_instrumentator import Instrumentator
 
-        LLM_CALLS = Counter(
-            "llm_calls_total", "LLM calls", ["task_type", "status"]
-        )
-        LLM_ERRORS = Counter(
-            "llm_errors_total", "LLM errors", ["task_type", "error_kind"]
-        )
+        LLM_CALLS = Counter("llm_calls_total", "LLM calls", ["task_type", "status"])
+        LLM_ERRORS = Counter("llm_errors_total", "LLM errors", ["task_type", "error_kind"])
         LLM_LATENCY = Histogram(
             "llm_latency_seconds",
             "LLM call latency",
             ["task_type"],
             buckets=(0.5, 1, 2, 5, 10, 20, 30, 60),
         )
-        RATE_LIMIT_HITS = Counter(
-            "rate_limit_hits_total", "429 hits", ["bucket"]
-        )
+        RATE_LIMIT_HITS = Counter("rate_limit_hits_total", "429 hits", ["bucket"])
 
-        _instrumentator = (
-            Instrumentator().instrument(app).expose(app, endpoint="/metrics", include_in_schema=False)
-        )
+        _instrumentator = Instrumentator().instrument(app).expose(app, endpoint="/metrics", include_in_schema=False)
         logger.info("Prometheus /metrics enabled")
     except Exception as exc:  # noqa: BLE001 — observability không được crash app
         logger.warning("Prometheus setup failed: %s", exc)

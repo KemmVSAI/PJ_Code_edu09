@@ -199,17 +199,14 @@ def create_user(email: str, display_name: str, password: str) -> dict:
         raise ValueError(pw_error)
 
     conn = _conn()
-    exists = conn.execute(
-        "SELECT 1 FROM auth_user WHERE email = ?", (email,)
-    ).fetchone()
+    exists = conn.execute("SELECT 1 FROM auth_user WHERE email = ?", (email,)).fetchone()
     if exists:
         raise ValueError("Email đã được đăng ký")
 
     user_id = f"u_{secrets.token_hex(8)}"
     try:
         conn.execute(
-            "INSERT INTO auth_user (user_id, email, display_name, password_hash, created_at) "
-            "VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO auth_user (user_id, email, display_name, password_hash, created_at) VALUES (?, ?, ?, ?, ?)",
             (user_id, email, display_name.strip(), hash_password(password), _now()),
         )
     except sqlite3.IntegrityError as exc:
@@ -227,9 +224,7 @@ def create_user(email: str, display_name: str, password: str) -> dict:
 def authenticate(email: str, password: str) -> dict | None:
     """Đăng nhập: trả user dict nếu đúng, None nếu sai email/password."""
     email = email.strip().lower()
-    row = _conn().execute(
-        "SELECT * FROM auth_user WHERE email = ?", (email,)
-    ).fetchone()
+    row = _conn().execute("SELECT * FROM auth_user WHERE email = ?", (email,)).fetchone()
     if row is None:
         # Chạy verify với hash giả để chống timing attack phân biệt email tồn tại
         verify_password(password, "scrypt$16384$8$1$00$00")
@@ -257,9 +252,7 @@ _TOKEN_TTL_DAYS = 30
 def issue_token(user_id: str) -> str:
     """Sinh token mới cho user (login). DB lưu SHA-256(token) + hạn 30 ngày."""
     token = secrets.token_urlsafe(32)
-    expires = (
-        datetime.now(UTC) + timedelta(days=_TOKEN_TTL_DAYS)
-    ).isoformat()
+    expires = (datetime.now(UTC) + timedelta(days=_TOKEN_TTL_DAYS)).isoformat()
     _conn().execute(
         "INSERT INTO auth_token (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
         (_hash_token(token), user_id, _now(), expires),
@@ -270,9 +263,7 @@ def issue_token(user_id: str) -> str:
 
 def revoke_token(token: str) -> bool:
     """Xoá token (logout). Trả True nếu xoá được, False nếu token không tồn tại."""
-    cur = _conn().execute(
-        "DELETE FROM auth_token WHERE token_hash = ?", (_hash_token(token),)
-    )
+    cur = _conn().execute("DELETE FROM auth_token WHERE token_hash = ?", (_hash_token(token),))
     _conn().commit()
     if cur.rowcount:
         return True

@@ -60,7 +60,7 @@ interface SessionRouteState {
 export default function ResearchChat() {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { sessions, loading } = useSessions();
+  const { sessions, loading, updateSessionTopic } = useSessions();
   const requestedId = searchParams.get("session");
 
   if (loading) {
@@ -90,6 +90,7 @@ export default function ResearchChat() {
       session={session}
       sessionOptions={sessions}
       onSessionChange={(id) => setSearchParams({ session: id })}
+      onTopicUpdated={(topic) => updateSessionTopic(session.id, topic)}
     />
   );
 }
@@ -98,15 +99,17 @@ interface ResearchWorkspaceProps {
   session: LiveSession;
   sessionOptions: LiveSession[];
   onSessionChange: (id: string) => void;
+  onTopicUpdated: (topic: string) => void;
 }
 
 function ResearchWorkspace({
   session,
   sessionOptions,
   onSessionChange,
+  onTopicUpdated,
 }: ResearchWorkspaceProps) {
   const { t } = useTranslation();
-  const workspace = useResearchWorkspace(session.id);
+  const workspace = useResearchWorkspace(session.id, onTopicUpdated);
   const confirmedCorpus = workspace.corpusPapers;
   const review = useReviewTools(
     confirmedCorpus,

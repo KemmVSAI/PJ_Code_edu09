@@ -64,10 +64,10 @@ def test_sse_done_events_carry_action_hint():
     import re
 
     routes = open("src/api/routes.py", encoding="utf-8").read()
-    dones = re.findall(r"yield _sse\(\{'type': 'done'[^}]+\}\)", routes)
+    dones = re.findall(r"yield _sse\(\s*\{\s*['\"]type['\"]:\s*['\"]done['\"][^}]+\}\s*\)", routes, re.DOTALL)
     assert dones, "không tìm thấy SSE done event trong routes.py"
     for event in dones:
-        assert "'action_hint':" in event, f"SSE done thiếu action_hint: {event}"
+        assert re.search(r"['\"]action_hint['\"]:", event), f"SSE done thiếu action_hint: {event}"
 
 
 def test_stream_collects_tool_trace_from_act_node():

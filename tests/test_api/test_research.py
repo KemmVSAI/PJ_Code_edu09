@@ -146,6 +146,7 @@ async def test_list_sessions_no_token_401(client):
     from httpx import ASGITransport, AsyncClient
 
     from src.main import app as _app
+
     transport = ASGITransport(app=_app)
     async with AsyncClient(transport=transport, base_url="http://test") as anon:
         resp = await anon.get("/api/v1/sessions?limit=100")

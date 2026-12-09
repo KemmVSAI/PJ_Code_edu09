@@ -33,8 +33,15 @@ async def test_gap_counterexample_review_and_audit(client, monkeypatch):
         return "RAG Vietnamese schools", None, None, True, {"broader": "RAG Vietnam education"}
 
     async def search(query, limit, **_filters):
-        return [PaperOut(paper_id="W-OTHER", title="Vietnam school study", abstract="We evaluated RAG in Vietnamese schools.",
-                         source_type="abstract", openalex_url="https://openalex.org/W-OTHER")], 1
+        return [
+            PaperOut(
+                paper_id="W-OTHER",
+                title="Vietnam school study",
+                abstract="We evaluated RAG in Vietnamese schools.",
+                source_type="abstract",
+                openalex_url="https://openalex.org/W-OTHER",
+            )
+        ], 1
 
     monkeypatch.setattr(gap_service.query_preprocess, "prepare_search", prepare)
     monkeypatch.setattr(gap_service.openalex_service, "search", search)
@@ -46,14 +53,16 @@ async def test_gap_counterexample_review_and_audit(client, monkeypatch):
     assert gap["eligibility_criteria"] == "Empirical evaluation in Vietnamese schools"
     assert len(gap["papers"]) == 1  # deduplicated across searches
     gap_id = gap["gap_id"]
-    assert (await client.post(f"/api/v1/sessions/{sid}/gaps/{gap_id}/finalize",
-                              json={"status": "bounded_gap"})).status_code == 409
+    assert (
+        await client.post(f"/api/v1/sessions/{sid}/gaps/{gap_id}/finalize", json={"status": "bounded_gap"})
+    ).status_code == 409
     path = f"/api/v1/sessions/{sid}/gaps/{gap_id}/papers/W-OTHER"
     assert (await client.put(path, json={"decision": "addresses"})).status_code == 409
     reviewed = (await client.put(path, json={"decision": "addresses", "note": "Matches population and method."})).json()
     assert reviewed["assessment"] == "counterexample_found"
-    assert (await client.post(f"/api/v1/sessions/{sid}/gaps/{gap_id}/finalize",
-                              json={"status": "bounded_gap"})).status_code == 409
+    assert (
+        await client.post(f"/api/v1/sessions/{sid}/gaps/{gap_id}/finalize", json={"status": "bounded_gap"})
+    ).status_code == 409
     approved = await client.post(f"/api/v1/sessions/{sid}/gaps/{gap_id}/finalize", json={"status": "refuted"})
     assert approved.status_code == 200
     assert approved.json()["status"] == "refuted"
@@ -75,13 +84,15 @@ async def test_zero_results_is_bounded_and_corpus_change_stales_it(client, monke
     created = (await client.post(f"/api/v1/sessions/{sid}/gaps", json=_payload(sid))).json()
     assert created["assessment"] == "no_counterexample_in_searched_results"
     gap_id = created["gap_id"]
-    assert (await client.post(f"/api/v1/sessions/{sid}/gaps/{gap_id}/finalize",
-                              json={"status": "bounded_gap"})).status_code == 200
+    assert (
+        await client.post(f"/api/v1/sessions/{sid}/gaps/{gap_id}/finalize", json={"status": "bounded_gap"})
+    ).status_code == 200
     session_store.remove_paper(sid, "W-CORPUS")
     stale = (await client.get(f"/api/v1/sessions/{sid}/gaps/{gap_id}")).json()
     assert stale["assessment"] == "stale_corpus"
-    assert (await client.post(f"/api/v1/sessions/{sid}/gaps/{gap_id}/finalize",
-                              json={"status": "bounded_gap"})).status_code == 409
+    assert (
+        await client.post(f"/api/v1/sessions/{sid}/gaps/{gap_id}/finalize", json={"status": "bounded_gap"})
+    ).status_code == 409
 
 
 @pytest.mark.asyncio
@@ -99,5 +110,6 @@ async def test_search_error_cannot_be_approved(client, monkeypatch):
     created = (await client.post(f"/api/v1/sessions/{sid}/gaps", json=_payload(sid))).json()
     assert created["assessment"] == "search_incomplete"
     assert created["search_runs"][0]["error"]
-    assert (await client.post(f"/api/v1/sessions/{sid}/gaps/{created['gap_id']}/finalize",
-                              json={"status": "bounded_gap"})).status_code == 409
+    assert (
+        await client.post(f"/api/v1/sessions/{sid}/gaps/{created['gap_id']}/finalize", json={"status": "bounded_gap"})
+    ).status_code == 409

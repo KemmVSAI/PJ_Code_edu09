@@ -3,6 +3,7 @@
 Rate limit is bypassed in development/test. The HTTP test switches to
 production temporarily to verify that login protection remains active.
 """
+
 from __future__ import annotations
 
 import pytest

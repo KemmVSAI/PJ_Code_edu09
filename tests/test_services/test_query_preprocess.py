@@ -2,6 +2,7 @@
 
 Test heuristic layers không cần LLM (rewrite LLM test riêng, mock get_llm).
 """
+
 from __future__ import annotations
 
 from src.services.query_preprocess import (
@@ -13,10 +14,7 @@ from src.services.query_preprocess import (
     wants_recent_publications,
 )
 
-USER_QUERY = (
-    "Tìm giúp tôi 10 bài báo nghiên cứu về các kỹ thuật giảm hallucination "
-    "trong RAG từ năm 2022 đến 2026."
-)
+USER_QUERY = "Tìm giúp tôi 10 bài báo nghiên cứu về các kỹ thuật giảm hallucination trong RAG từ năm 2022 đến 2026."
 
 
 def test_recent_search_intent_and_term_suggestion_keep_user_in_control():
@@ -108,8 +106,11 @@ class TestPrepareSearch:
             return "hallucination mitigation RAG techniques"
 
         async def fake_variations(query: str):
-            return {"primary": "hallucination mitigation RAG techniques",
-                    "broader": "LLM reliability", "adjacent": "evaluation benchmarks"}
+            return {
+                "primary": "hallucination mitigation RAG techniques",
+                "broader": "LLM reliability",
+                "adjacent": "evaluation benchmarks",
+            }
 
         monkeypatch.setattr(qp, "rewrite_query_variations", fake_variations)
         kw, yf, yt, rewritten, variations = await prepare_search(USER_QUERY)

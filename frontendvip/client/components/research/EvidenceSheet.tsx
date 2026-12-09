@@ -140,6 +140,8 @@ function EvidenceDetail({
           {isEditing ? (
             <div className="space-y-3">
               <Textarea
+                id="evidence-sheet-note"
+                name="evidenceNote"
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 aria-label={t("evidenceSheet.editAria", { label })}

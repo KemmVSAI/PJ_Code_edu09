@@ -2,6 +2,7 @@
 
 Chạy không cần LLM/OpenAlex — mock papers qua session_store trực tiếp.
 """
+
 from __future__ import annotations
 
 from fastapi.testclient import TestClient
@@ -15,19 +16,43 @@ client = TestClient(app)
 
 def _mk_session_with_papers() -> str:
     import uuid
-    sid = session_store.create_session(
-        "RAG hallucination mitigation", uuid.uuid4().hex, ""
-    )["session_id"]
+
+    sid = session_store.create_session("RAG hallucination mitigation", uuid.uuid4().hex, "")["session_id"]
     papers = [
-        PaperOut(paper_id="WT1", title="Adaptive RAG hallucination mitigation framework",
-                 authors=["A"], year=2025, venue="V", doi="", source_type="abstract",
-                 abstract="We propose an adaptive retrieval-augmented generation framework "
-                          "mitigating hallucination with experiments on benchmarks.", openalex_url=""),
-        PaperOut(paper_id="WT2", title="Protein folding deep learning",
-                 authors=["B"], year=2019, venue="V", doi="", source_type="abstract",
-                 abstract="Protein structure prediction with transformers.", openalex_url=""),
-        PaperOut(paper_id="WT3", title="Metadata only study", authors=["C"], year=None,
-                 venue="", doi="", source_type="metadata_only", abstract="", openalex_url=""),
+        PaperOut(
+            paper_id="WT1",
+            title="Adaptive RAG hallucination mitigation framework",
+            authors=["A"],
+            year=2025,
+            venue="V",
+            doi="",
+            source_type="abstract",
+            abstract="We propose an adaptive retrieval-augmented generation framework "
+            "mitigating hallucination with experiments on benchmarks.",
+            openalex_url="",
+        ),
+        PaperOut(
+            paper_id="WT2",
+            title="Protein folding deep learning",
+            authors=["B"],
+            year=2019,
+            venue="V",
+            doi="",
+            source_type="abstract",
+            abstract="Protein structure prediction with transformers.",
+            openalex_url="",
+        ),
+        PaperOut(
+            paper_id="WT3",
+            title="Metadata only study",
+            authors=["C"],
+            year=None,
+            venue="",
+            doi="",
+            source_type="metadata_only",
+            abstract="",
+            openalex_url="",
+        ),
     ]
     session_store.upsert_papers(sid, papers)
     return sid
@@ -68,8 +93,7 @@ def test_rank_custom_weights_normalized():
     sid = _mk_session_with_papers()
     r = client.post(
         "/api/v1/rank",
-        json={"session_id": sid, "weights": {"semantic": 50, "keyword": 30,
-                                             "methodology": 15, "recency": 5}},
+        json={"session_id": sid, "weights": {"semantic": 50, "keyword": 30, "methodology": 15, "recency": 5}},
     )
     assert r.status_code == 200
     for p in r.json()["ranked"]:
@@ -85,9 +109,15 @@ def test_rank_partial_weights_use_defaults_for_missing_components():
     )
     complete = client.post(
         "/api/v1/rank",
-        json={"session_id": sid, "weights": {
-            "semantic": 0.70, "keyword": 0.25, "methodology": 0.20, "recency": 0.10,
-        }},
+        json={
+            "session_id": sid,
+            "weights": {
+                "semantic": 0.70,
+                "keyword": 0.25,
+                "methodology": 0.20,
+                "recency": 0.10,
+            },
+        },
     )
     assert partial.status_code == 200
     assert partial.json()["ranked"] == complete.json()["ranked"]
@@ -97,8 +127,7 @@ def test_rank_zero_weights_422():
     sid = _mk_session_with_papers()
     r = client.post(
         "/api/v1/rank",
-        json={"session_id": sid, "weights": {"semantic": 0, "keyword": 0,
-                                             "methodology": 0, "recency": 0}},
+        json={"session_id": sid, "weights": {"semantic": 0, "keyword": 0, "methodology": 0, "recency": 0}},
     )
     assert r.status_code == 422
 
@@ -122,6 +151,7 @@ def test_rank_subset_only_returns_requested():
 
 def test_rank_empty_working_set_returns_empty_list():
     import uuid
+
     sid = session_store.create_session("empty session", uuid.uuid4().hex, "")["session_id"]
     r = client.post("/api/v1/rank", json={"session_id": sid})
     assert r.status_code == 200

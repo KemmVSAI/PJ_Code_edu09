@@ -3,6 +3,7 @@
 Chạy không cần LLM thật: test rotator logic + _rekey + limited_ainvoke với
 fake LLM raise 429.
 """
+
 from __future__ import annotations
 
 import pytest
@@ -24,9 +25,7 @@ def _fresh_rotator(monkeypatch):
     Patch _resolve_keys của rotator instance — Settings là pydantic BaseSettings,
     monkeypatch property trên class không được."""
     monkeypatch.setattr(llm_mod, "_rotator", _KeyRotator())
-    monkeypatch.setattr(
-        llm_mod._rotator, "_resolve_keys", lambda: ["k1", "k2", "k3"]
-    )
+    monkeypatch.setattr(llm_mod._rotator, "_resolve_keys", lambda: ["k1", "k2", "k3"])
     yield
 
 
@@ -38,7 +37,7 @@ class TestKeyRotator:
 
     def test_quota_error_puts_key_on_cooldown(self):
         assert get_api_key_for_call() == "k1"
-        noted = note_llm_quota_error("k1", 'Error code: 429 - Rate limit exceeded')
+        noted = note_llm_quota_error("k1", "Error code: 429 - Rate limit exceeded")
         assert noted is True
         # k1 cooldown → pick bỏ qua k1
         assert get_api_key_for_call() == "k2"

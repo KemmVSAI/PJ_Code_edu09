@@ -186,9 +186,11 @@ class TestTokenHashAtRest:
         user = auth_service.create_user(f"hash-{_run_id}@test.io", "H", "password123")
         token = auth_service.issue_token(user["user_id"])
 
-        row = auth_service._conn().execute(
-            "SELECT token_hash FROM auth_token WHERE user_id = ?", (user["user_id"],)
-        ).fetchone()
+        row = (
+            auth_service._conn()
+            .execute("SELECT token_hash FROM auth_token WHERE user_id = ?", (user["user_id"],))
+            .fetchone()
+        )
         assert row is not None
         # token_hash = sha256(token), KHÔNG phải token plain
         expected_hash = hashlib.sha256(token.encode()).hexdigest()
@@ -215,10 +217,14 @@ class TestTokenExpiry:
         )
         auth_service._conn().commit()
         assert auth_service.resolve_token(token) is None
-        remaining = auth_service._conn().execute(
-            "SELECT 1 FROM auth_token WHERE token_hash = ?",
-            (hashlib.sha256(token.encode()).hexdigest(),),
-        ).fetchone()
+        remaining = (
+            auth_service._conn()
+            .execute(
+                "SELECT 1 FROM auth_token WHERE token_hash = ?",
+                (hashlib.sha256(token.encode()).hexdigest(),),
+            )
+            .fetchone()
+        )
         assert remaining is None  # đã bị xoá
 
 

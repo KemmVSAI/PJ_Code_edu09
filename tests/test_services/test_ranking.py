@@ -2,6 +2,7 @@
 
 Chạy: pytest tests/test_services/test_ranking.py -v (không cần API key — deterministic).
 """
+
 from __future__ import annotations
 
 import pytest
@@ -61,8 +62,10 @@ class TestRecency:
 
 class TestSemantic:
     def test_on_topic_beats_off_topic(self):
-        docs = [PAPER_ON_TOPIC["title"] + " " + PAPER_ON_TOPIC["abstract"],
-                PAPER_OFF_TOPIC["title"] + " " + PAPER_OFF_TOPIC["abstract"]]
+        docs = [
+            PAPER_ON_TOPIC["title"] + " " + PAPER_ON_TOPIC["abstract"],
+            PAPER_OFF_TOPIC["title"] + " " + PAPER_OFF_TOPIC["abstract"],
+        ]
         idx = TfidfIndex(docs)
         s_on = idx.similarity(RQ, 0)
         s_off = idx.similarity(RQ, 1)
@@ -119,9 +122,7 @@ class TestRankPapers:
     def test_sorted_descending(self):
         ranked = rank_papers(RQ, [PAPER_OFF_TOPIC, PAPER_ON_TOPIC, PAPER_META_ONLY])
         scores = [r.total_score for r in ranked]
-        assert scores == sorted([s for s in scores if s is not None], reverse=True) + [
-            s for s in scores if s is None
-        ]
+        assert scores == sorted([s for s in scores if s is not None], reverse=True) + [s for s in scores if s is None]
 
     def test_on_topic_outranks_off_topic(self):
         ranked = rank_papers(RQ, [PAPER_OFF_TOPIC, PAPER_ON_TOPIC])
@@ -168,10 +169,18 @@ class TestRankPapers:
 
     def test_custom_weights_change_order(self):
         """Đổi trọng số phải có thể đổi thứ tự (task 1.5)."""
-        a = {"paper_id": "A", "title": "RAG hallucination mitigation 2026 breakthrough",
-             "abstract": "Novel mitigation framework.", "year": 2026}
-        b = {"paper_id": "B", "title": "Comprehensive 2015 RAG hallucination survey with many techniques and experiments",
-             "abstract": "A survey of mitigation techniques with extensive experiments and benchmarks on datasets.", "year": 2015}
+        a = {
+            "paper_id": "A",
+            "title": "RAG hallucination mitigation 2026 breakthrough",
+            "abstract": "Novel mitigation framework.",
+            "year": 2026,
+        }
+        b = {
+            "paper_id": "B",
+            "title": "Comprehensive 2015 RAG hallucination survey with many techniques and experiments",
+            "abstract": "A survey of mitigation techniques with extensive experiments and benchmarks on datasets.",
+            "year": 2015,
+        }
         by_recency = rank_papers(
             RQ, [a, b], weights={"semantic": 0.1, "keyword": 0.1, "methodology": 0.1, "recency": 0.7}
         )
@@ -184,8 +193,7 @@ class TestRankPapers:
 
     def test_zero_total_weight_raises(self):
         with pytest.raises(ValueError):
-            rank_papers(RQ, [PAPER_ON_TOPIC],
-                        weights={"semantic": 0, "keyword": 0, "methodology": 0, "recency": 0})
+            rank_papers(RQ, [PAPER_ON_TOPIC], weights={"semantic": 0, "keyword": 0, "methodology": 0, "recency": 0})
 
     def test_explanation_mentions_unavailable(self):
         ranked = rank_papers(RQ, [PAPER_META_ONLY])
@@ -206,8 +214,7 @@ class TestEdgeCases:
         """Query không khớp gì → mọi paper 0 (min-max hi-lo bằng 0 → 0.0)."""
         from src.services.ranking_service import keyword_scores
 
-        ks = keyword_scores("quantum blockchain entropy",
-                            ["paper alpha about cats", "paper beta about dogs"])
+        ks = keyword_scores("quantum blockchain entropy", ["paper alpha about cats", "paper beta about dogs"])
         assert ks == [0.0, 0.0]
 
     def test_bm25_identical_texts(self):
@@ -237,16 +244,24 @@ class TestEdgeCases:
 
     def test_negative_weight_raises(self):
         with pytest.raises(ValueError, match="không được âm"):
-            rank_papers(RQ, [PAPER_ON_TOPIC],
-                        weights={"semantic": -0.5, "keyword": 0.5,
-                                 "methodology": 0.5, "recency": 0.5})
+            rank_papers(
+                RQ, [PAPER_ON_TOPIC], weights={"semantic": -0.5, "keyword": 0.5, "methodology": 0.5, "recency": 0.5}
+            )
 
     def test_tie_break_stable_regardless_of_input_order(self):
         """2 paper cùng điểm → thứ tự theo paper_id, bất kể thứ tự input."""
-        p1 = {"paper_id": "T1", "title": "RAG hallucination mitigation",
-              "abstract": "mitigation framework", "year": 2025}
-        p2 = {"paper_id": "T2", "title": "RAG hallucination mitigation",
-              "abstract": "mitigation framework", "year": 2025}
+        p1 = {
+            "paper_id": "T1",
+            "title": "RAG hallucination mitigation",
+            "abstract": "mitigation framework",
+            "year": 2025,
+        }
+        p2 = {
+            "paper_id": "T2",
+            "title": "RAG hallucination mitigation",
+            "abstract": "mitigation framework",
+            "year": 2025,
+        }
         r1 = rank_papers(RQ, [p1, p2])
         r2 = rank_papers(RQ, [p2, p1])
         assert [x.paper_id for x in r1] == [x.paper_id for x in r2] == ["T1", "T2"]
@@ -260,8 +275,12 @@ class TestEdgeCases:
 
     def test_ranking_recomputed_on_input_change(self):
         """Đổi RQ hoặc paper → kết quả khác; ranking là pure function (không cache)."""
-        p1 = {"paper_id": "A", "title": "RAG hallucination mitigation framework",
-              "abstract": "mitigation experiments", "year": 2025}
+        p1 = {
+            "paper_id": "A",
+            "title": "RAG hallucination mitigation framework",
+            "abstract": "mitigation experiments",
+            "year": 2025,
+        }
         rq_a = rank_papers("RAG hallucination", [p1])
         rq_b = rank_papers("protein folding", [p1])
         assert rq_a[0].total_score != rq_b[0].total_score

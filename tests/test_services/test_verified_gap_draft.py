@@ -27,9 +27,13 @@ def test_unverified_gap_statement_rejected(monkeypatch):
 
 
 def test_finalized_bounded_gap_appended_with_scope(monkeypatch):
-    result = _generate(monkeypatch, "The paper reports a method [P1].", [
-        {"gap_id": 9, "hypothesis": "Possible gap in Vietnamese schools"},
-    ])
+    result = _generate(
+        monkeypatch,
+        "The paper reports a method [P1].",
+        [
+            {"gap_id": 9, "hypothesis": "Possible gap in Vietnamese schools"},
+        ],
+    )
     assert result["generation_status"] == "completed"
     assert "Gap #9" in result["draft_markdown"]
     assert "does not establish absence across the field" in result["draft_markdown"]

@@ -5,7 +5,6 @@ evidence_snippets là trích dẫn thật từ summary/abstract của paper tron
 fallback resolve về paper đó (không bịa nguồn — snippet có thật trong dữ liệu).
 """
 
-
 from src.services.generator_service import GeneratedClaim, _resolve_claim_citations
 from src.services.session_store import PaperOut
 
@@ -31,7 +30,11 @@ def test_evidence_match_resolves_when_citations_missing():
         _paper("W2", "Some Other Paper About unrelated topics"),
     ]
     summaries = {
-        "W1": {"fields": {"Results": {"value": "The model achieved 0.85 AUROC on the test cohort.", "not_mentioned": False}}},
+        "W1": {
+            "fields": {
+                "Results": {"value": "The model achieved 0.85 AUROC on the test cohort.", "not_mentioned": False}
+            }
+        },
     }
     claims = [
         GeneratedClaim(
@@ -80,7 +83,9 @@ def test_evidence_match_no_false_positive():
 def test_evidence_match_skipped_when_citation_present():
     # Có citation hợp lệ rồi → fallback không chạy (giữ nguyên nguồn được chỉ định)
     papers = [_paper("W1", "A Study Title Goes Here"), _paper("W2", "Another Study Title Here")]
-    summaries = {"W2": {"fields": {"Results": {"value": "Alpha beta gamma delta evidence text.", "not_mentioned": False}}}}
+    summaries = {
+        "W2": {"fields": {"Results": {"value": "Alpha beta gamma delta evidence text.", "not_mentioned": False}}}
+    }
     claims = [
         GeneratedClaim(
             claim_text="Alpha beta gamma result.",

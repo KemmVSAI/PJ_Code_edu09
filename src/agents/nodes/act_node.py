@@ -49,4 +49,3 @@ async def act_node(state: AgentState) -> dict:
     trace.append({"tool": tool_name, "args": tool_args, "output": str(output)})
     logger.info("act — %s(%s) -> %s", tool_name, tool_args, str(output)[:80])
     return {"tool_trace": trace, "pending_action": None, "stage": "act"}
-

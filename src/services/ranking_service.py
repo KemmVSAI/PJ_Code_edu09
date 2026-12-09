@@ -52,11 +52,30 @@ _TOKEN_RE = re.compile(r"[a-zA-ZÀ-ỹ]{2,}")
 # thang đo khác bản chất nhưng cùng phục vụ một thành phần điểm, không so sánh
 # trực tiếp với nhau.
 _METHOD_SIGNALS = [
-    "survey", "systematic review", "literature review", "meta-analysis",
-    "benchmark", "evaluation framework", "empirical study", "case study",
-    "experiment", "dataset", "ablation", "baseline comparison", "framework",
-    "propose", "we propose", "architecture", "algorithm", "model",
-    "khảo sát", "đánh giá", "thực nghiệm", "đề xuất", "khung", "phương pháp",
+    "survey",
+    "systematic review",
+    "literature review",
+    "meta-analysis",
+    "benchmark",
+    "evaluation framework",
+    "empirical study",
+    "case study",
+    "experiment",
+    "dataset",
+    "ablation",
+    "baseline comparison",
+    "framework",
+    "propose",
+    "we propose",
+    "architecture",
+    "algorithm",
+    "model",
+    "khảo sát",
+    "đánh giá",
+    "thực nghiệm",
+    "đề xuất",
+    "khung",
+    "phương pháp",
 ]
 
 # Pattern yêu cầu phương pháp trong RQ — nếu match thì methodology mới được chấm
@@ -104,9 +123,7 @@ class TfidfIndex:
             for term in set(toks):
                 df[term] = df.get(term, 0) + 1
         # IDF smooth: log((1+n)/(1+df)) + 1 — từ có mặt khắp nơi → IDF thấp
-        self._idf: dict[str, float] = {
-            term: math.log((1 + n) / (1 + count)) + 1.0 for term, count in df.items()
-        }
+        self._idf: dict[str, float] = {term: math.log((1 + n) / (1 + count)) + 1.0 for term, count in df.items()}
         self._vectors = [self._vectorize(toks) for toks in self._doc_tokens]
 
     def _vectorize(self, toks: list[str]) -> dict[str, float]:
@@ -116,10 +133,7 @@ class TfidfIndex:
         # toks rỗng → tf rỗng → comprehension duyệt 0 phần tử, KHÔNG chia 0
         # (mentor PR #12 nghi ZeroDivisionError — đã verify: 2 case stop-words-only
         # và non-alpha đều trả 0.0 an toàn vì tf luôn rỗng khi toks rỗng).
-        return {
-            t: (count / len(toks)) * self._idf.get(t, 1.0)
-            for t, count in tf.items()
-        } if toks else {}
+        return {t: (count / len(toks)) * self._idf.get(t, 1.0) for t, count in tf.items()} if toks else {}
 
     @staticmethod
     def _cosine(a: dict[str, float], b: dict[str, float]) -> float:
@@ -164,10 +178,7 @@ class BM25:
         for toks in self._doc_tokens:
             for term in set(toks):
                 df[term] = df.get(term, 0) + 1
-        self._idf = {
-            term: math.log((n - count + 0.5) / (count + 0.5) + 1.0)
-            for term, count in df.items()
-        }
+        self._idf = {term: math.log((n - count + 0.5) / (count + 0.5) + 1.0) for term, count in df.items()}
         self._tf: list[dict[str, int]] = []
         for toks in self._doc_tokens:
             tf: dict[str, int] = {}
@@ -187,9 +198,7 @@ class BM25:
             if not freq:
                 continue
             idf = self._idf.get(t, 0.0)
-            s += idf * (freq * (self._k1 + 1)) / (
-                freq + self._k1 * (1 - self._b + self._b * dl / (self._avgdl or 1.0))
-            )
+            s += idf * (freq * (self._k1 + 1)) / (freq + self._k1 * (1 - self._b + self._b * dl / (self._avgdl or 1.0)))
         return s
 
 
@@ -243,7 +252,9 @@ def methodology_score(rq: str, abstract: str) -> float | None:
 # ---------------------------------------------------------------------------
 
 
-def recency_score(year: int | None, current_year: int = 2026, half_life: float = _RECENCY_HALF_LIFE_YEARS) -> float | None:
+def recency_score(
+    year: int | None, current_year: int = 2026, half_life: float = _RECENCY_HALF_LIFE_YEARS
+) -> float | None:
     """0–100 exponential decay: 100×(0.5)^((current_year − year)/half_life).
 
     Giải thích được + kiểm thử được: năm hiện tại → 100; cách 5 năm → 50;
@@ -307,9 +318,7 @@ def rank_papers(
     w = {k: v / w_total for k, v in w.items()}
 
     # text cho semantic/keyword: title + abstract (title mang tín hiệu chủ đề mạnh)
-    documents = [
-        (p.get("title", "") + " " + (p.get("abstract") or "")).strip() for p in papers
-    ]
+    documents = [(p.get("title", "") + " " + (p.get("abstract") or "")).strip() for p in papers]
     tfidf = TfidfIndex(documents)
     kw_scores = keyword_scores(research_question, documents)
 
@@ -342,9 +351,7 @@ def rank_papers(
         parts = []
         for k in ("semantic", "keyword", "methodology", "recency"):
             v = comps[k]
-            parts.append(
-                f"{k}={v:g} (w={applied[k]:.2f})" if v is not None else f"{k}=unavailable"
-            )
+            parts.append(f"{k}={v:g} (w={applied[k]:.2f})" if v is not None else f"{k}=unavailable")
         explanation = "; ".join(parts)
 
         ranked.append(

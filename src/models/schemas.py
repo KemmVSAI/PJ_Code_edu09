@@ -206,7 +206,9 @@ class SearchResponse(BaseModel):
     interpreted_query: str = Field("", description="Keywords AI dùng để search (rỗng = câu gốc dùng trực tiếp)")
     query_variations: dict[str, str] = Field(default_factory=dict, description="primary/broader/adjacent — chip gợi ý")
     date_sort_applied: bool = Field(False, description="Kết quả đã được sắp xếp theo ngày xuất bản mới nhất")
-    term_suggestions: list[str] = Field(default_factory=list, description="Gợi ý thuật ngữ học thuật; không tự thay truy vấn gốc")
+    term_suggestions: list[str] = Field(
+        default_factory=list, description="Gợi ý thuật ngữ học thuật; không tự thay truy vấn gốc"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -289,7 +291,6 @@ class AuthResponse(BaseModel):
 
 class MeResponse(BaseModel):
     user: UserOut
-
 
 
 class AddPapersResponse(BaseModel):
@@ -473,12 +474,14 @@ class DraftStatusRequest(BaseModel):
 class DraftContentRequest(BaseModel):
     """Sửa nội dung draft (FR-APR-03/07) — hash tính lại, status về Pending Review.
     Body limit: 200_000 ký tự (~trang × hàng trăm) — chống payload vô hạn."""
+
     draft_id: int
     content: str = Field(..., min_length=1, max_length=200_000)
 
 
 class DraftClaimsRequest(BaseModel):
     """User edits/removes claims; evidence status is recomputed server-side."""
+
     draft_id: int
     claims: list[dict] = Field(..., max_length=500)
 
@@ -486,6 +489,7 @@ class DraftClaimsRequest(BaseModel):
 class DraftIdRequest(BaseModel):
     draft_id: int
     claim_index: int | None = Field(default=None, ge=0)
+
 
 # ---------------------------------------------------------------------------
 # Approval & Export (W5) — schemas
@@ -516,4 +520,3 @@ class ExportResponse(BaseModel):
     exported_at: str
     file_base64: str = Field(..., description="File DOCX nhị phân base64 — frontend tải về")
     approved_content_hash: str = Field(..., description="Khớp snapshot — phân biệt với export_file_hash")
-

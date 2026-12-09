@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useTranslation } from "@/i18n";
+import { normalizeInlineCitations } from "@/lib/chat-citations";
 import { type ChatMessage } from "@/lib/research-papers";
 
 import { MarkdownMessage } from "./MarkdownMessage";
@@ -188,6 +189,11 @@ function AssistantMessage({
     );
   }
 
+  const {
+    content: displayContent,
+    citations: resolvedCitations,
+  } = normalizeInlineCitations(message.content, message.citations);
+
   return (
     <article className="research-chat-message rounded-xl border border-border bg-card p-5 shadow-card">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -196,19 +202,19 @@ function AssistantMessage({
           {t("chat.aiSynthesis")}
         </span>
         <span className="text-xs text-muted-foreground">
-          {message.citations.length > 0
-            ? t("chat.sourcesCount", { count: message.citations.length })
+          {resolvedCitations.length > 0
+            ? t("chat.sourcesCount", { count: resolvedCitations.length })
             : t("chat.toolTraceNote")}
         </span>
       </div>
       <MarkdownMessage
-        content={message.content}
-        citations={message.citations}
+        content={displayContent}
+        citations={resolvedCitations}
         onCitationSelect={onSelectPaper}
       />
-      {message.citations.length > 0 && (
+      {resolvedCitations.length > 0 && (
         <SourceList
-          citations={message.citations}
+          citations={resolvedCitations}
           onSelectPaper={onSelectPaper}
         />
       )}
@@ -444,6 +450,8 @@ export function ChatView({
 
           <div className="rounded-xl border border-input bg-card shadow-sm transition-shadow focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-ring/30">
             <Textarea
+              id="research-chat-input"
+              name="question"
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={handleKeyDown}

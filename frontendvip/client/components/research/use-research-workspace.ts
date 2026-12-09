@@ -64,7 +64,12 @@ const EMPTY_WORKSPACE = EMPTY_SEARCH_STATE;
  * - decisions sync qua POST /screen/review
  * - chat gọi POST /chat (agent) + resume HITL
  */
-export function useResearchWorkspace(sessionId: string) {
+export function useResearchWorkspace(
+  sessionId: string,
+  onTopicUpdated?: (topic: string) => void,
+) {
+  const onTopicUpdatedRef = useRef(onTopicUpdated);
+  onTopicUpdatedRef.current = onTopicUpdated;
   // Quy trình PRD (flow diagram: RQ → Search → Screening → …): mở Research Chat
   // ở tab Academic Search trước — Assistant là bước hỏi đáp SAU khi có corpus.
   // (audit 29/11: trước đây mặc định "chat" — người dùng vào thẳng assistant
@@ -738,11 +743,13 @@ export function useResearchWorkspace(sessionId: string) {
       // (sync lại được ở lần search sau, không mất dữ liệu).
       const queryToSync = form.query.trim();
       if (queryToSync) {
-        void updateSessionQuestion(sessionId, queryToSync).catch(
-          (err: unknown) => {
+        void updateSessionQuestion(sessionId, queryToSync)
+          .then(() => {
+            onTopicUpdatedRef.current?.(queryToSync);
+          })
+          .catch((err: unknown) => {
             console.warn("Sync session question failed (non-blocking):", err);
-          },
-        );
+          });
       }
 
       searchPapers(sessionId, effectiveQuery, maxResults, {

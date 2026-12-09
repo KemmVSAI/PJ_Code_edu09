@@ -239,9 +239,7 @@ def run_screening(paper_ids: str | list[str] | None = None) -> str:
             targets = [working[pid] for pid in wanted if pid not in already_decided][:10]
             if already_decided:
                 # Screen phần chưa quyết định, báo phần đã quyết định là bỏ qua
-                skipped_note = (
-                    f" (skipped already-decided: {already_decided} — HITL decision is not overwritten)"
-                )
+                skipped_note = f" (skipped already-decided: {already_decided} — HITL decision is not overwritten)"
             else:
                 skipped_note = ""
         if not targets:
@@ -280,15 +278,17 @@ def run_screening(paper_ids: str | list[str] | None = None) -> str:
                 reason=outcome.get("reason", ""),
                 evidence=outcome.get("evidence"),
             )
-            label = outcome.get("ai_classification") or f"{outcome['classification_status']}: {outcome.get('classification_error', '')[:80]}"
+            label = (
+                outcome.get("ai_classification")
+                or f"{outcome['classification_status']}: {outcome.get('classification_error', '')[:80]}"
+            )
             lines.append(f"- {paper.title[:70]} → {label}")
         skipped = skipped_note
         screened_count = sum(1 for line_out in lines if "SKIPPED" not in line_out)
         return (
             f"Screening done for {screened_count} paper(s)"
             f"{skipped}. Results are in the Screening tab — "
-            "the USER must now review (Accept/Reject/Override); the agent cannot decide for them.\n"
-            + "\n".join(lines)
+            "the USER must now review (Accept/Reject/Override); the agent cannot decide for them.\n" + "\n".join(lines)
         )
     except Exception as exc:  # noqa: BLE001
         return f"TOOL_ERROR: {exc}"
@@ -327,15 +327,11 @@ def generate_synthesis() -> str:
             return f"NOT_FOUND: session {session_id} does not exist."
         corpus = get_corpus(session_id)
         if not corpus:
-            return (
-                "CORPUS_EMPTY: cannot generate — the Confirmed Corpus is empty. "
-                "Screen and include papers first."
-            )
+            return "CORPUS_EMPTY: cannot generate — the Confirmed Corpus is empty. Screen and include papers first."
 
         summaries = {s["paper_id"]: s for s in list_summaries(session_id)}
         verified_gaps = [
-            gap for gap in list_gap_investigations(session_id)
-            if gap["status"] == "bounded_gap" and not gap["stale"]
+            gap for gap in list_gap_investigations(session_id) if gap["status"] == "bounded_gap" and not gap["stale"]
         ]
 
         # generate_draft là async — tool chạy trong ngữ cảnh khác nhau (test trực
@@ -344,7 +340,9 @@ def generate_synthesis() -> str:
         # thread phụ riêng.
         async def _run():
             if verified_gaps:
-                return await generate_draft(session["research_question"], corpus, summaries, verified_gaps=verified_gaps)
+                return await generate_draft(
+                    session["research_question"], corpus, summaries, verified_gaps=verified_gaps
+                )
             return await generate_draft(session["research_question"], corpus, summaries)
 
         try:

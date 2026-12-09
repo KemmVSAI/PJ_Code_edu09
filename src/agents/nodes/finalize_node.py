@@ -67,10 +67,13 @@ async def llm_generate(state: AgentState, partial: bool = False) -> FinalAnswer:
 
     # Đường 2 — JSON thuần, cùng pattern screening.py/summary_service.py
     raw_llm = get_llm("generate")
-    resp = await invoke_with_key_rotation(raw_llm, _RAW_JSON_PROMPT.format(
-        base_prompt=prompt,
-        output_language="Vietnamese" if state.get("language") == "vi" else "English",
-    ))
+    resp = await invoke_with_key_rotation(
+        raw_llm,
+        _RAW_JSON_PROMPT.format(
+            base_prompt=prompt,
+            output_language="Vietnamese" if state.get("language") == "vi" else "English",
+        ),
+    )
     content = resp.content if hasattr(resp, "content") else str(resp)
     text = content.strip()
     if text.startswith("```"):
