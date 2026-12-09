@@ -14,7 +14,7 @@ Tài liệu sản phẩm:
 - [Architecture Diagram](docs/architecture_diagram.md)
 - [Wireframe / UI Flow](docs/ui-flow.md) · [Wireframe chi tiết](docs/wireframes.md)
 - Đánh giá & vận hành: [Định lượng giá trị](docs/value_quantification.md) · [Tradeoff & vận hành](docs/tradeoffs_and_operations.md) · [Test report + hướng dẫn giám khảo](docs/test_report.md) · [Pitch + Q&A phản biện](docs/pitch_and_qa.md) · [Handover guide](docs/handover.md) · [Phản hồi → thay đổi](docs/feedback_to_changes.md) · [UI/UX report](docs/ui_ux_report.md)
-- MVP Demo video: [Google Drive](https://drive.google.com/file/d/1N_WBlErEW4P9sCbdTrIZkeILd4tMFh2t/view?usp=sharing)
+- MVP Demo video: [Google Drive](https://drive.google.com/file/d/1kM-AA1ux9JqhD_4oQjPpwFCPDpMuBu8Y/view?usp=sharing)
 
 Technical Guidebook: <https://phoenix.note.transformerlabs.ai/technical-book>
 
@@ -312,7 +312,7 @@ bằng bất kỳ markdown viewer nào.
 | 3 | Architecture diagram | `docs/architecture_diagram.md` | ✅ Khớp hệ thống thật |
 | 4 | AI logs | LangSmith (3 biến môi trường) + auto AI usage logging | ✅ Hook 6 tool hoạt động, pre-push đẩy server; trace thật: 10 traces project ai20k-agent ([screenshots](eval/results/langsmith/screenshots/)) |
 | 5 | Live URL | [FE https://litreview-107.vercel.app](https://litreview-107.vercel.app) · [BE https://pjcodeedu09-production-c28315b6.up.railway.app/health](https://pjcodeedu09-production-c28315b6.up.railway.app/health) | ✅ Deploy 04/12, smoke test pass |
-| 6 | Video demo | [Google Drive](https://drive.google.com/file/d/1N_WBlErEW4P9sCbdTrIZkeILd4tMFh2t/view?usp=sharing) | ✅ 3 phút, flow end-to-end |
+| 6 | Video demo | [Google Drive](https://drive.google.com/file/d/1kM-AA1ux9JqhD_4oQjPpwFCPDpMuBu8Y/view?usp=sharing) | ✅ 3 phút, flow end-to-end |
 | 7 | Pitch deck | `presentation/` + [docs/pitch_and_qa.md](docs/pitch_and_qa.md) | ✅ Slide + kịch bản Q&A phản biện |
 | 8 | Development journal | `JOURNAL.md` | ✅ Điền thật theo sprint |
 | 9 | Worklog | `WORKLOG.md` | ✅ Điền thật theo ngày |
