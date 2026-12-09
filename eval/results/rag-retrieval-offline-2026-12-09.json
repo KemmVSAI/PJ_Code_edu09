@@ -1,0 +1,70 @@
+{
+ "papers": 27,
+ "chunks": 71,
+ "pairs": [
+  {
+   "en": "What is retrieval augmented generation?",
+   "vi": "Retrieval augmented generation là gì?",
+   "en_hits": 5,
+   "vi_hits": 5,
+   "en_top": 0.75,
+   "vi_top": 0.6
+  },
+  {
+   "en": "How does RAG reduce hallucination?",
+   "vi": "RAG làm giảm ảo giác bằng cách nào?",
+   "en_hits": 5,
+   "vi_hits": 5,
+   "en_top": 0.6,
+   "vi_top": 0.125
+  },
+  {
+   "en": "Which datasets were used for evaluation?",
+   "vi": "Những bộ dữ liệu nào được dùng để đánh giá?",
+   "en_hits": 5,
+   "vi_hits": 0,
+   "en_top": 0.4,
+   "vi_top": null
+  },
+  {
+   "en": "What are the limitations of current methods?",
+   "vi": "Các phương pháp hiện nay có hạn chế gì?",
+   "en_hits": 5,
+   "vi_hits": 0,
+   "en_top": 0.75,
+   "vi_top": null
+  },
+  {
+   "en": "How is the retriever trained?",
+   "vi": "Bộ truy xuất được huấn luyện như thế nào?",
+   "en_hits": 5,
+   "vi_hits": 0,
+   "en_top": 0.667,
+   "vi_top": null
+  },
+  {
+   "en": "Does the model improve factual accuracy?",
+   "vi": "Mô hình có cải thiện độ chính xác về sự thật không?",
+   "en_hits": 5,
+   "vi_hits": 0,
+   "en_top": 0.6,
+   "vi_top": null
+  },
+  {
+   "en": "Which language models were tested?",
+   "vi": "Những mô hình ngôn ngữ nào đã được thử nghiệm?",
+   "en_hits": 5,
+   "vi_hits": 0,
+   "en_top": 0.6,
+   "vi_top": null
+  },
+  {
+   "en": "What is the knowledge graph used for?",
+   "vi": "Đồ thị tri thức được dùng để làm gì?",
+   "en_hits": 5,
+   "vi_hits": 0,
+   "en_top": 0.5,
+   "vi_top": null
+  }
+ ]
+}

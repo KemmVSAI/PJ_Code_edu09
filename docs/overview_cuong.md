@@ -162,3 +162,51 @@ Hướng có thể thử: chuyển câu hỏi sang từ khóa tiếng Anh trư�
 tương tự bước tiền xử lý đang có ở chức năng tìm kiếm (`query_preprocess`).
 
 Giới hạn của lần thử: một bài báo, ba câu hỏi, mỗi câu hai lần.
+
+## 8. Đo bước truy xuất offline (09/12/2026)
+
+Không gọi LLM. Dùng `keyword_retrieve` trong
+[rag_service.py](../src/services/rag_service.py) trên 27 bài (71 đoạn) của truy
+vấn "retrieval augmented generation hallucination", commit `9e7f376`. Tám cặp
+câu hỏi Anh–Việt dịch sát nghĩa.
+[Số liệu](../eval/results/rag-retrieval-offline-2026-12-09.json).
+
+| | Tiếng Anh | Tiếng Việt |
+|---|---|---|
+| Số câu truy xuất được ít nhất một đoạn | 8/8 | 2/8 |
+| Số câu không lấy được đoạn nào | 0 | 6 |
+
+Hai câu tiếng Việt lấy được đoạn đều chứa thuật ngữ tiếng Anh ("Retrieval
+augmented generation", "RAG"). Ở cả hai câu đó điểm cũng thấp hơn bản tiếng
+Anh (0.6 so với 0.75, và 0.125 so với 0.6).
+
+### Ba nguyên nhân nhìn thấy trong code
+
+1. **So khớp từ tiếng Anh với từ tiếng Việt.** Abstract bằng tiếng Anh nên câu
+   tiếng Việt thuần không có từ nào trùng.
+2. **Stop word tiếng Việt viết không dấu** (`la`, `cua`, `va`...). Câu thật có
+   dấu (`là`, `của`, `và`) nên không bị loại. Thử một câu tiếng Việt thì "là",
+   "của", "và" vẫn còn trong danh sách từ khóa.
+3. **Khớp đúng từng chữ, không xử lý số nhiều.** Với cùng một đoạn, truy vấn
+   "hallucination" được điểm 1.0 còn "hallucinations" không trúng đoạn nào.
+   `ranking_service.py` đã xử lý số nhiều và có stop word tiếng Việt có dấu,
+   nên hai module đang xử lý văn bản theo hai cách khác nhau.
+
+### Phạm vi ảnh hưởng, cần thận trọng
+
+- Giao diện không gọi `/rag` trực tiếp mà đi qua agent (xem `QaView.tsx`). Agent
+  tự viết lại câu truy vấn khi gọi tool `search_knowledge`, và tool có thêm 2
+  tầng dự phòng (TF-IDF, rồi trả vài đoạn đầu corpus).
+- Vì vậy lỗi ở trên chắc chắn đúng với endpoint `/rag` (dùng cho eval và API),
+  còn với người dùng giao diện thì **chưa kiểm chứng**. Chưa biết agent truyền
+  vào tool từ khóa tiếng Anh hay giữ nguyên tiếng Việt.
+- Comment trong `knowledge.py` gọi bước đầu là "BM25-like", nhưng hàm thực tế
+  chỉ đếm tỉ lệ từ trùng, không có trọng số IDF.
+
+### Việc có thể làm tiếp
+
+- Đo cùng 8 câu hỏi qua `/chat` để xem agent xử lý câu tiếng Việt thế nào
+  (cần quota LLM).
+- Bỏ dấu và chuẩn hóa số nhiều cho `keyword_retrieve`, dùng chung bộ stop word
+  với `ranking_service`. Có thể kiểm thử hoàn toàn offline.
+
