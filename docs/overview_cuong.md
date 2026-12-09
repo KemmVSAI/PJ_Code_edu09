@@ -80,7 +80,26 @@ tạm, OpenAlex `live`, LLM qua OpenRouter. Response thô:
 | MT-14 | Khởi động lại backend | Đạt. Giữ đủ 2 bài, thêm lại không bị trùng |
 | MT-15 | Vượt giới hạn đăng nhập | Đạt. Lần thứ 11 trả 429 kèm `Retry-After: 60` |
 
-MT-09 đến MT-11 chưa chạy.
+MT-09 đến MT-11 được chạy sau đó trên giao diện, xem bảng dưới.
+
+### MT-09 đến MT-11 (giao diện)
+
+Chạy tự động bằng Playwright trên Chrome headless, commit `74b3fbe`, một truy vấn
+"retrieval augmented generation hallucination" lấy 50 kết quả.
+[Kết quả và ảnh chụp](../eval/results/manual-ui-2026-12-08/).
+
+| Ca | Nội dung | Kết quả quan sát được |
+|---|---|---|
+| MT-09 | Sắp xếp theo hạng venue | Đạt. Thứ tự: 9 bài A*, 3 bài Q1, 37 `unranked`, 1 `unknown` |
+| MT-10 | Open access / Closed access trước | Đạt. 43 bài open, 7 bài closed đổi chỗ đúng, luôn đủ 50 |
+| MT-11 | Xem trước PDF và link nguồn | Đạt. 34 bài có PDF có nút xem trước, 16 bài còn lại không có |
+
+- MT-10 chưa kiểm tra được ý "`unknown` nằm cuối" vì mẫu không có bài nào như vậy.
+- MT-11 chỉ mở thử một PDF và một link nguồn; các link còn lại mới so địa chỉ.
+- Khi ghép thẻ trên giao diện với dữ liệu, không thể chỉ dựa vào tiêu đề vì kết
+  quả OpenAlex có bài trùng tiêu đề.
+- Sau khi pull code mới phải chạy lại `pnpm install`, nếu không frontend trắng
+  trang do thiếu gói `@animate-ui`.
 
 ### Điểm cần xem thêm
 
@@ -91,5 +110,55 @@ Hỏi cùng một ý bằng tiếng Anh và tiếng Việt trên cùng một bà
 - Tiếng Việt: `sufficient_evidence`, dùng cùng hai đoạn trích nhưng không nêu
   hạn chế đó.
 
-Mới chạy mỗi câu một lần nên chưa kết luận được là do ngôn ngữ hay do LLM trả
-lời không ổn định. Cần chạy lặp lại nhiều lần để so sánh.
+#### Chạy lặp lại để kiểm tra
+
+Mỗi câu hỏi thêm 5 lần trên cùng một corpus gồm một bài (`W4401042735`), commit
+`f4c8b7e`. [Response thô](../eval/results/rag-en-vi-2026-12-08.json).
+
+| Câu hỏi | `insufficient_evidence` | `sufficient_evidence` | `failed` (429) |
+|---|---|---|---|
+| Tiếng Anh | 3 | 0 | 2 |
+| Tiếng Việt | 0 | 3 | 2 |
+
+Nhận xét:
+
+- Các lượt thành công đều dùng cùng hai đoạn trích, nhưng trạng thái khác nhau
+  theo câu hỏi. Vậy chênh lệch lặp lại được, khó coi là ngẫu nhiên một lần.
+- Chưa tách được nguyên nhân là ngôn ngữ hay cách đặt câu: câu tiếng Việt có
+  thêm "mô hình ngôn ngữ", không phải bản dịch sát từng chữ của câu tiếng Anh.
+- Abstract chỉ nói RAG làm giảm ảo giác, không giải thích cơ chế. Câu hỏi là
+  "bằng cách nào" nên `insufficient_evidence` có vẻ đúng hơn.
+- Khi LLM trả 429, hệ thống báo `failed` chứ không bịa câu trả lời, đúng thiết kế.
+
+## 7. Ngày 09/12/2026: cặp câu hỏi Anh–Việt dịch sát
+
+Cùng bài `W4401042735`, commit `418e15f`, mỗi câu hỏi 2 lần.
+[Response thô](../eval/results/rag-pairs-2026-12-09.json). Điểm truy xuất được
+tính riêng bằng `keyword_retrieve`, không gọi LLM.
+
+| Câu hỏi | Mong đợi | Tiếng Anh (lần 1, lần 2) | Tiếng Việt (lần 1, lần 2) | Điểm truy xuất cao nhất Anh / Việt |
+|---|---|---|---|---|
+| Q1: RAG giảm ảo giác bằng cách nào? | insufficient | failed, insufficient | **sufficient**, insufficient | 0.600 / 0.125 |
+| Q2: RAG có làm giảm ảo giác không? | sufficient | failed, sufficient | sufficient, sufficient | 0.750 / 0.143 |
+| Q3: Độ chính xác bao nhiêu phần trăm? | insufficient | insufficient, insufficient | **no_matching**, **no_matching** | 0.167 / không có |
+
+(`failed` là lỗi 429 của nhà cung cấp LLM.)
+
+### Sửa lại nhận xét của mục 6
+
+Mục 6 cho rằng chênh lệch trạng thái giữa hai ngôn ngữ lặp lại được. Với câu
+dịch sát, Q1 tiếng Việt ra cả `sufficient` lẫn `insufficient`. Vậy LLM chấm
+trạng thái không ổn định với loại câu "bằng cách nào", và chưa đủ cơ sở để nói
+nguyên nhân là ngôn ngữ.
+
+### Vấn đề rõ hơn: truy xuất với câu hỏi tiếng Việt
+
+Abstract bằng tiếng Anh, truy xuất theo từ khóa, nên câu tiếng Việt chỉ khớp
+nhờ từ tiếng Anh lẫn trong câu (ở đây là "RAG"). Q3 tiếng Việt không có từ nào
+như vậy nên không lấy được đoạn trích. Người dùng nhận "không tìm thấy bằng
+chứng" dù corpus có bài liên quan.
+
+Hướng có thể thử: chuyển câu hỏi sang từ khóa tiếng Anh trước khi truy xuất,
+tương tự bước tiền xử lý đang có ở chức năng tìm kiếm (`query_preprocess`).
+
+Giới hạn của lần thử: một bài báo, ba câu hỏi, mỗi câu hai lần.

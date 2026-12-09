@@ -1,0 +1,128 @@
+{
+  "paper_id": "W4401042735",
+  "questions": {
+    "Q1-en": "How does RAG reduce hallucination?",
+    "Q1-vi": "RAG làm giảm ảo giác bằng cách nào?",
+    "Q2-en": "Does RAG reduce hallucination?",
+    "Q2-vi": "RAG có làm giảm ảo giác không?",
+    "Q3-en": "What accuracy percentage did the system achieve?",
+    "Q3-vi": "Hệ thống đạt độ chính xác bao nhiêu phần trăm?"
+  },
+  "runs": [
+    {
+      "run": 1,
+      "lang": "Q1-en",
+      "http": 200,
+      "answer_status": "failed",
+      "answer": "RAG thất bại sau retry: LLM error (attempt 2): Error code: 429 - Provider returned error",
+      "chunks": []
+    },
+    {
+      "run": 1,
+      "lang": "Q1-vi",
+      "http": 200,
+      "answer_status": "sufficient_evidence",
+      "answer": "RAG reduces hallucination by leveraging retrieval to improve the quality of structured output, and the implementation significantly reduces hallucination while allowing generalization to out-of-domain settings [W4401042735_c1][W4401042735_c2].",
+      "chunks": [
+        "W4401042735_c1",
+        "W4401042735_c2"
+      ]
+    },
+    {
+      "run": 1,
+      "lang": "Q2-en",
+      "http": 200,
+      "answer_status": "failed",
+      "answer": "RAG thất bại sau retry: LLM error (attempt 2): Error code: 429 - Provider returned error",
+      "chunks": []
+    },
+    {
+      "run": 1,
+      "lang": "Q2-vi",
+      "http": 200,
+      "answer_status": "sufficient_evidence",
+      "answer": "Yes. The evidence states that the implementation of RAG significantly reduces hallucination [W4401042735_c2].",
+      "chunks": [
+        "W4401042735_c2"
+      ]
+    },
+    {
+      "run": 1,
+      "lang": "Q3-en",
+      "http": 200,
+      "answer_status": "insufficient_evidence",
+      "answer": "The evidence does not report an accuracy percentage for the system. It states that RAG significantly reduces hallucination and improves output quality, but no numerical accuracy result is provided.",
+      "chunks": [
+        "W4401042735_c1",
+        "W4401042735_c2"
+      ]
+    },
+    {
+      "run": 1,
+      "lang": "Q3-vi",
+      "http": 200,
+      "answer_status": "no_matching_evidence",
+      "answer": "No matching evidence found in the Confirmed Corpus for this question.",
+      "chunks": []
+    },
+    {
+      "run": 2,
+      "lang": "Q1-en",
+      "http": 200,
+      "answer_status": "insufficient_evidence",
+      "answer": "The provided text states that the implementation of RAG 'significantly reduces hallucination' [W4401042735_c2], but it does not explain the mechanism of how RAG achieves this reduction.",
+      "chunks": [
+        "W4401042735_c2"
+      ]
+    },
+    {
+      "run": 2,
+      "lang": "Q1-vi",
+      "http": 200,
+      "answer_status": "insufficient_evidence",
+      "answer": "The provided text states that a system leveraging Retrieval-Augmented Generation (RAG) 'significantly reduces hallucination' [W4401042735_c2], but it does not explain the specific mechanism or how RAG achieves this reduction.",
+      "chunks": [
+        "W4401042735_c2"
+      ]
+    },
+    {
+      "run": 2,
+      "lang": "Q2-en",
+      "http": 200,
+      "answer_status": "sufficient_evidence",
+      "answer": "Yes. The evidence states that with the implementation of RAG, the proposed system significantly reduces hallucination [W4401042735_c2].",
+      "chunks": [
+        "W4401042735_c2"
+      ]
+    },
+    {
+      "run": 2,
+      "lang": "Q2-vi",
+      "http": 200,
+      "answer_status": "sufficient_evidence",
+      "answer": "Yes. The evidence states that the implementation of RAG significantly reduces hallucination [W4401042735_c2].",
+      "chunks": [
+        "W4401042735_c2"
+      ]
+    },
+    {
+      "run": 2,
+      "lang": "Q3-en",
+      "http": 200,
+      "answer_status": "insufficient_evidence",
+      "answer": "The evidence does not report any accuracy percentage. It only states that the RAG-based system 'significantly reduces hallucination' and allows generalization to out-of-domain settings [W4401042735_c2], but no quantitative accuracy figure is provided.",
+      "chunks": [
+        "W4401042735_c1",
+        "W4401042735_c2"
+      ]
+    },
+    {
+      "run": 2,
+      "lang": "Q3-vi",
+      "http": 200,
+      "answer_status": "no_matching_evidence",
+      "answer": "No matching evidence found in the Confirmed Corpus for this question.",
+      "chunks": []
+    }
+  ]
+}
