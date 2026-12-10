@@ -210,3 +210,45 @@ Anh (0.6 so với 0.75, và 0.125 so với 0.6).
 - Bỏ dấu và chuẩn hóa số nhiều cho `keyword_retrieve`, dùng chung bộ stop word
   với `ranking_service`. Có thể kiểm thử hoàn toàn offline.
 
+## 9. Gọi thẳng tool `search_knowledge` với câu tiếng Việt (11/12/2026)
+
+Commit `6a24248`. Không gọi LLM. [Số liệu](../eval/results/search-knowledge-direct-2026-12-11.json).
+
+### Việc chưa làm được
+
+Mục 8 để ngỏ câu hỏi: khi người dùng hỏi tiếng Việt, agent truyền vào tool từ
+khóa tiếng Anh hay tiếng Việt? Hôm nay thử đo qua `/chat` nhưng quota LLM đã hết:
+toàn bộ lượt screening và `/chat` đều trả 429, API trả 502 chứ không bịa kết
+quả. Câu hỏi đó **vẫn chưa có đáp án**.
+
+### Việc làm thay: kiểm tra trường hợp xấu nhất
+
+Giả sử agent giữ nguyên câu tiếng Việt khi gọi tool. Mình gọi thẳng tool với 6
+cặp câu hỏi Anh–Việt dịch sát nghĩa, trên corpus 15 bài.
+
+| | Tiếng Anh | Tiếng Việt |
+|---|---|---|
+| Tầng 1 (khớp từ khóa) trả được đoạn | 6/6 | 0/6 |
+| Rơi xuống tầng 3 `NO_DIRECT_MATCH` | 0 | 6/6 |
+
+- Tầng 2 (TF-IDF) không cứu được: nó cũng so khớp từ, nên câu tiếng Việt vẫn
+  không có từ nào trùng với abstract tiếng Anh.
+- Tầng 3 trả **cùng 3 đoạn đầu của corpus cho cả 6 câu hỏi**, bất kể câu hỏi là
+  gì. Đoạn trả về được gắn nhãn "không khớp trực tiếp" nên không bịa, nhưng
+  agent chỉ nhận được 3 đoạn không liên quan gì đến câu hỏi.
+
+### Nhận định
+
+- Nếu agent dịch câu hỏi sang tiếng Anh trước khi gọi tool, vấn đề gần như không
+  xuất hiện với người dùng. Nếu không, mọi câu hỏi tiếng Việt thuần sẽ chỉ nhận
+  được câu trả lời kiểu "corpus không nói trực tiếp về điều này".
+- Docstring của `search_openalex` có dặn agent đổi sang từ khóa tiếng Anh,
+  nhưng docstring của `search_knowledge` thì không. Đây là chỗ nên xem xét.
+- Hạn chế: 6 câu hỏi, một corpus, và chưa đo qua agent thật.
+
+### Việc tiếp theo
+
+1. Khi quota LLM có lại, chạy 4–6 câu tiếng Việt qua `/chat` và ghi lại tham số
+   `query` mà agent truyền vào tool (script đã có sẵn cách ghi log này).
+2. Sửa `keyword_retrieve` (bỏ dấu, chuẩn hóa số nhiều) và thêm test offline.
+

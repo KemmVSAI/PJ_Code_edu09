@@ -1,0 +1,137 @@
+{
+ "corpus_papers": 15,
+ "rows": [
+  {
+   "en": "Which datasets were used for evaluation?",
+   "vi": "Những bộ dữ liệu nào được dùng để đánh giá?",
+   "en_result": {
+    "tier": "1_keyword",
+    "passages": 3,
+    "titles": [
+     "Hyper-RAG: combating LLM hallucinations using hypergraph-driven retrie",
+     "Hallucination Reduction in Large Language Models with Retrieval-Augmen",
+     "ReDeEP: Detecting Hallucination in Retrieval-Augmented Generation via "
+    ]
+   },
+   "vi_result": {
+    "tier": "3_NO_DIRECT_MATCH",
+    "passages": 3,
+    "titles": [
+     "Hallucination Reduction in Large Language Models with Retrieval-Augmen",
+     "Hallucination Reduction in Large Language Models with Retrieval-Augmen",
+     "Reducing hallucination in structured outputs via Retrieval-Augmented G"
+    ]
+   }
+  },
+  {
+   "en": "What are the limitations of current methods?",
+   "vi": "Các phương pháp hiện nay có hạn chế gì?",
+   "en_result": {
+    "tier": "1_keyword",
+    "passages": 3,
+    "titles": [
+     "ReDeEP: Detecting Hallucination in Retrieval-Augmented Generation via ",
+     "Numerical Hallucinations in Retrieval-Augmented Generation: Detection ",
+     "Reducing hallucination in structured outputs via Retrieval-Augmented G"
+    ]
+   },
+   "vi_result": {
+    "tier": "3_NO_DIRECT_MATCH",
+    "passages": 3,
+    "titles": [
+     "Hallucination Reduction in Large Language Models with Retrieval-Augmen",
+     "Hallucination Reduction in Large Language Models with Retrieval-Augmen",
+     "Reducing hallucination in structured outputs via Retrieval-Augmented G"
+    ]
+   }
+  },
+  {
+   "en": "How is the retriever trained?",
+   "vi": "Bộ truy xuất được huấn luyện như thế nào?",
+   "en_result": {
+    "tier": "1_keyword",
+    "passages": 3,
+    "titles": [
+     "Reducing hallucination in structured outputs via Retrieval-Augmented G",
+     "ReDeEP: Detecting Hallucination in Retrieval-Augmented Generation via ",
+     "Detecting Hallucination and Coverage Errors in Retrieval Augmented Gen"
+    ]
+   },
+   "vi_result": {
+    "tier": "3_NO_DIRECT_MATCH",
+    "passages": 3,
+    "titles": [
+     "Hallucination Reduction in Large Language Models with Retrieval-Augmen",
+     "Hallucination Reduction in Large Language Models with Retrieval-Augmen",
+     "Reducing hallucination in structured outputs via Retrieval-Augmented G"
+    ]
+   }
+  },
+  {
+   "en": "Which language models were tested?",
+   "vi": "Những mô hình ngôn ngữ nào đã được thử nghiệm?",
+   "en_result": {
+    "tier": "1_keyword",
+    "passages": 3,
+    "titles": [
+     "Detecting and Repairing Hallucinations in Retrieval-Augmented Generati",
+     "Hallucination Reduction in Large Language Models with Retrieval-Augmen",
+     "Reducing hallucination in structured outputs via Retrieval-Augmented G"
+    ]
+   },
+   "vi_result": {
+    "tier": "3_NO_DIRECT_MATCH",
+    "passages": 3,
+    "titles": [
+     "Hallucination Reduction in Large Language Models with Retrieval-Augmen",
+     "Hallucination Reduction in Large Language Models with Retrieval-Augmen",
+     "Reducing hallucination in structured outputs via Retrieval-Augmented G"
+    ]
+   }
+  },
+  {
+   "en": "What is the knowledge graph used for?",
+   "vi": "Đồ thị tri thức được dùng để làm gì?",
+   "en_result": {
+    "tier": "1_keyword",
+    "passages": 3,
+    "titles": [
+     "MultiRAG: A Knowledge-Guided Framework for Mitigating Hallucination in",
+     "Hallucination Reduction in Large Language Models with Retrieval-Augmen",
+     "ReDeEP: Detecting Hallucination in Retrieval-Augmented Generation via "
+    ]
+   },
+   "vi_result": {
+    "tier": "3_NO_DIRECT_MATCH",
+    "passages": 3,
+    "titles": [
+     "Hallucination Reduction in Large Language Models with Retrieval-Augmen",
+     "Hallucination Reduction in Large Language Models with Retrieval-Augmen",
+     "Reducing hallucination in structured outputs via Retrieval-Augmented G"
+    ]
+   }
+  },
+  {
+   "en": "Does the model improve factual accuracy?",
+   "vi": "Mô hình có cải thiện độ chính xác về sự thật không?",
+   "en_result": {
+    "tier": "1_keyword",
+    "passages": 3,
+    "titles": [
+     "Hallucination Reduction in Large Language Models with Retrieval-Augmen",
+     "Numerical Hallucinations in Retrieval-Augmented Generation: Detection ",
+     "Hyper-RAG: combating LLM hallucinations using hypergraph-driven retrie"
+    ]
+   },
+   "vi_result": {
+    "tier": "3_NO_DIRECT_MATCH",
+    "passages": 3,
+    "titles": [
+     "Hallucination Reduction in Large Language Models with Retrieval-Augmen",
+     "Hallucination Reduction in Large Language Models with Retrieval-Augmen",
+     "Reducing hallucination in structured outputs via Retrieval-Augmented G"
+    ]
+   }
+  }
+ ]
+}
