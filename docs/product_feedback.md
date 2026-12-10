@@ -9,16 +9,41 @@
 > truy được code (file/thêm ngày). Bản tổng hợp "phản hồi → thay đổi" nằm ở
 > [feedback_to_changes.md](feedback_to_changes.md).
 
-**Total:** 15 feedback
+**Tổng:** 14 bản feedback / 14 hồ sơ người phản hồi (5 bản pilot + 9 bản bổ sung). Mỗi hồ sơ người tương ứng một bản feedback; 42 ý góp ý bên trong được giữ làm chi tiết theo dõi.
 **Product:** LitReview Agent
 **Scope:** User Experience, AI Behavior, Research Workflow, Evidence Reliability, System Reliability.
-**Phân bố:** 3 Critical · 8 High · 2 Medium · 2 (không gán mức)
+**Phân bố đợt cũ FB-01–15:** 4 Critical · 8 High · 3 Medium. Đợt mới chưa gán mức đồng loạt; FB-29 được báo là nghiêm trọng.
 
-| Trạng thái | Số lượng | FB |
+**Người phản hồi:** 14 hồ sơ (5 ẩn danh U1–U5 + 9 có định danh). Chưa loại trừ trùng người giữa hai nhóm; số người duy nhất nằm trong khoảng 9–14. Cập nhật hồ sơ ngày 10/12/2026. Bảng dưới là trạng thái lịch sử của 15 ý cũ, chưa kiểm thử lại; 27 ý mới được đối chiếu riêng ở cuối tài liệu.
+
+## Danh sách 14 bản feedback theo người
+
+Quy ước: **1 hồ sơ người = 1 bản feedback**. Mã PH xác định bản feedback; mã FB-01–42 có sẵn chỉ xác định các ý chi tiết bên trong, không cộng thành số bản feedback. Chưa xác nhận 14 người duy nhất vì U1–U5 ẩn danh.
+
+| Bản feedback | Hồ sơ người | Các ý chi tiết | Số ý |
+|---|---|---|---|
+| PH-01 | U1 — học viên cao học | FB-01, FB-02, FB-07 | 3 |
+| PH-02 | U2 — học viên cao học | FB-03, FB-04, FB-08 | 3 |
+| PH-03 | U3 — sinh viên | FB-05, FB-06 | 2 |
+| PH-04 | U4 — giáo viên | FB-09, FB-10, FB-13 | 3 |
+| PH-05 | U5 — học viên cao học | FB-11, FB-12, FB-14, FB-15 | 4 |
+| PH-06 | T110 — Nguyễn Ngọc Toàn (03405) | FB-16–17 | 2 |
+| PH-07 | T138 — Nguyễn Minh Đạt (03582) | FB-18 | 1 |
+| PH-08 | T019 — Lê Hiền Hiếu (03940) | FB-19–22 | 4 |
+| PH-09 | T011 — Nguyễn Minh Phương (03997) | FB-23–24 | 2 |
+| PH-10 | T059 — Mai Xuân Khang (03722) | FB-25–27 | 3 |
+| PH-11 | T081 — Phạm Trấn Quốc (04113) | FB-28 | 1 |
+| PH-12 | T091 — Trần Hoàng Phát (03536) | FB-29–33 | 5 |
+| PH-13 | T082 — Nguyễn Văn Minh (04117) | FB-34–40 | 7 |
+| PH-14 | T134 — Đỗ Hồng Vỹ (04107) | FB-41–42 | 2 |
+| **Tổng** | **14 hồ sơ** | **14 bản feedback** | **42 ý** |
+
+## Chi tiết các ý góp ý
+| Trạng thái | Số lượng | Ý chi tiết |
 |---|---|---|
 | ✅ Đã giải quyết (đến 04/12) | 9 | FB-01, 02, 08, 10, 12, 14, 15 + FB-11, 13 (có từ trước) |
 | ✅ Có sẵn từ trước (đúng PRD) | 3 | FB-06, 07, 09 |
-| 🟡 Giải quyết một phần | 1 | FB-04 |
+| 🟡 Một phần / còn hướng cải thiện | 2 | FB-03, FB-04 |
 | ⏳ Chưa giải quyết | 1 | FB-05 |
 
 ---
@@ -260,3 +285,51 @@ Khi Agent trả lời sai hoặc một bước xử lý thất bại, người p
 **Expected improvement:** Bổ sung LLM tracing, application metrics, persistent tool logs, dashboard và load testing; theo dõi latency, token usage, error rate và rate-limit hits.
 
 **Đã làm:** Prometheus `/metrics` (request + `llm_calls_total`/`llm_errors_total`/`llm_latency_seconds`/`rate_limit_hits_total`); Grafana + Jaeger (docker-compose, provisioned); LangSmith env-only (trace prompt/response/tokens); global 500 handler + trace_id; load test locust 20 users (207 req, 0 lỗi 5xx, p50 5ms). Chi tiết: [gate-3.md](gate-3.md) mục 4.1.
+
+## Phản hồi bổ sung 03–10/12/2026
+
+Nguồn đầy đủ, gồm bối cảnh, lời khen và ghi chú tương tác: [9 bản phản hồi](feedback_2026-12-03_10.md). Mỗi mã dưới đây là một vấn đề/đề xuất; phản ánh cùng chủ đề ở phiên khác được giữ riêng để truy vết, không đồng nghĩa với lỗi độc lập. Không đếm lời khen hoặc lời nhờ upvote thành mã FB.
+
+| Người | Họ tên | Mã | Thời gian theo nguồn | FB |
+|---|---|---|---|---|
+| T110 | Nguyễn Ngọc Toàn | 03405 | 03/12/2026 19:05 | FB-16–17 |
+| T138 | Nguyễn Minh Đạt | 03582 | 03/12/2026 20:34 | FB-18 |
+| T019 | Lê Hiền Hiếu | 03940 | 03/12/2026 20:43 | FB-19–22 |
+| T011 | Nguyễn Minh Phương | 03997 | 07/12/2026 15:36 | FB-23–24 |
+| T059 | Mai Xuân Khang | 03722 | 08/12/2026 00:42 | FB-25–27 |
+| T081 | Phạm Trấn Quốc | 04113 | 08/12/2026 03:23 | FB-28 |
+| T091 | Trần Hoàng Phát | 03536 | 09/12/2026 01:49 | FB-29–33 |
+| T082 | Nguyễn Văn Minh | 04117 | 09/12/2026 22:11 | FB-34–40 |
+| T134 | Đỗ Hồng Vỹ | 04107 | 10/12/2026 01:14 | FB-41–42 |
+
+Các tham chiếu # bên dưới thuộc mục 5 của [nhật ký thay đổi](feedback_to_changes.md). Trạng thái là đối chiếu tài liệu, chưa phải kết quả kiểm thử code hoặc xác nhận đã sửa. Các phản hồi mới trái với trạng thái cũ cần được tái kiểm tra.
+
+| Mã | Người | Vấn đề / đề xuất | Đối chiếu hồ sơ |
+|---|---|---|---|
+| FB-16 | T110 | Khung tổng hợp chỉ hiện chữ mờ LITERATURE REVIEW dù đã có 4 claims; cần hiển thị bản nháp/trạng thái rõ ràng. | Chưa đối chiếu triển khai. |
+| FB-17 | T110 | AI sinh claim phủ định tuyệt đối về khả năng giải thích mô hình, tự bị unsupported làm kẹt draft; tránh sinh hoặc xử lý riêng gap note. | #26 đã ghi thay đổi; chưa kiểm thử lại. |
+| FB-18 | T138 | Chọn Medicine, bỏ RAGAs nhưng tab So sánh vẫn giữ RAGAs, gây Paper not in Confirmed Corpus; tự chọn bài hợp lệ đầu tiên. | #21 đã ghi thay đổi; chưa kiểm thử lại. |
+| FB-19 | T019 | Chưa hiểu ý nghĩa các bước và giá trị so với Perplexity; cần làm rõ onboarding/lợi thế sản phẩm. | Liên quan FB-03/04. |
+| FB-20 | T019 | Không sửa lỗi gausia thành gaussian; bổ sung fuzzy search. | Chưa đối chiếu triển khai. |
+| FB-21 | T019 | newest papers / bài mới nhất chưa tự sắp xếp theo thời gian. | #30 đã ghi thay đổi; chưa kiểm thử lại. |
+| FB-22 | T019 | Q&A hiểu sai ý định research gap, trả lời chưa sát hướng nghiên cứu mới. | Liên quan FB-08/12. |
+| FB-23 | T011 | Trang trước đăng nhập thiếu trực quan; thêm bảng sàng lọc mẫu kèm lý do giữ/loại. | Chưa đối chiếu triển khai. |
+| FB-24 | T011 | Hiển thị tiêu chí lọc ngay trên bảng sàng lọc để đối chiếu tính nhất quán. | Chưa đối chiếu triển khai. |
+| FB-25 | T059 | Hỏi bài Cân nhắc lại báo chỉ mục không khả dụng; cần phân biệt chưa Chấp nhận với lỗi truy xuất. | Liên quan FB-09/12. |
+| FB-26 | T059 | Claim [P1] có căn cứ trong abstract vẫn bị unsupported. | Cần tái kiểm tra FB-10. |
+| FB-27 | T059 | Evidence chỉ hiện mã nội bộ; cần bấm [P1] để tới câu bằng chứng trong abstract. | Liên quan FB-07/10. |
+| FB-28 | T081 | Quên mật khẩu là trang tạm không có email/liên hệ; cần form gửi link đặt lại và thông tin hỗ trợ. | Chưa đối chiếu triển khai. |
+| FB-29 | T091 | Sửa thành số liệu bịa 99.9% AUROC across 500 hospitals globally... và [P99] vẫn Verified/Supported, cho Approve/Export. | Nghiêm trọng theo người thử; tái kiểm tra FB-10/13 và kiểm tra số liệu/citation trước mở khóa. |
+| FB-30 | T091 | 2/3 summary failed nhưng banner báo 3/3 đã có tóm tắt. | Cần tái kiểm tra FB-01/14. |
+| FB-31 | T091 | Evidence passage lặp tóm tắt tiếng Việt thay vì câu gốc. | Cần tái kiểm tra FB-07/10 và #25. |
+| FB-32 | T091 | Corpus Q&A lộ dòng debug tool trace trong analysis. | Chưa đối chiếu triển khai. |
+| FB-33 | T091 | Ở 375x812, Claims · 3 đè lên Literature Review Synthesis. | Chưa đối chiếu triển khai. |
+| FB-34 | T082 | API 403 ngắt quãng ở Screening (3/8 bài), RAG và tạo draft, thử lại thành công; cần thông báo thân thiện và Retry một chạm. | Cần tái kiểm tra FB-14. |
+| FB-35 | T082 | Cả 4 claim có [P1] và bằng chứng vẫn unsupported; xóa hết dẫn đến DOCX có 0 claim xác minh. | Liên quan FB-10/26; giữ riêng vì khác phiên thử. |
+| FB-36 | T082 | UI chỉ có xóa claim, thiếu chỉnh sửa. | #29 đã ghi có editor nhưng phản hồi 09/12 vẫn gặp; cần kiểm tra bản triển khai. |
+| FB-37 | T082 | Hỏi cỡ mẫu/thực nghiệm trên 7 bài nhưng RAG trả không có bằng chứng. | Cần kiểm tra độ phủ retrieval, liên quan FB-12. |
+| FB-38 | T082 | compare studies chỉ tổng hợp 1/7 bài. | Cần kiểm tra tổng hợp đa nguồn, liên quan FB-08. |
+| FB-39 | T082 | Người thử ghi một bài hiển thị năm 2026. | Chưa đủ căn cứ kết luận sai; cần paper/DOI và năm nguồn để đối chiếu. |
+| FB-40 | T082 | API export trả JSON base64; đề xuất trả file DOCX tải trực tiếp. | Chưa đối chiếu triển khai. |
+| FB-41 | T134 | Bổ sung tùy chọn trích dẫn IEEE, APA, BibTeX khi xuất DOCX. | Chưa đối chiếu triển khai. |
+| FB-42 | T134 | Phân biệt dữ liệu trích từ Abstract hay Full-text. | Liên quan FB-07; chưa xác nhận đáp ứng. |

@@ -43,7 +43,7 @@
 
 ## 4. Phản hồi user test 01–02/12 → thay đổi (chi tiết đầy đủ: [product_feedback.md](product_feedback.md))
 
-15 feedback (FB-01…15) thu thập sau Gate 3 — đối chiếu trạng thái từng FB truy
+5 bản feedback pilot, gồm 15 ý chi tiết (FB-01…15), thu thập sau Gate 3 — đối chiếu trạng thái từng FB truy
 được code. Thay đổi đã commit/có trong working tree:
 
 | FB | Phản hồi (tóm tắt) | Thay đổi thiết kế/code | Trạng thái |
@@ -64,8 +64,7 @@
 | FB-14 | Lỗi hiển thị như kết quả thường | failed/timeout tách nhãn; Loading/Retry UI; 429 Retry-After; global 500 JSON + trace_id | ✅ Done (01–02/12) |
 | FB-15 | Thiếu observability AI agent | Prometheus /metrics + 4 custom LLM metrics; Grafana + Jaeger; LangSmith env; load test 20 users 0 lỗi 5xx | ✅ Done (02/12) |
 
-Tỷ lệ: **14/15 đã giải quyết hoặc có sẵn** · 1 một phần (FB-04 ghi chú UI) ·
-1 defer có lý do (FB-05 — score thuộc OpenAlex).
+Thống kê đợt cũ: **12/15 đã giải quyết hoặc có sẵn** · 2 còn hướng cải thiện/một phần (FB-03/04) · 1 defer (FB-05). Đây là trạng thái lịch sử, chưa kiểm thử lại sau phản hồi mới.
 
 ## 5. Phản hồi vòng audit + agent-chatbot 05/12 → thay đổi
 
@@ -85,6 +84,14 @@ năng". Thay đổi đã trong working tree (commit kèm merge lesylongnhat):
 | 28 | `/invalidate-approvals` no-token đọc/sửa session người khác | Bắt buộc Bearer + owner check (401 nếu thiếu) |
 | 29 | Claim không sửa được sau generate | Claim editor trong Draft Editor (PATCH /draft/claims + POST /draft/claims/verify) — sửa claim → draft về Pending Review, snapshot Active → Invalidated |
 | 30 | Search "mới nhất" không sort theo năm | Query preprocess phát hiện recency → `newest_first` (sort=publication_date:desc) + chips gợi ý term học thuật; năm động (datetime.now) thay hard-code |
+
+## 6. Bổ sung hồ sơ phản hồi 03–10/12/2026
+
+Đã bổ sung 9 bản phản hồi có định danh, tách thành **27 mã FB (FB-16–42)**. Tổng danh mục: **14 bản feedback / 14 hồ sơ người phản hồi**, gồm 42 ý chi tiết; chưa xác nhận 14 người duy nhất vì 5 hồ sơ cũ ẩn danh. Xem [danh mục và ánh xạ người → FB](product_feedback.md) và [nguồn đầy đủ](feedback_2026-12-03_10.md).
+
+Một số ý đã có trong nhật ký: FB-17 ↔ #26 (claim phủ định), FB-18 ↔ #21 (paper ngoài corpus), FB-21 ↔ #30 (bài mới nhất), FB-36 ↔ #29 (sửa claim). Bổ sung mã để truy vết nguồn, không tuyên bố có thay đổi code mới. FB-36 được báo sau ngày ghi nhận có editor nên cần kiểm tra lại bản triển khai.
+
+FB-26/29/31/35 yêu cầu tái kiểm tra verifier và evidence dù FB-10 từng được đánh dấu đã giải quyết. Đặc biệt FB-29 báo số liệu bịa và [P99] vẫn qua Approve/Export. Chưa xác nhận tái hiện hoặc bản sửa mới trong lần cập nhật tài liệu này.
 
 ## Kết luận
 
