@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LitReview Agent · Thumbnail P-107</title>
+  <style>
+    @font-face { font-family:Thumbnail; src:url('thumbnail-assets/segoeui.ttf') format('truetype'); font-weight:400; font-display:block; }
+    @font-face { font-family:Thumbnail; src:url('thumbnail-assets/segoeuib.ttf') format('truetype'); font-weight:600 900; font-display:block; }
+    :root { --ink:#141b35; --accent:#403ced; --muted:#596075; --line:#dedfe8; }
+    * { box-sizing:border-box; }
+    html,body { margin:0; background:#eef1fe; }
+    body { font-family:Thumbnail,Arial,sans-serif; color:var(--ink); }
+    .viewport { width:1280px; height:720px; transform-origin:top left; }
+    .thumbnail {
+      width:1280px; height:720px; padding:24px 40px 20px;
+      display:flex; flex-direction:column; justify-content:space-between;
+      overflow:hidden; position:relative;
+      background-color:#eef1fe;
+      background-image:
+        radial-gradient(rgba(20, 27, 53, 0.06) 1px, transparent 1px),
+        radial-gradient(640px 460px at 78% 44%, rgba(64, 60, 237, 0.16), transparent 70%),
+        radial-gradient(500px 360px at 14% 76%, rgba(14, 165, 233, 0.08), transparent 70%),
+        linear-gradient(135deg, #f3f5ff 0%, #ebeffe 48%, #e2e8ff 100%);
+      background-size:22px 22px, 100% 100%, 100% 100%, 100% 100%;
+    }
+    header { height:48px; display:flex; justify-content:space-between; align-items:center; padding-bottom:10px; border-bottom:2px solid rgba(20, 27, 53, 0.18); }
+    .brand { display:flex; align-items:center; gap:12px; font-size:25px; font-weight:800; letter-spacing:-.8px; }
+    .brand svg { width:30px; height:30px; color:var(--accent); }
+    .edition { display:flex; align-items:center; gap:17px; font-size:13px; letter-spacing:1.6px; font-weight:700; }
+    .edition strong { color:var(--accent); font-size:19px; letter-spacing:0; }
+    .hero { flex:1; display:grid; grid-template-columns:625px 1fr; align-items:center; gap:12px; position:relative; }
+    .copy { padding-top:0; z-index:2; }
+    .eyebrow { display:inline-flex; align-items:center; gap:8px; padding:6px 14px; border-radius:999px; background:rgba(64, 60, 237, 0.10); color:var(--accent); font-size:12.5px; letter-spacing:1.6px; font-weight:800; margin:0 0 18px; }
+    .eyebrow::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--accent); }
+    h1 { font-weight:900; font-size:46px; line-height:1.2; letter-spacing:-1.8px; margin:0; }
+    h1 span { display:block; font-size:68px; line-height:1.12; letter-spacing:-2.8px; color:var(--accent); }
+    .answer { display:inline-block; margin:23px 0 0; font-weight:600; font-size:23px; line-height:1.5; letter-spacing:-.4px; padding:0 0 9px; border-bottom:5px solid #e6f28a; }
+    .benefit { font-size:20px; margin:19px 0 0; color:var(--muted); letter-spacing:-.35px; }
+    .benefit b { color:var(--ink); }
+    .poem { margin:0; font-size:31px; line-height:1.62; font-weight:700; letter-spacing:-0.6px; }
+    .poem span { display:block; white-space:nowrap; font-size:inherit; line-height:inherit; letter-spacing:inherit; color:var(--ink); }
+    .poem span:nth-child(even) { color:var(--accent); }
+    .poem::after { content:""; display:block; width:110px; height:5px; border-radius:999px; background:linear-gradient(90deg, #403ced, #b9e536); margin-top:22px; }
+    .highlights { margin-top:20px; display:flex; flex-wrap:nowrap; gap:10px; }
+    .highlight-pill { display:inline-flex; align-items:center; gap:8px; background:rgba(255,255,255,0.82); border:1px solid rgba(64,60,237,0.14); border-radius:10px; padding:8px 13px; font-size:13.5px; font-weight:700; color:var(--ink); box-shadow:0 4px 12px rgba(20,27,53,0.05); white-space:nowrap; }
+    .highlight-pill i { width:7px; height:7px; border-radius:50%; background:var(--accent); display:inline-block; flex-shrink:0; }
+    .highlight-pill:nth-child(2) i { background:#256047; }
+    .highlight-pill:nth-child(3) i { background:#92b81f; }
+    .visual { position:relative; height:440px; }
+    .sheet { position:absolute; width:345px; height:310px; border:1px solid #d2d5e0; border-radius:8px; background:white; top:42px; left:172px; }
+    .sheet.back { transform:rotate(8deg); background:#f7f7fa; top:39px; left:180px; }
+    .sheet.middle { transform:rotate(-6deg); background:#f1f2f9; left:158px; top:42px; }
+    .sheet.front { box-shadow:0 18px 40px rgba(20, 27, 53, 0.13), 0 4px 10px rgba(64, 60, 237, 0.08); border:1px solid rgba(64, 60, 237, 0.18); padding:24px; transform:rotate(2deg); }
+    .sheet-top { display:flex; justify-content:space-between; color:var(--accent); font-size:10px; font-weight:800; letter-spacing:1.5px; border-bottom:1px solid var(--line); padding-bottom:12px; }
+    .sheet h2 { font-size:29px; letter-spacing:-1px; margin:19px 0 5px; }
+    .sheet .sub { font-family:Thumbnail,Arial,sans-serif; font-size:14.5px; font-style:italic; color:var(--muted); }
+    .excerpt { margin-top:16px; }
+    .excerpt div { display:flex; align-items:center; gap:9px; margin:10px 0; }
+    .line { height:7px; background:#d9dce6; flex:1; border-radius:3px; }
+    .ref { color:var(--accent); background:#eeedff; padding:4px 6px; font-size:13px; font-weight:700; border-radius:4px; }
+    .verified { margin-top:12px; padding-top:9px; border-top:1px solid var(--line); color:#256047; display:flex; align-items:center; gap:7px; font-size:15px; font-weight:700; }
+    .verified svg { width:18px; height:18px; }
+    .paper { position:absolute; background:#fff; border:1px solid #c9ccd7; border-radius:5px; width:130px; height:159px; padding:14px; box-shadow:0 6px 16px rgba(20,27,53,0.06); }
+    .paper.one { left:14px; top:154px; transform:rotate(-14deg); }
+    .paper.two { left:28px; top:135px; transform:rotate(8deg); }
+    .paper.three { left:7px; top:113px; transform:rotate(-7deg); }
+    .paper b { font:700 14px Georgia,serif; display:block; margin-bottom:11px; }
+    .paper i { display:block; height:3px; background:#d3d5dd; margin:7px 0; }
+    .paper i:nth-child(3n) { width:72%; }
+    .input-label { position:absolute; top:84px; left:10px; color:var(--muted); font-size:11px; font-weight:700; letter-spacing:1.2px; transform:rotate(-7deg); }
+    .ai-arrow { position:absolute; top:244px; left:96px; width:131px; height:60px; z-index:4; background:linear-gradient(135deg, #403ced, #5b57ff); filter:drop-shadow(0 8px 16px rgba(64, 60, 237, 0.32)); color:white; display:flex; align-items:center; justify-content:center; gap:15px; font-size:24px; font-weight:800; clip-path:polygon(0 0,77% 0,100% 50%,77% 100%,0 100%); padding-right:13px; }
+    .visual-caption { position:absolute; top:382px; left:0; right:0; width:fit-content; margin:0 auto; display:flex; justify-content:center; align-items:center; gap:12px; font-size:15px; font-weight:700; background:rgba(255,255,255,0.86); border:1px solid rgba(64,60,237,0.14); border-radius:999px; padding:7px 18px; box-shadow:0 6px 16px rgba(20,27,53,0.06); }
+    .visual-caption em { color:#979bab; font-style:normal; }
+    .team { border-top:2px solid rgba(20, 27, 53, 0.16); padding-top:12px; }
+    .team-heading { display:flex; justify-content:space-between; margin-bottom:10px; font-size:11px; font-weight:700; letter-spacing:1.6px; color:var(--muted); }
+    .members { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+    .member { background:rgba(255,255,255,0.82); border:1px solid rgba(64,60,237,0.12); border-radius:14px; padding:10px 18px; display:flex; align-items:center; justify-content:center; gap:14px; min-width:0; box-shadow:0 4px 12px rgba(20,27,53,0.05); }
+    .portrait { width:62px; height:62px; border-radius:50%; object-fit:cover; flex-shrink:0; border:2px solid #fff; box-shadow:0 0 0 2px rgba(64,60,237,0.18); }
+    .member h3 { font-size:21px; margin:0; font-weight:800; letter-spacing:-.6px; }
+    .member .role { font-size:14px; line-height:1.5; font-weight:600; margin:0; }
+    .lead { color:var(--accent); font-size:10px; font-weight:700; letter-spacing:.15px; margin:6px 0 0; }
+    @media print { @page { size:1280px 720px; margin:0; } .viewport { transform:none!important; } }
+  </style>
+</head>
+<body>
+<div class="viewport">
+<main class="thumbnail" aria-label="Thumbnail giới thiệu LitReview Agent và đội ngũ P-107">
+  <header>
+    <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5c-3-2-6-2-10-1v15c4-1 7-1 10 1 3-2 6-2 10-1V4c-4-1-7-1-10 1Z"/><path d="M12 5v15M5 8h4M15 8h4M5 11h4M15 11h4"/></svg>LitReview Agent</div>
+    <div class="edition">LITERATURE REVIEW <strong>P-107</strong></div>
+  </header>
+  <section class="hero">
+    <div class="copy">
+      <p class="eyebrow">TRỢ LÝ AI TỔNG QUAN TÀI LIỆU</p>
+      <h1 class="poem"><span>Trăm bài tản mác nơi đâu,</span><span>Lọc nhanh, tóm gọn từng câu rõ nguồn.</span><span>Bao dòng đối chiếu vào khuôn,</span><span>Chờ người phê duyệt cho suôn mới thành.</span></h1>
+      <div class="highlights">
+        <span class="highlight-pill"><i></i>OpenAlex Live</span>
+        <span class="highlight-pill"><i></i>Bằng chứng nguyên văn</span>
+        <span class="highlight-pill"><i></i>Duyệt trước khi xuất</span>
+      </div>
+    </div>
+    <div class="visual" role="img" aria-label="Minh họa bài báo qua AI thành bản tổng hợp có nguồn trích dẫn">
+      <div class="sheet back"></div><div class="sheet middle"></div>
+      <article class="sheet front">
+        <div class="sheet-top"><span>LITREVIEW / SYNTHESIS</span><span>01</span></div>
+        <h2>Bản tổng hợp</h2><div class="sub">Kèm trích dẫn từ bài báo gốc.</div>
+        <div class="excerpt"><div><span class="line"></span><span class="ref">[1]</span></div><div><span class="line"></span><span class="ref">[2]</span></div><div><span class="line"></span><span class="ref">[3]</span></div></div>
+        <div class="verified"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/></svg>Đối chiếu với bài gốc</div>
+      </article>
+      <div class="input-label">BÀI BÁO HỌC THUẬT</div>
+      <div class="paper one"></div><div class="paper two"></div><div class="paper three"><b>Literature<br>Review</b><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="ai-arrow">AI <span>→</span></div>
+      <div class="visual-caption"><span>Tìm kiếm</span><em>→</em><span>Sàng lọc</span><em>→</em><span>Tổng hợp</span></div>
+    </div>
+  </section>
+  <footer class="team">
+    <div class="team-heading"><span>ĐỘI NGŨ PHÁT TRIỂN</span><span>EDU-09 / P-107</span></div>
+    <div class="members">
+      <article class="member"><img class="portrait" src="Nhat.jpg" alt="Ảnh gốc Nhat"><h3>Nhat</h3></article>
+      <article class="member"><img class="portrait" src="Viet.jpg" alt="Ảnh gốc Viet"><h3>Viet</h3></article>
+      <article class="member"><img class="portrait" src="Duong.jpg" alt="Ảnh gốc Duong"><h3>Duong</h3></article>
+      <article class="member"><img class="portrait" src="Cuong.jpg" alt="Ảnh gốc Cuong"><h3>Cuong</h3></article>
+    </div>
+  </footer>
+</main>
+</div>
+<script>
+  // Scale the complete composition in small browser windows; export stays 16:9.
+  function fit() {
+    const scale = Math.min(1, window.innerWidth / 1280);
+    document.querySelector('.viewport').style.transform = `scale(${scale})`;
+    document.body.style.height = `${720 * scale}px`;
+    document.body.style.width = `${1280 * scale}px`;
+  }
+  fit(); window.addEventListener('resize', fit);
+</script>
+</body>
+</html>
