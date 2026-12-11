@@ -271,6 +271,7 @@ docs/
   gate-1/2/3.md      Submission index từng gate
 eval/                Kết quả evaluation
 presentation/        Slide và video Demo Day
+reports/litreview-report/  Báo cáo PDF + slide PDF (slide_107_lrv.pdf)
 JOURNAL.md           Development journal (deliverable #8)
 WORKLOG.md           Worklog theo ngày (deliverable #9)
 .claude/ .codex/ .cursor/ .gemini/ .agents/ .github/hooks/
@@ -313,7 +314,7 @@ bằng bất kỳ markdown viewer nào.
 | 4 | AI logs | LangSmith (3 biến môi trường) + auto AI usage logging | ✅ Hook 6 tool hoạt động, pre-push đẩy server; trace thật: 10 traces project ai20k-agent ([screenshots](eval/results/langsmith/screenshots/)) |
 | 5 | Live URL | [FE https://litreview-107.vercel.app](https://litreview-107.vercel.app) · [BE https://pjcodeedu09-production-c28315b6.up.railway.app/health](https://pjcodeedu09-production-c28315b6.up.railway.app/health) | ✅ Deploy 04/12, smoke test pass |
 | 6 | Video demo | [Google Drive](https://drive.google.com/file/d/1kM-AA1ux9JqhD_4oQjPpwFCPDpMuBu8Y/view?usp=sharing) | ✅ 3 phút, flow end-to-end |
-| 7 | Pitch deck | `presentation/` + [docs/pitch_and_qa.md](docs/pitch_and_qa.md) | ✅ Slide + kịch bản Q&A phản biện |
+| 7 | Pitch deck | [reports/litreview-report/slide_107_lrv.pdf](reports/litreview-report/slide_107_lrv.pdf) (PDF) · `presentation/` (deck HTML) + [docs/pitch_and_qa.md](docs/pitch_and_qa.md) | ✅ Slide + kịch bản Q&A phản biện |
 | 8 | Development journal | `JOURNAL.md` | ✅ Điền thật theo sprint |
 | 9 | Worklog | `WORKLOG.md` | ✅ Điền thật theo ngày |
 | 10 | Evaluation evidence | `eval/` + `docs/test_report.md` | ✅ Macro-F1 0.805 ≥ target, Faithfulness/Traceability 1.0, E2E 14/14 |
