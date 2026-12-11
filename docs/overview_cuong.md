@@ -252,3 +252,51 @@ cặp câu hỏi Anh–Việt dịch sát nghĩa, trên corpus 15 bài.
    `query` mà agent truyền vào tool (script đã có sẵn cách ghi log này).
 2. Sửa `keyword_retrieve` (bỏ dấu, chuẩn hóa số nhiều) và thêm test offline.
 
+## 10. Chạy bộ test offline và đánh giá (12/12/2026)
+
+Commit `ed59f71`, `APP_ENV=test`, Python của venv local.
+
+### Kết quả
+
+| Bước | Kết quả |
+|---|---|
+| `ruff check src/ tests/` | Sạch |
+| `pytest tests/` lần đầu | 342 đạt, **3 lỗi** |
+| `pytest tests/` sau khi cài gói thiếu | **345 đạt**, 0 lỗi, khoảng 54 giây |
+
+### 3 lỗi ban đầu
+
+Cả ba nằm trong `tests/test_metrics_auth.py` và cùng báo 404 ở `/metrics`.
+Nguyên nhân là `prometheus-client` và `prometheus-fastapi-instrumentator` có
+trong `requirements.txt` nhưng chưa cài trong venv local. `observability.py`
+bỏ qua route `/metrics` khi thiếu gói (ghi log cảnh báo, không báo lỗi).
+Cài hai gói đó thì cả ba test đạt. Đây là lệch môi trường, không phải lỗi code.
+
+Điểm đáng lưu ý: ứng dụng im lặng bỏ qua `/metrics` khi thiếu gói. Nó là chủ ý
+("fail-safe" theo comment trong `main.py`), nhưng ở môi trường production nghĩa
+là có thể mất giám sát mà không ai biết nếu bản build thiếu gói. Test hiện đang
+đóng vai trò phát hiện việc đó.
+
+### Độ phủ
+
+Số test nhiều nhất nằm ở guardrails và an toàn (44 + 14), xếp hạng (32 + 10),
+độ tin cậy (25 + 12), workflow tool của agent (23) và xác thực (20).
+
+Khoảng trống tìm thấy: **không có test nào gọi `keyword_retrieve`** (kiểm tra
+bằng tìm kiếm trong `tests/`). Đây chính là hàm gây ra các lỗi ở mục 8 và 9
+(stop word tiếng Việt không dấu, không xử lý số nhiều). Mọi test hiện có đều
+đạt nên bộ test không phát hiện được những lỗi này.
+
+### Việc chưa làm được
+
+Đo `/chat` với câu hỏi tiếng Việt lần nữa thất bại: quota LLM vẫn hết, API trả
+502 cho cả 4 câu. Kết luận của mục 9 về việc agent truyền từ khóa gì vào tool
+vẫn chưa có dữ liệu.
+
+### Việc tiếp theo
+
+1. Viết test cho `keyword_retrieve`: câu có dấu, số nhiều, câu không có từ trùng.
+   Các test này sẽ fail ở lỗi đã biết, nên nên viết cùng lúc với bản sửa.
+2. Thêm bước kiểm tra gói quan sát vào quy trình build, để thiếu
+   `prometheus-client` làm hỏng build thay vì chỉ tắt `/metrics`.
+
