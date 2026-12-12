@@ -34,6 +34,7 @@ import {
   type PaperDecision,
   type SearchForm,
 } from "@/lib/research-papers";
+import { createScreeningBatch } from "./screening-batch";
 import { isConfirmedCorpusMember } from "./corpus-membership";
 import {
   combineSearchHistory,
@@ -364,6 +365,8 @@ export function useResearchWorkspace(
 
   const sessionIdRef = useRef(sessionId);
 
+  const batchScreen = useMemo(() => createScreeningBatch(screenPapers), []);
+
   /** One AI request per paper; adding and an immediate Include share the same promise. */
   const screenPaperOnce = useCallback((sid: string, id: string) => {
     const cached = screeningItemsRef.current.find(
@@ -383,7 +386,7 @@ export function useResearchWorkspace(
       delete next[id];
       return next;
     });
-    const task = screenPapers(sid, [id])
+    const task = batchScreen(sid, id)
       .then((response) => {
         const item = response.results.find((result) => result.paper_id === id);
         if (!item) throw new Error("AI screening returned no paper result");
@@ -432,7 +435,7 @@ export function useResearchWorkspace(
       });
     pendingScreenings.current.set(key, task);
     return task;
-  }, []);
+  }, [batchScreen]);
 
   const retryScreening = useCallback(
     (id: string) => {
