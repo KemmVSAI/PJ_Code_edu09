@@ -1,11 +1,4 @@
-"""Test keyword_retrieve (RAG tầng 1) — hành vi hiện tại và các lỗi đã biết.
-
-Lỗi đã biết (docs/overview_cuong.md mục 8): stop word tiếng Việt viết không dấu,
-không xử lý số nhiều. Các test tương ứng đánh dấu xfail(strict=True): khi sửa
-được lỗi, test XPASS sẽ làm CI fail để nhắc bỏ đánh dấu.
-"""
-
-import pytest
+"""Keyword retrieval for English abstracts and Vietnamese questions."""
 
 from src.services.rag_service import EvidenceChunk, keyword_retrieve
 
@@ -56,12 +49,10 @@ def test_pure_vietnamese_question_matches_nothing_on_english_abstract():
     assert keyword_retrieve(CHUNKS, "Những bộ dữ liệu nào được dùng để đánh giá?") == []
 
 
-@pytest.mark.xfail(strict=True, reason="Lỗi đã biết: không chuẩn hóa số nhiều (ranking_service có xử lý)")
 def test_plural_query_matches_singular_text():
     assert keyword_retrieve(CHUNKS, "hallucinations")
 
 
-@pytest.mark.xfail(strict=True, reason="Lỗi đã biết: stop word tiếng Việt viết không dấu nên 'là/của/và' vẫn thành từ khóa")
 def test_vietnamese_stop_words_with_diacritics_are_ignored():
     chunks = [_chunk("c1", "Mô hình là của chúng tôi và đạt kết quả tốt.")]
     # Câu chỉ gồm stop word: không nên khớp gì
