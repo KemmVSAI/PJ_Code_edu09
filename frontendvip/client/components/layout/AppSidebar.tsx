@@ -57,6 +57,7 @@ export function AppSidebar({ onNavigate }: AppSidebarProps) {
           </NavLink>
         ))}
       </nav>
+      <div className="sidebar-art" aria-hidden="true" />
     </div>
   );
 }
