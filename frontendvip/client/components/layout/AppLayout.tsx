@@ -7,6 +7,7 @@ import { useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 import { AppHeader } from "./AppHeader";
+import { Constellation } from "@/components/Constellation";
 import { AppSidebar } from "./AppSidebar";
 
 export interface AppOutletContext {
@@ -45,7 +46,8 @@ export function AppLayout() {
   const openalexMode = useOpenAlexMode();
 
   return (
-    <div className="lucian-app-surface min-h-dvh bg-background">
+    <div className="lucian-app-surface isolate min-h-dvh bg-background">
+      {isWorkspace && <Constellation className="workspace-stars" />}
       {openalexMode === "mock" && (
         <div
           role="status"
@@ -79,16 +81,7 @@ export function AppLayout() {
         </SheetContent>
       </Sheet>
 
-      <div
-        className={cn(
-          "transition-[padding-left] motion-reduce:transition-none",
-          isSidebarCollapsed ? "lg:pl-0" : "lg:pl-64",
-        )}
-        style={{
-          transitionDuration: `${SIDEBAR_TIMING.duration}ms`,
-          transitionTimingFunction: SIDEBAR_TIMING.easing,
-        }}
-      >
+      <div className={isSidebarCollapsed ? "lg:pl-0" : "lg:pl-64"}>
         <AppHeader
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
