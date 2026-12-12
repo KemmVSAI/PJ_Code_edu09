@@ -54,7 +54,7 @@
   position: absolute;
   inset: 0;
   z-index: 0;
-  border-radius: inherit;
+  width: 200%;
   background: linear-gradient(
     115deg,
     #ffffff 7%,
@@ -63,7 +63,6 @@
     #e1f3f6 77%,
     #ffffff 100%
   );
-  background-size: 400% 400%;
   pointer-events: none;
 }
 
@@ -76,7 +75,6 @@
     #173444 77%,
     #11192c 100%
   );
-  background-size: 400% 400%;
 }
 
 .dashboard-page .dashboard-hero::before {

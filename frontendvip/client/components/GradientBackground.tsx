@@ -20,9 +20,7 @@ function GradientBackgroundContent({ className }: { className: string }) {
       aria-hidden="true"
       className={className}
       animate={{
-        backgroundPosition: playing
-          ? ["0% 50%", "100% 50%", "0% 50%"]
-          : "0% 50%",
+        x: playing ? ["0%", "-50%", "0%"] : "0%",
       }}
       transition={
         playing
