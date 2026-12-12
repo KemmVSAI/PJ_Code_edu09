@@ -505,6 +505,11 @@
     "editTooltip": "Sửa nội dung draft — sau khi lưu, approval cũ sẽ hết hiệu lực"
   },
   "reviewExport": {
+    "evidenceDetails": "Chi tiết dẫn chứng",
+    "openCitation": "Xem nguồn {{marker}}",
+    "missingCitation": "Không tìm thấy nguồn",
+    "citationHint": "Bấm để xem chi tiết",
+    "viewSource": "Mở bài báo",
     "title": "Duyệt & Xuất",
     "noDraftYet": "Chưa có draft",
     "claimsResolved": "{{resolved}}/{{total}} claim đã xử lý",

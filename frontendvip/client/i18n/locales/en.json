@@ -505,6 +505,11 @@
     "editTooltip": "Edit draft content — saving invalidates the existing approval"
   },
   "reviewExport": {
+    "evidenceDetails": "Evidence details",
+    "openCitation": "View source {{marker}}",
+    "missingCitation": "Source unavailable",
+    "citationHint": "Click to view details",
+    "viewSource": "Open paper",
     "title": "Review & Export",
     "noDraftYet": "No draft yet",
     "claimsResolved": "{{resolved}}/{{total}} claims resolved",
