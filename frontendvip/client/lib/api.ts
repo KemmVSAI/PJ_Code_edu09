@@ -545,6 +545,7 @@ export async function getCorpus(sessionId: string): Promise<Paper[]> {
 // ── Summary ──
 
 export interface SummaryField {
+  source_quote?: string;
   value: string;
   not_mentioned: boolean;
   provenance: string;

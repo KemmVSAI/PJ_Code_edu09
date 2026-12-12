@@ -218,12 +218,12 @@ export function useReviewTools(
         field && !field.not_mentioned ? (field.value || null) : null;
 
       const passage: Passage | null =
-        field && field.value && !field.not_mentioned
+        field?.source_quote && !field.not_mentioned
           ? {
               id: `${paperId}-${columnId}`,
-              section: `Provenance: ${field.provenance}`,
+              section: "Abstract",
               page: 0,
-              text: field.value,
+              text: field.source_quote,
             }
           : null;
 
