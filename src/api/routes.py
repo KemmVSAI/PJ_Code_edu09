@@ -528,6 +528,8 @@ async def search_papers(request: SearchRequest, http: Request):
     # Năm trong text chỉ dùng khi user KHÔNG set filter form (form ưu tiên)
     year_from = request.year_from or year_from
     year_to = request.year_to or year_to
+    if year_from and year_to and year_from > year_to:
+        raise HTTPException(status_code=422, detail="Năm kết thúc phải từ năm bắt đầu trở đi.")
     try:
         papers, total = await openalex_service.search(
             keywords,
