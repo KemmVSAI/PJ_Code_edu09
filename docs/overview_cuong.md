@@ -295,8 +295,20 @@ vẫn chưa có dữ liệu.
 
 ### Việc tiếp theo
 
-1. Viết test cho `keyword_retrieve`: câu có dấu, số nhiều, câu không có từ trùng.
-   Các test này sẽ fail ở lỗi đã biết, nên nên viết cùng lúc với bản sửa.
+1. ~~Viết test cho `keyword_retrieve`~~ Đã làm (`73584ce`): 8 test mô tả hành vi
+   hiện tại, 2 test `xfail(strict=True)` cho lỗi số nhiều và stop word có dấu.
+   Khi sửa `keyword_retrieve` chỉ cần bỏ đánh dấu `xfail` ở hai test đó.
 2. Thêm bước kiểm tra gói quan sát vào quy trình build, để thiếu
    `prometheus-client` làm hỏng build thay vì chỉ tắt `/metrics`.
+
+## 11. Tổng hợp tình trạng các việc còn mở (12/12/2026)
+
+| Việc | Trạng thái | Cần gì để tiếp tục |
+|---|---|---|
+| MT-01 đến MT-15 | Đã có kết quả cho cả 15 ca (7 ca ở mức API, 3 ca giao diện tự động) | Tự bấm lại trên giao diện để có bằng chứng thủ công |
+| `unknown` nằm cuối khi sắp xếp truy cập (MT-10) | Chưa kiểm tra | Cần một truy vấn trả về bài có trạng thái truy cập `unknown` |
+| Lỗi truy xuất tiếng Việt (mục 8, 9) | Đã có test `xfail`, chưa sửa | Sửa `keyword_retrieve`, nên làm trên nhánh riêng và mở PR |
+| Agent truyền từ khóa nào vào `search_knowledge` | Chưa có dữ liệu | Quota LLM có lại, rồi chạy 4–6 câu tiếng Việt qua `/chat` |
+| Chênh lệch trạng thái RAG Anh–Việt (mục 6, 7) | Chưa rõ nguyên nhân | Chạy lặp lại sau khi quota có lại, nhiều bài hơn |
+| `/metrics` im lặng bị bỏ khi thiếu gói (mục 10) | Chỉ ghi nhận | Trao đổi với nhóm có muốn làm build fail không |
 
