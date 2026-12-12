@@ -150,11 +150,11 @@ export function useResearchWorkspace(
     "idle" | "loading" | "success" | "error"
   >("idle");
   const [rankingError, setRankingError] = useState<string | null>(null);
-  const [customWeights, setCustomWeights] = useState<
+  const [customWeights, setWeights] = useState<
     Partial<Record<"semantic" | "keyword" | "methodology" | "recency", number>>
   >({});
   const rankingRequestId = useRef(0);
-  const refreshRankingRef = useRef<(() => void) | null>(null);
+
 
   const refreshRanking = useCallback(
     async (weights?: typeof customWeights) => {
@@ -184,37 +184,20 @@ export function useResearchWorkspace(
     [sessionId, customWeights],
   );
 
-  // Rank cache theo (sessionId, count) — refreshSessionData gọi mỗi lần
-  // reload/screening/add; chuyển tab về session đã load (count same) KHÔNG
-  // cần POST /rank lại (deterministic — cùng papers cho cùng điểm). Tránh
-  // cộng dồn bucket search khi user chuyển tab nhanh (feedback 02/12).
-  const rankedKeyRef = useRef<string>("");
+  // Rank confirmed server state, not optimistic additions awaiting POST /papers.
+  const [rankingKey, setRankingKey] = useState("");
 
-  refreshRankingRef.current = () => {
-    const key = `${sessionId}:${collectedPapers.length}`;
-    if (key === rankedKeyRef.current) return; // đã rank cho tập này
-    rankedKeyRef.current = key;
-    void refreshRanking();
-  };
-
-  const setWeights = useCallback(
-    (
-      next: Partial<
-        Record<"semantic" | "keyword" | "methodology" | "recency", number>
-      >,
-    ) => {
-      setCustomWeights(next);
-      void refreshRanking(next);
-    },
-    [refreshRanking],
-  );
-
-  // Rank lại khi Working Set đổi (thêm/xoá paper) — 1 call, deterministic
+  // Coalesce slider changes and edits to the working set into one request.
   useEffect(() => {
-    if (!sessionId) return;
-    void refreshRanking();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionId, collectedPapers.length]);
+    rankingRequestId.current++;
+    if (!sessionId || !rankingKey) {
+      setRanking(null);
+      setRankingStatus("idle");
+      return;
+    }
+    const timer = window.setTimeout(() => void refreshRanking(), 350);
+    return () => window.clearTimeout(timer);
+  }, [sessionId, rankingKey, refreshRanking]);
 
   // Refresh data KHÔNG đụng chat/view/decisions — dùng sau screening/addPapers
   // (bug vòng 3 audit 29/11: reloadSessionData sau screening làm MẤT CHAT
@@ -242,6 +225,7 @@ export function useResearchWorkspace(
         fetchedScreening.map((item) => [item.paper_id, item]),
       );
       const paperIds = new Set(papers.map((paper) => paper.paper_id));
+      setRankingKey([...paperIds].sort().join(","));
       for (const item of screeningItemsRef.current) {
         if (
           paperIds.has(item.paper_id) &&
@@ -296,7 +280,6 @@ export function useResearchWorkspace(
         }
         return next;
       });
-      void refreshRankingRef.current?.();
     } catch {
       /* silent — giữ state hiện tại */
     }
@@ -374,6 +357,7 @@ export function useResearchWorkspace(
 
   useEffect(() => {
     sessionIdRef.current = sessionId;
+    setRankingKey("");
     if (!sessionId) return;
     void reloadSessionData(sessionId);
   }, [sessionId, reloadSessionData]);
