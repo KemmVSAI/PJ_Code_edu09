@@ -87,6 +87,9 @@ Per-paper data:
 
 Requirements:
 - WRITE THE SYNTHESIS IN {output_language}. Keep source titles and verbatim evidence snippets unchanged.
+- For comparisons or a multi-paper corpus, contrast results from multiple relevant studies and
+  cite each study separately. State limitations if only one study addresses the question.
+- Copy evidence_snippets only from the original Abstract passages, never paraphrased summary fields.
 - Every information-bearing sentence (claim) must cite its source as [P1], [P2]... (paper index in the list above).
 - Do NOT use outside knowledge; when facts are missing state the limitation clearly, no inference.
 - Do not assert any research gap or absence of studies. Confirmed gap findings are attached separately by the application.
@@ -130,6 +133,8 @@ def _papers_block(papers: list[PaperOut], summaries: dict[str, dict]) -> str:
             f = fields.get(field)
             if f and not f.get("not_mentioned") and f.get("value"):
                 parts.append(f"{field}: {f['value'][:120]}")
+        if paper.abstract:
+            parts.append(f"Abstract: {paper.abstract[:1600]}")
         blocks.append(" | ".join(parts))
     return "\n".join(blocks)
 
@@ -300,32 +305,22 @@ def _resolve_claim_citations(
                     if any(all(w in src for w in snip_words) for src in src_texts if src):
                         _add_paper(p)
                         break
-        # A source citation alone is not evidence. Only retain verbatim snippets
-        # that can be found in the cited paper's abstract or extracted summary
-        # (merge lesylongnhat: contiguous check sau chuẩn hóa punctuation — chặt
-        # hơn fuzzy word-presence, chặn snippet "ghép từ").
+        # A translated summary is not a verbatim source passage.
         verified_snippets: list[str] = []
-        abstracts = {p.paper_id: (p.abstract or "").lower() for p in papers}
-        summary_texts = {
-            pid: " ".join(
-                (f.get("value") or "") for f in (summaries.get(pid, {}).get("fields", {}) or {}).values()
-            ).lower()
-            for pid in abstracts
-        }
+        sources = [p.abstract for p in papers if p.paper_id in paper_ids and p.abstract]
         for snippet in claim.evidence_snippets:
             snip = snippet.strip().lower()
             if not snip:
                 continue
-            sources = [abstracts[pid] for pid in paper_ids if pid in abstracts] or list(abstracts.values())
-            sources += [summary_texts[pid] for pid in paper_ids if pid in summary_texts]
-            # Verify a contiguous quote after punctuation/whitespace normalization;
-            # token presence alone can accept a stitched or invented passage.
-            normalized_snippet = re.sub(r"[\W_]+", " ", snip).strip()
-            ok = len(normalized_snippet.split()) >= 3 and any(
-                normalized_snippet in re.sub(r"[\W_]+", " ", source).strip() for source in sources
-            )
-            if ok:
-                verified_snippets.append(snippet)
+            # Preserve punctuation in numbers and return the exact original span.
+            if len(snip.split()) < 3:
+                continue
+            pattern = r"(?<!\w)" + r"\s+".join(re.escape(word) for word in snip.split()) + r"(?!\w)"
+            for source in sources:
+                match = re.search(pattern, source, re.IGNORECASE)
+                if match:
+                    verified_snippets.append(match.group())
+                    break
         # Keep a recovered abstract sentence separate from verified evidence.
         # Only the NLI judge may promote this candidate to evidence_snippets.
         candidate_passage = None
@@ -343,6 +338,12 @@ def _resolve_claim_citations(
                 if ranked and len(claim_terms & set(re.findall(r"[a-zA-Z]{2,}", ranked[0].lower()))) >= 2:
                     candidate_passage = ranked[0]
                     break
+        invalid_reference = any(
+            not 1 <= int(number) <= n_papers for number in re.findall(r"\[p?(\d+)\]", text_lower)
+        )
+        if invalid_reference:
+            verified_snippets.clear()
+            candidate_passage = None
         has_evidence = bool(paper_ids and verified_snippets)
         support = (
             "supported"
@@ -350,10 +351,12 @@ def _resolve_claim_citations(
             else ("partially_supported" if has_evidence and claim.claim_type == "interpretation" else "unsupported")
         )
 
-        if candidate_passage:
+        if invalid_reference:
+            nli_note = "Citation index is outside the current corpus."
+        elif candidate_passage:
             nli_note = "Candidate passage recovered from abstract; semantic verification pending."
         elif not has_evidence:
-            nli_note = "No passage could be extracted from the cited paper's abstract or summary."
+            nli_note = "No passage could be extracted from the cited paper's abstract."
         else:
             nli_note = ""
 
