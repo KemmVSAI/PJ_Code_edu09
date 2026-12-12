@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getExportHistory } from "./api";
+import { exportDocx, getExportHistory } from "./api";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -29,3 +29,20 @@ describe("getExportHistory", () => {
     );
   });
 });
+
+it.each(["apa", "ieee", "bibtex"] as const)(
+  "sends the selected %s bibliography format",
+  async (format) => {
+    vi.stubGlobal("localStorage", { getItem: () => null });
+    const send = vi
+      .fn()
+      .mockResolvedValue({ ok: true, json: async () => ({}) });
+    vi.stubGlobal("fetch", send);
+    await exportDocx("demo", 1, format);
+    expect(JSON.parse(send.mock.calls[0][1].body)).toEqual({
+      session_id: "demo",
+      draft_id: 1,
+      reference_format: format,
+    });
+  },
+);

@@ -22,6 +22,7 @@ import {
   getCorpus,
   downloadDocx,
   exportDocx,
+  type ReferenceFormat,
   generateDraft,
   getApproval,
   getDraft,
@@ -131,6 +132,9 @@ export default function ReviewExport() {
   const [exports, setExports] = useState<ExportRecord[]>([]);
   const [selectedClaim, setSelectedClaim] = useState<ClaimRow | null>(null);
   const [busy, setBusy] = useState(false);
+  const [generationFailed, setGenerationFailed] = useState(false);
+  const [referenceFormat, setReferenceFormat] =
+    useState<ReferenceFormat>("apa");
   const [exportState, setExportState] = useState<"idle" | "run" | "done">(
     "idle",
   );
@@ -254,7 +258,11 @@ export default function ReviewExport() {
     setError("");
     setMessage("");
     try {
-      const result = await exportDocx(sessionId, draft.draft_id);
+      const result = await exportDocx(
+        sessionId,
+        draft.draft_id,
+        referenceFormat,
+      );
       downloadDocx(result);
       setExportState("done");
       setExports(await getExportHistory(sessionId, result.approval_id));
@@ -302,11 +310,11 @@ export default function ReviewExport() {
     setError("");
     setMessage("");
     try {
+      setGenerationFailed(false);
       const d = await generateDraft(sessionId);
       if (d.generation_status !== "completed" || !d.draft_id) {
-        const failure = t("reviewExport.generateFailed", {
-          error: d.generation_error || d.generation_status || "unknown",
-        });
+        setGenerationFailed(true);
+        const failure = t("reviewExport.generateFailed");
         setError(failure);
         toast.error(failure);
         return;
@@ -326,8 +334,9 @@ export default function ReviewExport() {
           count: d.unsupported_count,
         }),
       );
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Generate failed");
+    } catch {
+      setGenerationFailed(true);
+      setError(t("reviewExport.generateFailed"));
     } finally {
       setBusy(false);
     }
@@ -441,7 +450,8 @@ export default function ReviewExport() {
   const resolved = claims.filter(
     (c) => c.status === "Verified" || c.status === "Rejected",
   ).length;
-  const canExport = approval !== null && !unsupported.length;
+  const canExport =
+    approval !== null && claims.length > 0 && !unsupported.length;
   const selectCitation = (index: number) => {
     const paper = corpusPapers[index - 1];
     const claim = claims.find((item) =>
@@ -569,6 +579,11 @@ export default function ReviewExport() {
         </Button>
       </div>
 
+      {draft?.draft_id && !claims.length && (
+        <p role="alert" className="px-5 py-2 text-sm text-destructive">
+          {t("reviewExport.emptyClaims")}
+        </p>
+      )}
       {message && (
         <div className="border-b bg-success-soft px-5 py-2 text-xs text-success-soft-foreground">
           {message}
@@ -577,6 +592,17 @@ export default function ReviewExport() {
       {error && (
         <div className="border-b border-destructive/30 bg-destructive-soft px-5 py-2 text-xs text-destructive-soft-foreground">
           {error}
+          {generationFailed && error === t("reviewExport.generateFailed") && (
+            <Button
+              className="ml-2"
+              size="sm"
+              variant="outline"
+              onClick={handleGenerate}
+              disabled={busy || editing || corpusCount === 0}
+            >
+              {t("common.retry")}
+            </Button>
+          )}
         </div>
       )}
       {/* Precondition banner (yêu cầu 30/11) + nút hành động: user biết mình
@@ -907,7 +933,7 @@ export default function ReviewExport() {
 
       {/* Footer actions */}
       <div className="flex shrink-0 flex-wrap items-center gap-3 border-t bg-card px-5 py-3">
-        {draft && !canExport && (
+        {draft && claims.length > 0 && !canExport && (
           <p
             role="status"
             className="w-full rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning-soft-foreground"
@@ -929,7 +955,9 @@ export default function ReviewExport() {
           variant="outline"
           size="sm"
           onClick={handleApprove}
-          disabled={busy || !draft?.draft_id || unsupported.length > 0}
+          disabled={
+            busy || !draft?.draft_id || !claims.length || unsupported.length > 0
+          }
           title={
             unsupported.length > 0
               ? t("reviewExport.blockedTitle")
@@ -941,6 +969,20 @@ export default function ReviewExport() {
             ? t("reviewExport.approvedWithId", { id: approval.approval_id })
             : t("reviewExport.approveButton")}
         </Button>
+        <select
+          aria-label={t("search.referenceFormat")}
+          title={t("search.referenceFormat")}
+          className="h-10 rounded-lg border border-input bg-card px-2 text-sm text-foreground"
+          value={referenceFormat}
+          disabled={busy}
+          onChange={(event) =>
+            setReferenceFormat(event.target.value as ReferenceFormat)
+          }
+        >
+          <option value="apa">APA 7</option>
+          <option value="ieee">IEEE</option>
+          <option value="bibtex">BibTeX</option>
+        </select>
         <LucianExportButton
           state={exportState}
           disabled={busy || !canExport}
