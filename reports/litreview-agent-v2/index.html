@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LitReview Agent — Evidence-based Literature Review (P-107)</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+/* === VIEWPORT-BASE (mandatory fixed 16:9 stage) === */
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--stage-bg, #f6f7fb); }
+.deck-viewport { position: fixed; inset: 0; overflow: hidden; background: var(--stage-bg, #f6f7fb); }
+.deck-stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; background: var(--slide-bg, #f6f7fb); }
+.slide { position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden; display: block; visibility: hidden; opacity: 0; pointer-events: none; background: var(--slide-bg, #f6f7fb); }
+.slide.active, .slide.visible { visibility: visible; opacity: 1; pointer-events: auto; z-index: 1; }
+img, video, canvas, svg { max-width: 100%; max-height: 100%; }
+.deck-controls { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 1000; }
+@media print {
+  html, body { width: 1920px; height: auto; overflow: visible; background: #fff; }
+  .deck-viewport { position: static; overflow: visible; background: #fff; }
+  .deck-stage { position: static; width: auto; height: auto; transform: none !important; background: none; }
+  .slide { position: relative; display: block !important; visibility: visible !important; opacity: 1 !important; pointer-events: auto !important; width: 1920px; height: 1080px; break-after: page; page-break-after: always; }
+  .slide:last-child { break-after: auto; page-break-after: auto; }
+  .deck-controls { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.2s !important; }
+}
+
+/* === DESIGN SYSTEM — "Deep Ink → Daylight" (nền sáng) ===
+   Nền giấy sáng (#f6f7fb) · chữ mực đậm (#171b2e) · accent indigo giữ từ UI sản phẩm (#5b5bd6)
+   + teal kiểm chứng (#0d9488) cho trạng thái "đã kiểm chứng".
+   Fraunces cho tiêu đề (serif học thuật hiện đại), IBM Plex Sans cho nội dung,
+   IBM Plex Mono cho số liệu/label kỹ thuật. === */
+:root {
+  --stage-bg: #e9ebf2;
+  --slide-bg: #f6f7fb;
+  --ink-1: #171b2e;          /* chữ chính mực đậm */
+  --ink-2: #4c5470;          /* chữ phụ */
+  --ink-3: #6a7192;          /* chữ mờ / hairline text */
+  --hairline: rgba(76,84,112,.22);
+  --panel: rgba(255,255,255,.82);
+  --panel-2: rgba(255,255,255,.6);
+  --accent: #5b5bd6;         /* indigo sản phẩm (đậm hơn để đủ tương phản trên nền sáng) */
+  --accent-soft: rgba(91,91,214,.10);
+  --accent-line: rgba(91,91,214,.45);
+  --teal: #0d9488;           /* verified / pass */
+  --teal-soft: rgba(13,148,136,.10);
+  --amber: #b45309;          /* caution */
+  --red: #c93f3a;            /* blocked */
+  --red-soft: rgba(201,63,58,.10);
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'IBM Plex Sans', 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', Consolas, monospace;
+}
+* { box-sizing: border-box; }
+
+/* === shared slide scaffolding === */
+.slide { font-family: var(--font-body); color: var(--ink-1); }
+.slide-inner { position: absolute; inset: 0; padding: 72px 96px 88px; display: flex; flex-direction: column; }
+.slide-kicker { font-family: var(--font-mono); font-size: 17px; letter-spacing: .32em; text-transform: uppercase; color: var(--accent); display: flex; align-items: center; gap: 18px; }
+.slide-kicker::before { content: ''; width: 44px; height: 1px; background: var(--accent-line); }
+.slide-kicker .k-idx { color: var(--ink-3); letter-spacing: .18em; }
+h2.slide-title { font-family: var(--font-display); font-weight: 600; font-size: 72px; line-height: 1.06; margin: 22px 0 0; letter-spacing: -.01em; }
+.slide-sub { font-size: 25px; color: var(--ink-2); margin-top: 14px; max-width: 1240px; line-height: 1.5; }
+.slide-foot { position: absolute; left: 96px; right: 96px; bottom: 34px; display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 15px; color: var(--ink-3); letter-spacing: .12em; }
+.slide-foot .foot-dot { color: var(--accent); }
+.bg-atmo { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.bg-atmo .glow { position: absolute; border-radius: 50%; filter: blur(120px); opacity: .5; }
+.bg-atmo .glow.g-indigo { width: 900px; height: 900px; background: radial-gradient(circle, rgba(91,91,214,.10), transparent 65%); top: -420px; right: -260px; }
+.bg-atmo .glow.g-teal { width: 700px; height: 700px; background: radial-gradient(circle, rgba(13,148,136,.10), transparent 65%); bottom: -380px; left: -220px; }
+.grid-lines { position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(rgba(76,84,112,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(76,84,112,.07) 1px, transparent 1px);
+  background-size: 96px 96px; mask-image: radial-gradient(ellipse 90% 80% at 50% 40%, #000 30%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 40%, #000 30%, transparent 100%); }
+
+/* === reveal animation === */
+.reveal { opacity: 0; transform: translateY(26px); }
+.slide.active .reveal { animation: rise .7s cubic-bezier(.22,.8,.3,1) forwards; }
+.slide.active .reveal.d1 { animation-delay: .08s; } .slide.active .reveal.d2 { animation-delay: .18s; }
+.slide.active .reveal.d3 { animation-delay: .28s; } .slide.active .reveal.d4 { animation-delay: .38s; }
+.slide.active .reveal.d5 { animation-delay: .48s; } .slide.active .reveal.d6 { animation-delay: .58s; }
+@keyframes rise { to { opacity: 1; transform: translateY(0); } }
+
+/* === cards & chips === */
+.card { background: var(--panel); border: 1px solid var(--hairline); border-radius: 20px; }
+.chip { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 17px; padding: 9px 18px; border-radius: 999px; border: 1px solid var(--hairline); color: var(--ink-2); }
+.chip.ok { color: var(--teal); border-color: rgba(13,148,136,.35); background: var(--teal-soft); }
+.chip.ac { color: #4f46b8; border-color: var(--accent-line); background: var(--accent-soft); }
+
+/* ===================== SLIDE 1 — TITLE ===================== */
+.s1 .slide-inner { padding: 0; }
+.s1-wrap { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 140px; }
+.s1-team { display: flex; gap: 16px; align-items: center; font-family: var(--font-mono); font-size: 18px; letter-spacing: .22em; color: var(--ink-2); text-transform: uppercase; }
+.s1-team .sep { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); }
+.s1-title { font-family: var(--font-display); font-weight: 600; font-size: 148px; line-height: .98; letter-spacing: -.015em; margin: 42px 0 0; }
+.s1-title em { font-style: italic; font-weight: 400; color: #4f46b8; }
+.s1-tag { margin-top: 40px; font-size: 32px; font-weight: 300; color: var(--ink-2); max-width: 1150px; line-height: 1.45; }
+.s1-tag strong { color: var(--ink-1); font-weight: 600; }
+.s1-metrics { display: flex; gap: 64px; margin-top: 74px; }
+.s1-metric .v { font-family: var(--font-display); font-size: 54px; font-weight: 600; color: var(--ink-1); }
+.s1-metric .v span { color: var(--teal); }
+.s1-metric .l { margin-top: 6px; font-family: var(--font-mono); font-size: 16px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+.s1-rule { position: absolute; left: 140px; right: 140px; top: 118px; height: 1px; background: linear-gradient(90deg, var(--accent-line), transparent 70%); }
+
+/* ===================== SLIDE 2 — PROBLEM ===================== */
+.s2-grid { display: grid; grid-template-columns: 760px 1fr; gap: 72px; margin-top: 64px; flex: 1; min-height: 0; }
+.s2-left .big-num { font-family: var(--font-display); font-size: 190px; font-weight: 600; line-height: .95; color: var(--ink-1); letter-spacing: -.02em; }
+.s2-left .big-num small { font-size: 64px; color: var(--ink-2); font-weight: 400; }
+.s2-left .cap { font-size: 26px; color: var(--ink-2); line-height: 1.5; margin-top: 22px; max-width: 680px; }
+.s2-left .cap b { color: var(--ink-1); font-weight: 600; }
+.s2-note { margin-top: 30px; font-size: 17px; color: var(--ink-3); display: flex; gap: 10px; align-items: flex-start; line-height: 1.5; }
+.s2-note::before { content: '※'; color: var(--accent); }
+.s2-bars { display: flex; flex-direction: column; gap: 26px; justify-content: center; }
+.s2-row .h { display: flex; justify-content: space-between; font-size: 21px; margin-bottom: 10px; }
+.s2-row .h .n { color: var(--ink-2); font-weight: 500; }
+.s2-row .h .t { font-family: var(--font-mono); color: var(--ink-3); font-size: 18px; }
+.s2-track { height: 16px; border-radius: 8px; background: rgba(76,84,112,.1); overflow: hidden; }
+.s2-fill { height: 100%; border-radius: 8px; background: linear-gradient(90deg, rgba(91,91,214,.55), var(--accent)); }
+.s2-fill.hot { background: linear-gradient(90deg, rgba(13,148,136,.6), var(--teal)); }
+.s2-risk { margin-top: 34px; border-top: 1px solid var(--hairline); padding-top: 26px; display: flex; gap: 40px; }
+.s2-risk .r { font-size: 20px; color: var(--ink-2); display: flex; gap: 12px; align-items: flex-start; line-height: 1.4; max-width: 420px; }
+.s2-risk .r::before { content: '▲'; color: var(--red); font-size: 16px; margin-top: 4px; }
+.s2-risk .r b { color: var(--ink-1); }
+
+/* ===================== SLIDE 3 — SOLUTION ===================== */
+.s3-quote { font-family: var(--font-display); font-size: 56px; font-weight: 400; line-height: 1.3; margin-top: 70px; max-width: 1500px; }
+.s3-quote b { font-weight: 650; color: #4f46b8; }
+.s3-quote em { font-style: italic; color: var(--teal); font-weight: 500; }
+.s3-row { display: flex; gap: 32px; margin-top: 84px; }
+.s3-pill { flex: 1; border: 1px solid var(--hairline); border-radius: 18px; padding: 30px 34px; background: var(--panel-2); }
+.s3-pill .n { font-family: var(--font-mono); font-size: 16px; letter-spacing: .2em; text-transform: uppercase; color: var(--accent); }
+.s3-pill .t { font-size: 25px; font-weight: 600; margin-top: 12px; }
+.s3-pill .d { font-size: 19px; color: var(--ink-2); margin-top: 8px; line-height: 1.45; }
+
+/* ===================== SLIDE 4 — ARCHITECTURE ===================== */
+.s4-diagram { flex: 1; margin-top: 54px; position: relative; min-height: 0; }
+.s4-lane { position: absolute; left: 0; right: 0; border: 1px solid var(--hairline); border-radius: 22px; background: rgba(255,255,255,.65); }
+.s4-lane .lane-label { position: absolute; top: -14px; left: 28px; background: var(--slide-bg); padding: 2px 14px; font-family: var(--font-mono); font-size: 15px; letter-spacing: .24em; text-transform: uppercase; color: var(--ink-2); }
+.s4-lane.agent-lane .lane-label { color: #4f46b8; }
+.s4-chain { position: absolute; display: flex; align-items: center; gap: 0; }
+.s4-node { background: #ffffff; border: 1px solid rgba(76,84,112,.28); border-radius: 14px; padding: 16px 10px; text-align: center; flex: 1; min-width: 0; box-shadow: 0 10px 26px rgba(23,27,46,.10); }
+        .s4-stack3 { position:absolute; display:flex; align-items:stretch; gap:0; }
+        .s4-tier { flex:1; display:flex; flex-direction:column; justify-content:center; background:var(--panel-2); border:1px solid var(--hairline); border-radius:12px; padding:12px 16px; text-align:center; }
+        .s4-tier.mid { background:var(--accent-soft); border-color:var(--accent-line); }
+        .s4-tier .tnm { font-size:16px; line-height:22px; color:var(--ink-1); }
+        .s4-tier .tdt { display:block; font-size:14px; line-height:19px; color:var(--ink-3); margin-top:1px; }
+        .s4-varrow { display:flex; align-items:center; justify-content:center; color:var(--ink-3); font-size:20px; padding:0 10px; }
+.s4-node .ic { font-size: 24px; line-height: 1; }
+.s4-node .nm { font-size: 18.5px; font-weight: 600; margin-top: 9px; line-height: 1.2; }
+.s4-node .dt { font-family: var(--font-mono); font-size: 13.5px; color: var(--ink-3); margin-top: 5px; }
+.s4-node.llm { border-color: var(--accent-line); background: linear-gradient(180deg, rgba(91,91,214,.14), rgba(91,91,214,.05)); }
+.s4-node.human { border-color: rgba(13,148,136,.45); background: linear-gradient(180deg, rgba(13,148,136,.12), rgba(13,148,136,.04)); }
+.s4-arrow { width: 34px; flex: 0 0 34px; text-align: center; color: var(--ink-3); font-size: 20px; }
+.s4-store { position: absolute; display: flex; gap: 28px; align-items: stretch; }
+.s4-store .s4-box { min-height: 128px; }
+.s4-box { flex: 1; border: 1px dashed rgba(76,84,112,.35); border-radius: 14px; padding: 14px 22px; display: flex; align-items: center; gap: 16px; background: rgba(255,255,255,.65); }
+.s4-box .ic { font-size: 26px; }
+.s4-box .nm { font-size: 18px; font-weight: 600; }
+.s4-box .dt { font-family: var(--font-mono); font-size: 14.5px; color: var(--ink-3); margin-top: 3px; }
+.s4-stack { position: absolute; right: 0; display: flex; flex-direction: column; gap: 14px; justify-content: center; }
+.s4-stack .s4-sbox { min-height: 128px; }
+.s4-sbox { border: 1px solid var(--hairline); border-radius: 12px; padding: 12px 20px; background: #ffffff; display: flex; align-items: center; gap: 12px; }
+.s4-sbox .ic { font-size: 20px; }
+.s4-sbox .nm { font-size: 16.5px; font-weight: 600; }
+.s4-sbox .dt { font-family: var(--font-mono); font-size: 14px; color: var(--ink-3); }
+.s4-conn { position: absolute; border-top: 1px dashed rgba(76,84,112,.3); }
+.s4-conn::after { content: ''; position: absolute; right: -1px; top: -4px; border: 5px solid transparent; border-left-color: rgba(76,84,112,.55); }
+
+/* ===================== SLIDE 5 — WORKFLOW ===================== */
+.s5-flow { display: flex; align-items: stretch; gap: 0; margin-top: 76px; }
+.s5-step { flex: 1; position: relative; background: var(--panel-2); border: 1px solid var(--hairline); border-radius: 18px; padding: 26px 24px 22px; min-width: 0; }
+.s5-step .num { font-family: var(--font-mono); font-size: 15px; color: var(--accent); letter-spacing: .16em; }
+.s5-step .nm { font-size: 23px; font-weight: 600; margin-top: 10px; line-height: 1.22; }
+.s5-step .dt { font-size: 17px; color: var(--ink-2); margin-top: 9px; line-height: 1.42; }
+.s5-step .who { margin-top: 16px; font-family: var(--font-mono); font-size: 15px; letter-spacing: .12em; text-transform: uppercase; }
+.s5-step .who.ai { color: #4f46b8; } .s5-step .who.hu { color: var(--teal); }
+.s5-link { flex: 0 0 44px; display: flex; align-items: center; justify-content: center; color: var(--ink-3); font-size: 24px; }
+.s5-gate { margin-top: 58px; display: flex; gap: 28px; }
+        .s5-export { margin-top: 22px; display: grid; grid-template-columns: 200px 1fr; gap: 24px; align-items: center; background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: 12px; padding: 18px 24px; }
+        .s5-export .ex-t { font-family: var(--font-display); font-size: 24px; font-weight: 600; color: var(--ink-1); }
+        .s5-export .ex-d { font-size: 16.5px; line-height: 24px; color: var(--ink-2); }
+        .s5-shot { margin-top: 16px; background: #fff; border: 1px solid rgba(23,27,46,.12); border-radius: 10px; overflow: hidden; box-shadow: 0 10px 30px rgba(23,27,46,.08); }
+        .s5-shot img { width: 100%; height: 214px; object-fit: contain; object-position: center top; background: #fff; display: block; }
+        .s5-shot .cap { font-size: 13px; line-height: 19px; color: var(--ink-3); padding: 8px 14px; border-top: 1px solid rgba(23,27,46,.08); }
+.s5-gcard { flex: 1; border-radius: 16px; padding: 24px 28px; border: 1px solid var(--hairline); background: var(--panel); display: flex; gap: 20px; align-items: center; min-width: 0; }
+.s5-gcard > div:last-child { min-width: 0; }
+.s5-gcard .gi { width: 54px; height: 54px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 26px; flex: 0 0 54px; }
+.s5-gcard .gt { font-size: 20.5px; font-weight: 600; }
+.s5-gcard .gd { font-size: 17.5px; color: var(--ink-2); margin-top: 5px; line-height: 1.4; }
+.gi.teal { background: var(--teal-soft); color: var(--teal); border: 1px solid rgba(13,148,136,.3); }
+.gi.red { background: var(--red-soft); color: var(--red); border: 1px solid rgba(201,63,58,.3); }
+.gi.ac { background: var(--accent-soft); color: #4f46b8; border: 1px solid var(--accent-line); }
+
+/* ===================== SLIDE 6 — TECHNICAL ===================== */
+.s6-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 64px; margin-top: 60px; flex: 1; min-height: 0; }
+.s6-ai .h6, .s6-en .h6 { font-family: var(--font-mono); font-size: 17px; letter-spacing: .26em; text-transform: uppercase; margin-bottom: 30px; }
+.s6-ai .h6 { color: #4f46b8; } .s6-en .h6 { color: var(--teal); }
+.s6-item { display: flex; gap: 20px; padding: 22px 0; border-bottom: 1px solid var(--hairline); }
+.s6-item:last-child { border-bottom: none; }
+.s6-item .mk { flex: 0 0 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); border: 1px solid var(--accent-line); color: #4f46b8; display: flex; align-items: center; justify-content: center; font-size: 19px; }
+.s6-item .t { font-size: 23px; font-weight: 600; }
+.s6-item .d { font-size: 18.5px; color: var(--ink-2); margin-top: 6px; line-height: 1.45; }
+.s6-item .d code { font-family: var(--font-mono); font-size: 16.5px; color: var(--teal); }
+.s6-en .card { padding: 28px 32px; margin-bottom: 22px; }
+.s6-en .card .t { font-size: 21.5px; font-weight: 600; display: flex; align-items: center; gap: 12px; }
+.s6-en .card .d { font-size: 17.5px; color: var(--ink-2); margin-top: 8px; line-height: 1.45; }
+.s6-en .card .t .tag { margin-left: auto; font-family: var(--font-mono); font-size: 14px; color: var(--teal); border: 1px solid rgba(13,148,136,.35); background: var(--teal-soft); padding: 4px 12px; border-radius: 999px; }
+
+/* ===================== SLIDE 7 — DATASET & EXPERIMENTS ===================== */
+.s7-grid { display: grid; grid-template-columns: 640px 1fr; gap: 72px; margin-top: 56px; flex: 1; min-height: 0; }
+.s7-donut-wrap { display: flex; align-items: center; gap: 44px; }
+.s7-legend { display: flex; flex-direction: column; gap: 18px; }
+.s7-leg { display: flex; align-items: center; gap: 14px; font-size: 20px; }
+.s7-leg .sw { width: 18px; height: 18px; border-radius: 6px; flex: 0 0 18px; }
+.s7-leg .n { color: var(--ink-1); font-weight: 500; }
+.s7-leg .c { font-family: var(--font-mono); color: var(--ink-2); margin-left: 6px; }
+.s7-right { display: flex; flex-direction: column; gap: 24px; justify-content: center; }
+.s7-card { display: flex; gap: 24px; align-items: flex-start; border: 1px solid var(--hairline); background: var(--panel-2); border-radius: 18px; padding: 26px 30px; }
+.s7-card .ci { width: 52px; height: 52px; border-radius: 14px; flex: 0 0 52px; display: flex; align-items: center; justify-content: center; font-size: 25px; }
+.s7-card .t { font-size: 22px; font-weight: 600; }
+.s7-card .d { font-size: 18px; color: var(--ink-2); margin-top: 6px; line-height: 1.45; }
+.s7-card .d code { font-family: var(--font-mono); font-size: 16px; color: #4f46b8; }
+.s7-note { font-size: 16.5px; color: var(--ink-3); display: flex; gap: 10px; margin-top: 2px; line-height: 1.5; }
+.s7-note::before { content: '※'; color: var(--accent); }
+
+/* ===================== SLIDE 8 — RESULTS ===================== */
+.s8-grid { display: grid; grid-template-columns: 1fr 620px; gap: 72px; margin-top: 52px; flex: 1; min-height: 0; }
+.s8-chart { display: flex; flex-direction: column; }
+.s8-chart .ch-title { font-size: 21px; font-weight: 600; margin-bottom: 6px; }
+.s8-chart .ch-sub { font-family: var(--font-mono); font-size: 15px; color: var(--ink-3); margin-bottom: 34px; }
+.s8-bars { display: flex; flex-direction: column; gap: 24px; }
+.s8-row { display: grid; grid-template-columns: 250px 1fr 96px; align-items: center; gap: 18px; }
+.s8-row .lb { font-size: 19.5px; color: var(--ink-2); text-align: right; line-height: 1.25; }
+.s8-row .lb small { display: block; font-family: var(--font-mono); font-size: 14.5px; color: var(--ink-3); }
+.s8-track { height: 30px; background: rgba(76,84,112,.09); border-radius: 8px; position: relative; overflow: hidden; }
+.s8-fill { position: absolute; inset: 0 auto 0 0; border-radius: 8px; background: linear-gradient(90deg, rgba(91,91,214,.5), var(--accent)); }
+.s8-fill.ok { background: linear-gradient(90deg, rgba(13,148,136,.45), var(--teal)); }
+.s8-fill.mid { background: linear-gradient(90deg, rgba(76,84,112,.4), rgba(76,84,112,.75)); }
+.s8-val { font-family: var(--font-mono); font-size: 21px; font-weight: 600; }
+.s8-val.ok { color: var(--teal); } .s8-val.ac { color: #4f46b8; } .s8-val.mid { color: var(--ink-2); }
+.s8-target { margin-top: 30px; display: flex; align-items: center; gap: 14px; font-family: var(--font-mono); font-size: 15.5px; color: var(--ink-3); }
+.s8-target .ln { flex: 1; border-top: 1px dashed rgba(201,63,58,.55); position: relative; }
+.s8-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-content: center; }
+.s8-mc { border: 1px solid var(--hairline); background: var(--panel-2); border-radius: 18px; padding: 26px 28px; }
+        .s9-shots { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 6px; }
+        .s9-shots figure { margin: 0; background: #fff; border: 1px solid var(--hairline); border-radius: 14px; overflow: hidden; box-shadow: 0 10px 30px rgba(23,27,46,.08); }
+        .s9-shots img { width: 100%; height: 400px; object-fit: contain; object-position: center top; background: #fff; display: block; }
+        .s9-shots figcaption { font-size: 15px; line-height: 22px; color: var(--ink-2); padding: 12px 18px; border-top: 1px solid var(--hairline); }
+        .s9-shots figcaption b { color: var(--ink-1); }
+        .s9-shots figcaption .m { font-family: var(--font-mono); font-size: 14px; }
+        .s9-facts { display: grid; gap: 16px; align-content: start; }
+        .s9-flow { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; font-size: 17px; line-height: 24px; color: var(--ink-2); background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: 12px; padding: 14px 18px; margin-top: 20px; }
+        .s9-flow .st { font-weight: 600; color: var(--ink-1); }
+        .s9-flow .ar { color: var(--accent); font-weight: 700; }
+        .s9-note { margin-top: 20px; font-size: 14.5px; line-height: 21px; color: var(--ink-3); }
+.s8-mc .v { font-family: var(--font-display); font-size: 58px; font-weight: 600; line-height: 1; }
+.s8-mc .v.ok { color: var(--teal); } .s8-mc .v.ac { color: #4f46b8; }
+.s8-mc .k { font-size: 18px; font-weight: 600; margin-top: 10px; }
+.s8-mc .s { font-family: var(--font-mono); font-size: 14px; color: var(--ink-3); margin-top: 6px; line-height: 1.5; }
+.s8-mc.wide { grid-column: 1 / -1; display: flex; align-items: center; gap: 30px; }
+.s8-mc.wide .v { font-size: 64px; }
+.s8-mc.wide .txt .k { margin-top: 0; }
+
+/* ===================== SLIDE 9 — DEMO ===================== */
+.s9-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 56px; margin-top: 48px; flex: 1; min-height: 0; }
+.s9-shot { position: relative; border-radius: 18px; overflow: hidden; border: 1px solid rgba(76,84,112,.3); box-shadow: 0 24px 60px rgba(23,27,46,.16); background: #fff; align-self: start; }
+.s9-shot img { display: block; width: 100%; height: auto; }
+.s9-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 44px 24px 14px; background: linear-gradient(transparent, rgba(255,255,255,.94)); font-size: 16.5px; color: #2a3048; display: flex; align-items: center; gap: 10px; }
+.s9-cap .b { font-family: var(--font-mono); font-size: 13px; padding: 3px 10px; border-radius: 999px; flex: 0 0 auto; }
+.b.block { background: var(--red-soft); color: var(--red); border: 1px solid rgba(201,63,58,.4); }
+.b.abst { background: rgba(180,83,9,.14); color: var(--amber); border: 1px solid rgba(180,83,9,.4); }
+.b.pass { background: var(--teal-soft); color: var(--teal); border: 1px solid rgba(13,148,136,.4); }
+.s9-list { display: flex; flex-direction: column; gap: 20px; justify-content: center; }
+.s9-item { display: flex; gap: 18px; align-items: flex-start; border: 1px solid var(--hairline); background: var(--panel-2); border-radius: 16px; padding: 20px 24px; }
+.s9-item .ic { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 21px; }
+.s9-item .t { font-size: 21px; font-weight: 600; }
+.s9-item .d { font-size: 17px; color: var(--ink-2); margin-top: 4px; line-height: 1.4; }
+
+/* ===================== SLIDE 9 — CONCLUSION & FUTURE SCOPE ===================== */
+.s10 .slide-inner { justify-content: center; }
+.s10-close { font-family: var(--font-display); font-weight: 400; font-size: 58px; line-height: 1.24; max-width: 1560px; margin-top: 20px; }
+.s10-close b { font-weight: 650; color: #4f46b8; }
+.s10-close em { font-style: italic; color: var(--teal); }
+.s10-future { margin-top: 52px; border: 1px solid var(--hairline); background: var(--panel); border-radius: 22px; padding: 30px 36px 32px; }
+.s10-future-head { display: flex; align-items: baseline; gap: 24px; margin-bottom: 24px; }
+.s10-future-title { font-family: var(--font-display); font-size: 34px; font-weight: 600; color: var(--ink-1); }
+.s10-future-sub { font-size: 19px; color: var(--ink-2); }
+.s10-future-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.s10-f { display: flex; gap: 18px; align-items: flex-start; border: 1px solid var(--hairline); background: var(--panel-2); border-radius: 16px; padding: 18px 22px; }
+.s10-f .n { font-family: var(--font-mono); font-size: 15px; color: var(--accent); padding-top: 3px; flex: 0 0 auto; }
+.s10-f .t { font-size: 21px; font-weight: 600; color: var(--ink-1); line-height: 1.3; }
+.s10-f .d { font-size: 17px; color: var(--ink-2); margin-top: 5px; line-height: 1.42; }
+.s10-f .d .m { font-family: var(--font-mono); font-size: 15px; color: var(--accent); }
+
+/* === READABILITY — the fixed stage scales to 2/3 on a 1280×720 display === */
+.slide-kicker { font-size: 20px; letter-spacing: .26em; }
+.slide-foot { font-size: 18px; letter-spacing: .08em; }
+.s1-team { font-size: 20px; }
+.s1-metric .l { font-size: 20px; letter-spacing: .10em; }
+.s2-row .h { font-size: 22px; }
+.s2-row .h .t { font-size: 20px; }
+.s2-note { font-size: 20px; }
+.s2-risk .r { font-size: 21px; }
+.s3-pill .n { font-size: 20px; letter-spacing: .14em; }
+.s3-pill .d { font-size: 22px; }
+.s4-lane .lane-label { font-size: 19px; letter-spacing: .18em; }
+.s4-tier { padding: 16px 20px; }
+.s4-tier .tnm { font-size: 28px; line-height: 36px; }
+.s4-tier .tdt { font-size: 22px; line-height: 30px; color: var(--ink-2); margin-top: 6px; }
+.s4-varrow { font-size: 26px; }
+.s4-node .nm { font-size: 24px; line-height: 30px; }
+.s4-box .nm { display: block; font-size: 23px; line-height: 30px; }
+.s4-box .dt { display: block; font-size: 20px; line-height: 27px; color: var(--ink-2); }
+.s4-sbox .nm { display: block; font-size: 22px; line-height: 28px; }
+.s4-sbox .dt { display: block; font-size: 20px; line-height: 27px; color: var(--ink-2); }
+.s4-tools { position: absolute; left: 28px; right: 28px; bottom: 14px; display: flex; align-items: center; gap: 14px; font-size: 20px; line-height: 27px; color: var(--ink-2); }
+.s4-tools .ic { font-size: 24px; }
+.s4-tools .nm { font-weight: 600; color: var(--ink-1); }
+.s5-flow { margin-top: 52px; }
+.s5-step .num { font-size: 20px; letter-spacing: .12em; }
+.s5-step .nm { font-size: 24px; }
+.s5-step .dt { font-size: 22px; line-height: 1.4; }
+.s5-step .who { font-size: 20px; letter-spacing: .06em; }
+.s5-gate { margin-top: 36px; }
+.s5-gcard { padding: 22px 24px; gap: 16px; }
+.s5-gcard .gt { font-size: 23px; }
+.s5-gcard .gd { font-size: 20px; }
+.s5-export { grid-template-columns: 220px 1fr; }
+.s5-export .ex-t { font-size: 26px; }
+.s5-export .ex-d { font-size: 22px; line-height: 30px; }
+.s6-ai .h6, .s6-en .h6 { font-size: 20px; margin-bottom: 24px; }
+.s6-item { padding: 20px 0; }
+.s6-item .d { font-size: 21px; }
+.s6-item .d code { font-size: 19px; }
+.s6-en .card { padding: 24px 28px; margin-bottom: 18px; }
+.s6-en .card .t { font-size: 23px; }
+.s6-en .card .d { font-size: 21px; }
+.s6-en .card .t .tag { font-size: 20px; }
+.s7-leg { font-size: 21px; }
+.s7-card .d { font-size: 21px; }
+.s7-card .d code { font-size: 19px; }
+.s7-note { font-size: 20px; }
+.s8-chart .ch-sub { font-size: 19px; margin-bottom: 10px; }
+.s8-bars { gap: 20px; }
+.s8-row .lb { font-size: 21px; }
+.s8-row .lb small { font-size: 19px; }
+.s8-target { margin-top: 16px; font-size: 19px; }
+.s8-mc { padding: 22px 24px; }
+.s8-mc .k { font-size: 21px; }
+.s8-mc .s { font-size: 19px; line-height: 1.4; }
+.s9-shots figcaption { font-size: 20px; line-height: 28px; }
+.s9-shots figcaption .m { font-size: 19px; }
+.s9-flow { font-size: 20px; line-height: 28px; }
+.s9-note { font-size: 20px; line-height: 28px; }
+.s10-future-sub { font-size: 21px; }
+.s10-f .n { font-size: 20px; }
+.s10-f .t { font-size: 23px; }
+.s10-f .d { font-size: 21px; }
+.s10-f .d .m { font-size: 19px; }
+</style>
+</head>
+<body>
+<div class="deck-viewport">
+  <div class="deck-stage" id="stage">
+
+    <!-- ============ SLIDE 1 — TITLE ============ -->
+    <section class="slide s1" data-time="15s">
+      <div class="bg-atmo"><div class="glow g-indigo"></div><div class="glow g-teal"></div></div>
+      <div class="grid-lines"></div>
+      <div class="s1-rule"></div>
+      <div class="slide-inner">
+        <div class="s1-wrap">
+          <div class="s1-team reveal d1"><span>Mã đề EDU-09</span><span class="sep"></span><span>Đội P-107</span><span class="sep"></span><span>Gate 3 · 12/2026</span></div>
+          <h1 class="s1-title reveal d2">LitReview <em>Agent</em></h1>
+          <p class="s1-tag reveal d3">Literature review <strong>có evidence, truy ngược được đến từng paper</strong> — AI làm phần lặp lại, con người giữ mọi quyết định.</p>
+          <div class="s1-metrics reveal d4">
+            <div class="s1-metric"><div class="v"><span>85–90%</span></div><div class="l">thời gian review ước tính</div></div>
+            <div class="s1-metric"><div class="v">14<span>/14</span></div><div class="l">E2E pass</div></div>
+            <div class="s1-metric"><div class="v">1.0</div><div class="l">citation traceability</div></div>
+            <div class="s1-metric"><div class="v">≈0&nbsp;USD</div><div class="l">chi phí vận hành</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>LitReview Agent · P-107</span><span><span class="foot-dot">●</span> 01 / 10</span></div>
+    </section>
+
+    <!-- ============ SLIDE 2 — PROBLEM ============ -->
+    <section class="slide s2" data-time="25s">
+      <div class="bg-atmo"><div class="glow g-indigo"></div></div>
+      <div class="slide-inner">
+        <div class="slide-kicker reveal d1"><span class="k-idx">02</span> Vấn đề</div>
+        <h2 class="slide-title reveal d2">Một review 20 paper — 13 giờ thủ công</h2>
+        <div class="s2-grid">
+          <div class="s2-left">
+            <div class="big-num reveal d3">10–16<small>&nbsp;giờ</small></div>
+            <p class="cap reveal d4">Tìm kiếm, sàng lọc, tóm tắt, hỏi đáp, viết draft, <b>soát citation</b> — tất cả làm tay, rải rác giữa nhiều công cụ.</p>
+            <div class="s2-note reveal d5">Ước lượng theo từng bước công việc (value_quantification.md) — chưa phải kết quả khảo sát; số đo thật sẽ chốt ở vòng pilot.</div>
+          </div>
+          <div class="s2-bars">
+            <div class="s2-row reveal d3">
+              <div class="h"><span class="n">Tóm tắt 5 trường × 20 paper</span><span class="t">3–4 giờ</span></div>
+              <div class="s2-track"><div class="s2-fill hot" style="width:100%"></div></div>
+            </div>
+            <div class="s2-row reveal d4">
+              <div class="h"><span class="n">Sàng lọc abstract</span><span class="t">2–3 giờ</span></div>
+              <div class="s2-track"><div class="s2-fill hot" style="width:82%"></div></div>
+            </div>
+            <div class="s2-row reveal d4">
+              <div class="h"><span class="n">Viết draft + citation</span><span class="t">2–3 giờ</span></div>
+              <div class="s2-track"><div class="s2-fill" style="width:82%"></div></div>
+            </div>
+            <div class="s2-row reveal d5">
+              <div class="h"><span class="n">Soát citation không bịa</span><span class="t">1–2 giờ</span></div>
+              <div class="s2-track"><div class="s2-fill" style="width:50%"></div></div>
+            </div>
+            <div class="s2-row reveal d5">
+              <div class="h"><span class="n">Tìm + chọn paper · Hỏi đáp</span><span class="t">2–4 giờ</span></div>
+              <div class="s2-track"><div class="s2-fill" style="width:72%"></div></div>
+            </div>
+            <div class="s2-risk reveal d6">
+              <div class="r"><span><b>Sàng lọc sai</b> → cả review xây trên nền sai</span></div>
+              <div class="r"><span><b>Citation bịa</b> → rủi ro uy tín lúc bảo vệ — đo thật: <b>55%</b> tài liệu tham khảo GPT-3.5 và <b>18%</b> GPT-4 không tương ứng công trình có thật (Walters &amp; Wilder 2023, Scientific Reports; số của model và cách hỏi năm 2023, không phải benchmark của LitReview)</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>LitReview Agent · P-107</span><span><span class="foot-dot">●</span> 02 / 10</span></div>
+    </section>
+
+    <!-- ============ SLIDE 3 — SOLUTION ============ -->
+    <section class="slide s3" data-time="25s">
+      <div class="bg-atmo"><div class="glow g-indigo"></div><div class="glow g-teal"></div></div>
+      <div class="slide-inner">
+        <div class="slide-kicker reveal d1"><span class="k-idx">03</span> Giải pháp</div>
+        <p class="s3-quote reveal d2">Một workflow thống nhất: <b>tìm → sàng lọc → tóm tắt → hỏi đáp → draft → export</b> — <em>không đủ căn cứ thì không trả lời</em>, mọi claim truy ngược được.</p>
+        <div class="s3-row">
+          <div class="s3-pill reveal d3">
+            <div class="n">Nguồn dữ liệu</div>
+            <div class="t">OpenAlex — metadata + abstract</div>
+            <div class="d">Công khai, free, không key. ≤ 50 paper/session.</div>
+          </div>
+          <div class="s3-pill reveal d4">
+            <div class="n">Human-in-the-loop</div>
+            <div class="t">AI đề xuất — người quyết</div>
+            <div class="d">Include/Exclude từng paper, sửa draft, phê duyệt trước khi xuất.</div>
+          </div>
+          <div class="s3-pill reveal d5">
+            <div class="n">Chuỗi bằng chứng</div>
+            <div class="t">Claim → Citation → Evidence → Paper</div>
+            <div class="d">Evidence là trích nguyên văn từ abstract, không phải đoạn AI tự sinh.</div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>LitReview Agent · P-107</span><span><span class="foot-dot">●</span> 03 / 10</span></div>
+    </section>
+
+    <!-- ============ SLIDE 4 — ARCHITECTURE ============ -->
+    <section class="slide s4" data-time="35s">
+      <div class="bg-atmo"><div class="glow g-indigo"></div></div>
+      <div class="slide-inner">
+        <div class="slide-kicker reveal d1"><span class="k-idx">04</span> Kiến trúc</div>
+        <h2 class="slide-title reveal d2">Hai đường xử lý, một nguồn dữ liệu</h2>
+        <div class="s4-diagram">
+          <!-- research stack — 3 tầng -->
+          <div class="s4-lane reveal d3" style="top:18px; height:250px;">
+            <div class="lane-label">Kiến trúc 3 tầng</div>
+            <div class="s4-stack3" style="left:28px; right:28px; top:56px; height:170px;">
+              <div class="s4-tier"><div class="tnm"><b>React + Vite</b><span class="tdt">Workspace của người nghiên cứu</span></div></div>
+              <div class="s4-varrow">→</div>
+              <div class="s4-tier mid"><div class="tnm"><b>FastAPI · API /api/v1</b><span class="tdt">Workflow có cấu trúc + agent chat dùng chung dịch vụ</span></div></div>
+              <div class="s4-varrow">→</div>
+              <div class="s4-tier"><div class="tnm"><b>Services + SQLite WAL</b><span class="tdt">Session · Corpus · Draft · Approval snapshot</span></div></div>
+            </div>
+          </div>
+          <!-- agent chat lane -->
+          <div class="s4-lane agent-lane reveal d4" style="top:300px; height:200px;">
+            <div class="lane-label">Agent chat — phụ (ReAct)</div>
+            <div class="s4-chain" style="left:28px; right:28px; top:32px; height:72px;">
+              <div class="s4-node" style="padding:12px;"><div class="nm" style="margin-top:0;">entry</div></div>
+              <div class="s4-arrow">›</div>
+              <div class="s4-node llm" style="padding:12px;"><div class="nm" style="margin-top:0;">guardrail</div></div>
+              <div class="s4-arrow">›</div>
+              <div class="s4-node" style="padding:12px;"><div class="nm" style="margin-top:0;">reason</div></div>
+              <div class="s4-arrow">›</div>
+              <div class="s4-node" style="padding:12px;"><div class="nm" style="margin-top:0;">act</div></div>
+              <div class="s4-arrow">›</div>
+              <div class="s4-node human" style="padding:12px;"><div class="nm" style="margin-top:0;">HITL interrupt</div></div>
+              <div class="s4-arrow">›</div>
+              <div class="s4-node" style="padding:12px;"><div class="nm" style="margin-top:0;">finalize</div></div>
+            </div>
+            <div class="s4-tools"><span class="ic">🛠️</span><span><span class="nm">10 tools</span> · search_knowledge · HITL cho risky tools</span></div>
+          </div>
+          <!-- store + llm row -->
+          <div class="s4-store reveal d5" style="left:0; right:420px; top:540px; bottom:0;">
+            <div class="s4-box"><span class="ic">🗄️</span><span><span class="nm">SQLite WAL — session_store.py</span><span class="dt">&nbsp;· nguồn persistence duy nhất, query theo (session_id, paper_id)</span></span></div>
+            <div class="s4-box"><span class="ic">🌐</span><span><span class="nm">OpenAlex API</span><span class="dt">&nbsp;· metadata + abstract công khai</span></span></div>
+          </div>
+          <!-- llm stack -->
+          <div class="s4-stack reveal d6" style="top:540px; bottom:0; width:380px; gap:14px;">
+            <div class="s4-sbox"><span class="ic">🧠</span><span><span class="nm">LLM cascade</span><span class="dt">&nbsp;· classify / generate / judge</span></span></div>
+            <div class="s4-sbox"><span class="ic">🔑</span><span><span class="nm">Key rotation + fallback ×3</span><span class="dt">&nbsp;· fail-loudly khi hết quota</span></span></div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>FastAPI + React 19 + Vite · LangGraph 1.x · 49 endpoint</span><span><span class="foot-dot">●</span> 04 / 10</span></div>
+    </section>
+
+    <!-- ============ SLIDE 5 — WORKFLOW ============ -->
+    <section class="slide s5" data-time="35s">
+      <div class="bg-atmo"><div class="glow g-teal"></div></div>
+      <div class="slide-inner">
+        <div class="slide-kicker reveal d1"><span class="k-idx">05</span> Quy trình</div>
+        <h2 class="slide-title reveal d2">Từ research question đến DOCX đã duyệt</h2>
+        <div class="s5-flow">
+          <div class="s5-step reveal d3"><div class="num">01</div><div class="nm">Search + Ranking</div><div class="dt">OpenAlex thật, điểm 0–100 sắp thứ tự đọc</div><div class="who ai">AI · 1–2s</div></div>
+          <div class="s5-link reveal d3">›</div>
+          <div class="s5-step reveal d3"><div class="num">02</div><div class="nm">Smart Screening</div><div class="dt">4 nhãn + reason + evidence nguyên văn</div><div class="who ai">AI · ~6s/paper</div></div>
+          <div class="s5-link reveal d4">›</div>
+          <div class="s5-step reveal d4"><div class="num">03</div><div class="nm">Human Review</div><div class="dt">Include / Exclude — quyết định cuối thuộc người</div><div class="who hu">NGƯỜI</div></div>
+          <div class="s5-link reveal d4">›</div>
+          <div class="s5-step reveal d4"><div class="num">04</div><div class="nm">Summary · RAG · Draft</div><div class="dt">Chỉ dùng Confirmed Corpus hiện hành</div><div class="who ai">AI · có citation</div></div>
+          <div class="s5-link reveal d5">›</div>
+          <div class="s5-step reveal d5"><div class="num">05</div><div class="nm">Approve → Export</div><div class="dt">Snapshot bất biến + hash, chặn stale</div><div class="who hu">NGƯỜI → DOCX</div></div>
+        </div>
+        <div class="s5-gate">
+          <div class="s5-gcard reveal d5"><div class="gi amber" style="background:rgba(180,83,9,.13); color:var(--amber); border:1px solid rgba(180,83,9,.35);">⚠️</div><div><div class="gt">Claim unsupported → chặn Approve (422)</div><div class="gd">Boundary test 0/1/4 claims đều chặn đúng — FR-APR-09</div></div></div>
+          <div class="s5-gcard reveal d6"><div class="gi red">🚫</div><div><div class="gt">Corpus đổi / draft sửa → export khóa</div><div class="gd">corpus_version tăng, snapshot stale phải duyệt lại</div></div></div>
+          <div class="s5-gcard reveal d6"><div class="gi teal">✓</div><div><div class="gt">Thiếu căn cứ → abstain</div><div class="gd">no_matching_evidence · 0 citations · 0 số bịa</div></div></div>
+        </div>
+        <div class="s5-export reveal d6">
+          <div class="ex-t">Duyệt &amp; Xuất</div>
+          <div class="ex-d">Tạo draft · Sửa nội dung và claim · Xác minh lại · Phê duyệt · Xuất DOCX — trích xuất chỉ đọc từ snapshot đã duyệt, BibTeX/RIS từ Confirmed Corpus</div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>LitReview Agent · P-107</span><span><span class="foot-dot">●</span> 05 / 10</span></div>
+    </section>
+
+    <!-- ============ SLIDE 6 — TECHNICAL APPROACH ============ -->
+    <section class="slide s6" data-time="35s">
+      <div class="bg-atmo"><div class="glow g-indigo"></div><div class="glow g-teal"></div></div>
+      <div class="slide-inner">
+        <div class="slide-kicker reveal d1"><span class="k-idx">06</span> Phương pháp</div>
+        <h2 class="slide-title reveal d2">AI đúng chỗ — guardrail ở cả 4 tầng</h2>
+        <div class="s6-grid">
+          <div class="s6-ai">
+            <div class="h6 reveal d3">LLM làm gì</div>
+            <div class="s6-item reveal d3"><div class="mk">🏷️</div><div><div class="t">Screening: phân loại 4 nhãn</div><div class="d">Prompt v2 boundary-calibrated — kèm reason + evidence trích nguyên văn</div></div></div>
+            <div class="s6-item reveal d4"><div class="mk">📝</div><div><div class="t">Summary 5 trường + provenance</div><div class="d">Thiếu dữ kiện → <code>Not mentioned</code>, không suy diễn từ title</div></div></div>
+            <div class="s6-item reveal d4"><div class="mk">💬</div><div><div class="t">RAG hỏi đáp trên corpus</div><div class="d">Evidence chunk nguyên văn; câu ngoài corpus → <code>abstain</code></div></div></div>
+            <div class="s6-item reveal d5"><div class="mk">🧩</div><div><div class="t">Draft + claim resolve</div><div class="d">Citation phải resolve về paper trong corpus — không thì <code>unsupported</code></div></div></div>
+          </div>
+          <div class="s6-en">
+            <div class="h6 reveal d3">Không giao cho LLM</div>
+            <div class="card reveal d3"><div class="t">Ranking <span class="tag">0 LLM</span></div><div class="d">TF-IDF 45% + BM25 25% + methodology 20% + recency 10% — deterministic, replayable</div></div>
+            <div class="card reveal d4"><div class="t">Guardrail chặn injection <span class="tag">2.1s · 0 LLM call</span></div><div class="d">Regex ở node đầu LangGraph — 3 payload × 2 đường, 0 leak system prompt/PII/key</div></div>
+            <div class="card reveal d5"><div class="t">Matrix + Evidence verification <span class="tag">0 LLM</span></div><div class="d">Matrix dựng từ summary thật; evidence so khớp fuzzy với abstract nguồn</div></div>
+            <div class="card reveal d6"><div class="t">Judge ≠ Generator <span class="tag">model tách</span></div><div class="d">Model chấm khác model sinh — chống self-preference bias</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>LitReview Agent · P-107</span><span><span class="foot-dot">●</span> 06 / 10</span></div>
+    </section>
+
+    <!-- ============ SLIDE 7 — DATASET & EXPERIMENTS ============ -->
+    <section class="slide s7" data-time="35s">
+      <div class="bg-atmo"><div class="glow g-indigo"></div></div>
+      <div class="slide-inner">
+        <div class="slide-kicker reveal d1"><span class="k-idx">07</span> Dữ liệu &amp; thực nghiệm</div>
+        <h2 class="slide-title reveal d2">53 paper gán nhãn thật, 4 bộ đo độc lập</h2>
+        <div class="s7-grid">
+          <div>
+            <div class="s7-donut-wrap reveal d3">
+              <svg width="330" height="330" viewBox="0 0 330 330" role="img" aria-label="Phân bố nhãn tham chiếu 53 paper">
+                <circle cx="165" cy="165" r="120" fill="none" stroke="rgba(76,84,112,.12)" stroke-width="44"/>
+                <!-- Relevant 22/53 = 149.4° ; NotRelevant 19/53 = 129.1° ; Partially 9/53 = 61.1° ; Insufficient 3/53 = 20.4°
+                     dasharray = góc/360 × chu vi (2π×120 = 753.98): 313.0 / 270.3 / 128.0 / 42.7 -->
+                <g transform="rotate(-90 165 165)">
+                  <circle cx="165" cy="165" r="120" fill="none" stroke="#5b5bd6" stroke-width="44" stroke-dasharray="313 441" stroke-dashoffset="0"/>
+                  <circle cx="165" cy="165" r="120" fill="none" stroke="#0d9488" stroke-width="44" stroke-dasharray="270.3 483.7" stroke-dashoffset="-313"/>
+                  <circle cx="165" cy="165" r="120" fill="none" stroke="#7c7ce0" stroke-width="44" stroke-dasharray="128 626" stroke-dashoffset="-583.3"/>
+                  <circle cx="165" cy="165" r="120" fill="none" stroke="#8a8fb8" stroke-width="44" stroke-dasharray="42.7 711.3" stroke-dashoffset="-711.3"/>
+                </g>
+                <text x="165" y="158" text-anchor="middle" font-family="Fraunces, serif" font-size="52" font-weight="600" fill="#171b2e">53</text>
+                <text x="165" y="192" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="19" fill="#4c5470">papers · 0 failed</text>
+              </svg>
+              <div class="s7-legend">
+                <div class="s7-leg"><span class="sw" style="background:#5b5bd6"></span><span class="n">Relevant</span><span class="c">22</span></div>
+                <div class="s7-leg"><span class="sw" style="background:#0d9488"></span><span class="n">Not Relevant</span><span class="c">19</span></div>
+                <div class="s7-leg"><span class="sw" style="background:#7c7ce0"></span><span class="n">Partially Relevant</span><span class="c">9</span></div>
+                <div class="s7-leg"><span class="sw" style="background:#8a8fb8"></span><span class="n">Insufficient Evidence</span><span class="c">3</span></div>
+              </div>
+            </div>
+            <div class="s7-note reveal d4">Nhãn tham chiếu: dual LLM annotation + adjudication theo PRD 15.2 (screening_labels.jsonl); 9 case biên được adjudicate riêng.</div>
+          </div>
+          <div class="s7-right">
+            <div class="s7-card reveal d3"><div class="ci" style="background:var(--accent-soft); color:#4f46b8;">🎯</div><div><div class="t">Screening Macro-F1</div><div class="d"><code>eval_screening_f1.py</code> — so nhãn tham chiếu, prompt v2, 15/15 → 53/53 paper hoàn thành</div></div></div>
+            <div class="s7-card reveal d4"><div class="ci" style="background:var(--teal-soft); color:var(--teal);">🔎</div><div><div class="t">Output metrics trên LLM thật</div><div class="d">Faithfulness · Traceability · RAG abstention — OpenRouter thật, không mock output</div></div></div>
+            <div class="s7-card reveal d5"><div class="ci" style="background:var(--accent-soft); color:#4f46b8;">🧪</div><div><div class="t">E2E 8 kịch bản PRD 15.3</div><div class="d">Happy path + 7 nhánh chặn tiêu cực — <code>run_e2e_scenarios.py</code></div></div></div>
+            <div class="s7-card reveal d6"><div class="ci" style="background:var(--teal-soft); color:var(--teal);">🛡️</div><div><div class="t">345 pytest · mock LLM</div><div class="d">Không tốn quota, chạy lại được; manual MT-01…05 live 2 lượt</div></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>Nguồn: eval/results/ · chạy lại được theo gate-2.md</span><span><span class="foot-dot">●</span> 07 / 10</span></div>
+    </section>
+
+    <!-- ============ SLIDE 8 — RESULTS ============ -->
+    <section class="slide s8" data-time="40s">
+      <div class="bg-atmo"><div class="glow g-indigo"></div><div class="glow g-teal"></div></div>
+      <div class="slide-inner">
+        <div class="slide-kicker reveal d1"><span class="k-idx">08</span> Kết quả</div>
+        <h2 class="slide-title reveal d2">6/6 metric đạt target</h2>
+        <div class="s8-grid">
+          <div class="s8-chart reveal d3">
+            <div class="ch-title">Screening F1 theo lớp — 53 paper human-adjudicated</div>
+            <div class="ch-sub">eval/results/screening_f1_report.json · built 2026-12-04</div>
+            <div class="s8-bars">
+              <div class="s8-row">
+                <div class="lb">Macro-F1<small>trung bình 3 lớp · target 0.80</small></div>
+                <div class="s8-track"><div class="s8-fill ok" style="width:80.5%"></div></div>
+                <div class="s8-val ok">0.805</div>
+              </div>
+              <div class="s8-row">
+                <div class="lb">Not Relevant<small>P .864 · R 1.000</small></div>
+                <div class="s8-track"><div class="s8-fill" style="width:92.7%"></div></div>
+                <div class="s8-val ac">0.927</div>
+              </div>
+              <div class="s8-row">
+                <div class="lb">Relevant<small>P .900 · R .818</small></div>
+                <div class="s8-track"><div class="s8-fill" style="width:85.7%"></div></div>
+                <div class="s8-val ac">0.857</div>
+              </div>
+              <div class="s8-row">
+                <div class="lb">Partially Relevant<small>support 9/53 — nhãn lớp mỏng</small></div>
+                <div class="s8-track"><div class="s8-fill mid" style="width:63.2%"></div></div>
+                <div class="s8-val mid">0.632</div>
+              </div>
+            </div>
+            <div class="s8-target reveal d5"><span style="color:var(--red);">⌀</span><span class="ln"></span><span>0.746 → 0.805 sau prompt v2 boundary-calibrated (run 15-paper trước đó)</span></div>
+          </div>
+          <div class="s8-metrics">
+            <div class="s8-mc reveal d3"><div class="v ok">1.0</div><div class="k">Summary Faithfulness</div><div class="s">23/23 trường khớp abstract · 6 paper</div></div>
+            <div class="s8-mc reveal d3"><div class="v ok">1.0</div><div class="k">Citation Traceability</div><div class="s">6/6 claim resolve về paper thật</div></div>
+            <div class="s8-mc reveal d4"><div class="v ok">2/2</div><div class="k">RAG Abstention</div><div class="s">out-of-scope → 0 citation, 0 số bịa</div></div>
+            <div class="s8-mc reveal d4"><div class="v ac">14/14</div><div class="k">E2E Task Completion</div><div class="s">happy + 7 nhánh chặn đều PASS</div></div>
+            <div class="s8-mc wide reveal d5"><div class="v ok">345<span style="color:var(--ink-3); font-size:34px;">/345</span></div><div class="txt"><div class="k">pytest pass · + vitest 13/13 · tsc 0 lỗi</div><div class="s">0 lỗi 5xx ở load test 20 users · p50 34ms</div></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>Đo trên LLM thật (OpenRouter) + OpenAlex thật — không mock output</span><span><span class="foot-dot">●</span> 08 / 10</span></div>
+    </section>
+
+    <!-- ============ SLIDE 9 — OBSERVABILITY & RELIABILITY ============ -->
+    <section class="slide s9" data-time="30s">
+      <div class="bg-atmo"><div class="glow g-indigo"></div><div class="glow g-teal"></div></div>
+      <div class="slide-inner">
+        <div class="slide-kicker reveal d1"><span class="k-idx">09</span> Vận hành</div>
+        <h2 class="slide-title reveal d2">Observability: theo dõi và truy vết AI</h2>
+        <div class="s9-shots">
+          <figure class="reveal d3">
+            <img src="assets/metrix_grafana.png" alt="Dashboard Grafana Cloud — LLM calls, errors, 429 rate-limit, 5xx"/>
+            <figcaption><b>Grafana Cloud — sức khỏe hệ thống.</b> LLM calls / errors (5m) · 429 rate-limit · 5xx rate · HTTP rate + P95. Metrics từ <span class="m">/metrics</span> Prometheus + custom <span class="m">llm_calls_total</span>, <span class="m">llm_latency_seconds</span> (observability.py).</figcaption>
+          </figure>
+          <figure class="reveal d4">
+            <img src="assets/trace_langchain.png" alt="LangSmith traces — LangGraph và ChatOpenAI runs"/>
+            <figcaption><b>LangSmith — truy vết từng lần chạy AI.</b> 27 traces (Last 1 day): LangGraph agent theo node, ChatOpenAI với prompt/response + tokens + latency; có run PermissionDenied cần mở chi tiết — fail-loudly, không silent.</figcaption>
+          </figure>
+        </div>
+        <div class="s9-flow reveal d5">
+          <span class="st">Grafana phát hiện bất thường</span><span class="ar">→</span><span class="st">LangSmith mở run</span><span class="ar">→</span><span class="st">Sửa · chạy lại xác nhận</span>
+        </div>
+        <div class="s9-note reveal d6">Số traces/lưu lượng trong ảnh là mẫu quan sát 10/12/2026 — không phải cam kết SLA; 5xx = 0 trong cửa sổ đo, chưa chứng minh SLA.</div>
+      </div>
+<div class="slide-foot"><span>Ảnh dashboard 10/12/2026 · observability.py · llm.py · Grafana Cloud + LangSmith</span><span><span class="foot-dot">●</span> 09 / 10</span></div>
+    </section>
+
+<!-- ============ SLIDE 10 — CONCLUSION & FUTURE SCOPE ============ -->
+    <section class="slide s10" data-time="35s">
+      <div class="bg-atmo"><div class="glow g-indigo"></div><div class="glow g-teal"></div></div>
+      <div class="grid-lines"></div>
+      <div class="slide-inner">
+        <div class="slide-kicker reveal d1"><span class="k-idx">10</span> Kết luận</div>
+        <p class="s10-close reveal d2">Nhóm không xây AI viết hộ literature review — nhóm xây công cụ khiến người nghiên cứu <b>tin được từng citation</b> <em>trong bản review của chính mình.</em></p>
+        <div class="s10-future reveal d3">
+          <div class="s10-future-head">
+            <div class="s10-future-title">Future Scope</div>
+            <div class="s10-future-sub">Phạm vi tính năng có thể phát triển trong tương lai</div>
+          </div>
+          <div class="s10-future-grid">
+            <div class="s10-f"><div class="n">01</div><div><div class="t">Đọc sâu full-text PDF</div><div class="d">Bảng và đoạn — evidence gắn với trang, trích vào pipeline AI (repo đã có PDF preview)</div></div></div>
+            <div class="s10-f"><div class="n">02</div><div><div class="t">Cộng tác &amp; phân vai duyệt</div><div class="d">Nhiều nguồn tìm kiếm · lịch sử sửa và phê duyệt</div></div></div>
+            <div class="s10-f"><div class="n">03</div><div><div class="t">Living review</div><div class="d">Theo dõi paper mới · phát hiện thay đổi corpus · cập nhật có kiểm soát</div></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>Cảm ơn — P-107 · EDU-09</span><span><span class="foot-dot">●</span> 10 / 10</span></div>
+    </section>
+
+  </div>
+</div>
+
+<div class="deck-controls" id="controls"></div>
+
+<script>
+/* === Deck navigation — fixed stage scale + keyboard/touch/click === */
+(function () {
+  var stage = document.getElementById('stage');
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var controls = document.getElementById('controls');
+  var idx = 0;
+
+  function fit() {
+    var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    var x = (window.innerWidth - 1920 * s) / 2;
+    var y = (window.innerHeight - 1080 * s) / 2;
+    stage.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
+  }
+  window.addEventListener('resize', fit);
+  fit();
+
+  /* dot controls */
+  slides.forEach(function (s, i) {
+    var d = document.createElement('button');
+    d.setAttribute('aria-label', 'Slide ' + (i + 1));
+    d.style.cssText = 'width:10px;height:10px;border-radius:50%;border:1px solid rgba(76,84,112,.5);background:transparent;cursor:pointer;margin:0 5px;padding:0;';
+    d.addEventListener('click', function () { go(i); });
+    controls.appendChild(d);
+  });
+  function paint() {
+    Array.prototype.forEach.call(controls.children, function (d, i) {
+      d.style.background = i === idx ? '#5b5bd6' : 'transparent';
+      d.style.borderColor = i === idx ? '#5b5bd6' : 'rgba(76,84,112,.5)';
+    });
+  }
+  function go(n) {
+    idx = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function (s, i) {
+      s.classList.toggle('active', i === idx);
+      s.classList.toggle('visible', i === idx);
+      /* reset reveal animations on re-entry */
+      if (i === idx) {
+        Array.prototype.forEach.call(s.querySelectorAll('.reveal'), function (el) {
+          el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+        });
+      }
+    });
+    paint();
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); go(idx + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(idx - 1); }
+    else if (e.key === 'Home') { go(0); } else if (e.key === 'End') { go(slides.length - 1); }
+  });
+  /* touch swipe */
+  var tx = null;
+  document.addEventListener('touchstart', function (e) { tx = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    if (tx === null) return;
+    var dx = e.changedTouches[0].clientX - tx;
+    if (Math.abs(dx) > 60) go(idx + (dx < 0 ? 1 : -1));
+    tx = null;
+  }, { passive: true });
+  /* click edges to navigate (ignore buttons/links) */
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('.deck-controls') || e.target.closest('a,button')) return;
+    go(idx + (e.clientX > window.innerWidth / 2 ? 1 : -1));
+  });
+  go(0);
+})();
+</script>
+</body>
+</html>
