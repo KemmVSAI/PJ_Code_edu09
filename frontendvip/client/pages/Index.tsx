@@ -15,6 +15,7 @@ import { toast } from "sonner";
 
 import { RecentProjects } from "@/components/dashboard/RecentProjects";
 import { GradientBackground } from "@/components/GradientBackground";
+import { Constellation } from "@/components/Constellation";
 import { LucianEmptyState } from "@/components/dashboard/LucianEmptyState";
 import { SessionsTable } from "@/components/dashboard/SessionsTable";
 import { type StatItem, StatCards } from "@/components/dashboard/StatCards";
@@ -194,6 +195,7 @@ export default function Index() {
         aria-labelledby="dashboard-heading"
       >
         <GradientBackground className="dashboard-hero-gradient" />
+        <Constellation className="hero-stars" />
         <div className="relative z-10 max-w-4xl py-2">
           <h1
             id="dashboard-heading"

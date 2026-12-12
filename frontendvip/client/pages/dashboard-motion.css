@@ -1,3 +1,31 @@
+.dashboard-page .dashboard-sessions-empty {
+  position: relative;
+  isolation: isolate;
+}
+
+.dashboard-page .dashboard-sessions-empty::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(hsl(var(--primary) / 0.24) 1px, transparent 1.5px) center /
+      20px 20px,
+    repeating-radial-gradient(
+      ellipse at center,
+      transparent 0 44px,
+      hsl(var(--primary) / 0.09) 45px,
+      transparent 46px
+    ),
+    linear-gradient(
+      115deg,
+      hsl(var(--primary) / 0.09),
+      hsl(184 75% 54% / 0.08)
+    );
+  mask-image: linear-gradient(90deg, black, transparent 34% 66%, black);
+}
+
 .dashboard-page .dashboard-create-button,
 .dashboard-page .u440 .u440-go {
   border-color: hsl(var(--primary) / 0.28);
