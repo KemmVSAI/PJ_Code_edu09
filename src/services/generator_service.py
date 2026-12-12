@@ -449,6 +449,18 @@ async def generate_draft(
             ):
                 raise ValueError("Model generated an unverified research-gap statement")
             claims = _resolve_claim_citations(out.claims, papers, summaries)
+            if (
+                attempt == 0
+                and sum(bool(p.abstract) for p in papers) > 1
+                and re.search(r"compare|comparison|so sánh|đối chiếu", research_question, re.IGNORECASE)
+            ):
+                covered = {pid for claim in claims for pid in claim["paper_ids"]}
+                if len(covered) < 2:
+                    prompt += (
+                        "\nThe previous draft used fewer than two studies. Compare other relevant studies "
+                        "and cite their original evidence. Do not cite irrelevant studies to meet a quota."
+                    )
+                    continue
             # Negative claim (user report 05/12): phân loại gap_note TRƯỚC NLI —
             # NLI không chấm gap_note (không thể verify bằng verbatim evidence).
             claims = _apply_gap_note_to_negative_claims(claims)
@@ -470,7 +482,12 @@ async def generate_draft(
             last_error = f"Schema validation failed (attempt {attempt + 1}): {exc.error_count()} error(s)"
             logger.warning("generate: %s", last_error)
         except Exception as exc:  # noqa: BLE001
-            last_error = f"LLM error (attempt {attempt + 1}): {exc}"
+            if "unverified research-gap" in str(exc):
+                last_error = "Model generated an unverified research-gap statement"
+            elif "timeout" in str(exc).lower():
+                last_error = "Draft generation timeout"
+            else:
+                last_error = "AI service unavailable. Please retry."
             logger.warning("generate: %s", last_error)
 
     return {
