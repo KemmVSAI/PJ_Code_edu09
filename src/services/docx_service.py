@@ -7,7 +7,7 @@ Quy tắc bắt buộc (PRD):
 - References từ Paper Metadata; trường thiếu hiển thị "not available" (FR-GEN-07).
 - Mỗi file DOCX tạo một Export Record với export_file_hash riêng (hash binary
   file — không thay thế approved_content_hash trên canonical content).
-- Citation style duy nhất: APA 7 (FR-GEN-09).
+- Danh mục mặc định APA 7, có thể chọn IEEE hoặc BibTeX. Nội dung đã duyệt giữ nguyên.
 """
 
 from __future__ import annotations
@@ -18,6 +18,9 @@ import logging
 
 from docx import Document
 from docx.shared import Pt
+
+from src.models.schemas import PaperOut
+from src.services.bibtex_service import build_bibtex
 
 logger = logging.getLogger("ai20k.docx")
 
@@ -89,6 +92,8 @@ def build_docx(
     research_question: str,
     snapshot: dict,
     papers_by_id: dict[str, dict],
+    *,
+    reference_format: str = "apa",
 ) -> bytes:
     """Sinh DOCX từ Approval Snapshot — KHÔNG gọi LLM (FR-APR-05).
 
@@ -129,9 +134,26 @@ def build_docx(
     doc.add_heading("References", level=1)
     if not papers_by_id:
         doc.add_paragraph("(Không có paper nào được trích dẫn).")
-    for paper_id in sorted(papers_by_id):
-        paper = papers_by_id[paper_id]
-        doc.add_paragraph(_apa7_reference(paper), style="List Bullet")
+    if papers_by_id:
+        doc.add_paragraph("Sources: abstract or metadata only. No full text was used.")
+    if reference_format == "bibtex":
+        doc.add_paragraph(build_bibtex([PaperOut.model_validate(p) for p in papers_by_id.values()]))
+    elif reference_format == "ieee":
+        # Follow the order of cited papers, then list uncited corpus entries.
+        cited = [pid for claim in claims for pid in claim.get("paper_ids", []) if pid in papers_by_id]
+        for number, pid in enumerate(dict.fromkeys([*cited, *papers_by_id]), 1):
+            paper = papers_by_id[pid]
+            parts = [
+                ", ".join(paper.get("authors") or []),
+                f'“{paper.get("title") or "(no title)"}”',
+                paper.get("venue"),
+                str(paper.get("year") or ""),
+                f'doi: {paper["doi"]}' if paper.get("doi") else "",
+            ]
+            doc.add_paragraph(f"[{number}] " + ", ".join(part for part in parts if part) + ".")
+    else:
+        for paper_id in sorted(papers_by_id):
+            doc.add_paragraph(_apa7_reference(papers_by_id[paper_id]), style="List Bullet")
 
     buf = io.BytesIO()
     doc.save(buf)

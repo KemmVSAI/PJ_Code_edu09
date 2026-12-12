@@ -508,6 +508,10 @@ class ApproveRequest(BaseModel):
     draft_id: int
 
 
+class ExportRequest(ApproveRequest):
+    reference_format: Literal["apa", "ieee", "bibtex"] = "apa"
+
+
 class ApproveResponse(BaseModel):
     approval_id: int
     session_id: str

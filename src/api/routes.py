@@ -1277,6 +1277,7 @@ async def verify_claims(session_id: str, request: DraftIdRequest, http: Request)
 from src.models.schemas import (  # noqa: E402
     ApproveRequest,
     ApproveResponse,
+    ExportRequest,
     ExportResponse,
 )
 from src.services import docx_service  # noqa: E402
@@ -1363,7 +1364,7 @@ async def get_exports(session_id: str, approval_id: int, http: Request):
 
 
 @router.post("/export", response_model=ExportResponse)
-async def export_docx(request: ApproveRequest, http: Request):
+async def export_docx(request: ExportRequest, http: Request):
     """Sinh file DOCX từ Approval Snapshot (FR-APR-04/05).
 
     Điều kiện đồng thời (FR-APR-04): draft Approved; snapshot Active; canonical
@@ -1389,14 +1390,12 @@ async def export_docx(request: ApproveRequest, http: Request):
 
     # Sinh DOCX từ SNAPSHOT (không phải draft hiện hành) — FR-APR-05
     corpus = session_store.get_corpus(request.session_id)
-    papers_by_id = {
-        p.paper_id: {"title": p.title, "authors": p.authors, "year": p.year, "venue": p.venue, "doi": p.doi}
-        for p in corpus
-    }
+    papers_by_id = {p.paper_id: p.model_dump() for p in corpus}
     docx_bytes = docx_service.build_docx(
         session["research_question"],
         approval["approved_content_snapshot"],
         papers_by_id,
+        reference_format=request.reference_format,
     )
     file_name = docx_service.export_file_name(approval["approval_id"], request.session_id)
     record = session_store.save_export_record(approval["approval_id"], file_name, docx_service.file_hash(docx_bytes))
