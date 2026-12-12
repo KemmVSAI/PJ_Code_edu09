@@ -167,4 +167,7 @@ async def summarize_paper(paper: PaperOut, language: str = "en") -> dict:
             logger.warning("summary %s: %s", paper.paper_id, last_error)
 
     status = "timeout" if "timeout" in last_error.lower() else "failed"
-    return {"summary_status": status, "summary_error": last_error}
+    return {
+        "summary_status": status,
+        "summary_error": "Chưa tạo được tóm tắt. Vui lòng thử lại." if language == "vi" else "Please retry summarization.",
+    }
