@@ -3,6 +3,7 @@ import { Outlet, useLocation } from "react-router-dom";
 
 import { useTranslation } from "@/i18n";
 import { GradientBackground } from "@/components/GradientBackground";
+import { Constellation } from "@/components/Constellation";
 
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { Logo } from "./Logo";
@@ -49,6 +50,7 @@ export function AuthLayout() {
           className="pointer-events-none absolute -bottom-64 -left-40 size-[36rem] rounded-full bg-indigo-500/15"
         />
 
+        <Constellation className="sky" />
         <div className="relative">
           <Logo className="text-white" />
         </div>
@@ -74,6 +76,7 @@ export function AuthLayout() {
         className={`relative isolate flex h-full min-h-0 w-full flex-col overflow-x-hidden overflow-y-auto overscroll-contain bg-background px-5 py-5 transition-transform motion-reduce:transition-none sm:px-10 lg:absolute lg:inset-y-0 lg:right-0 lg:w-1/2 lg:px-10 xl:px-14 [@media(max-height:780px)]:py-3 ${isRegister ? "lg:-translate-x-full" : "lg:translate-x-0"}`}
       >
         <GradientBackground className="auth-gradient" />
+        <Constellation className="compact lg:hidden" />
         <div className="auth-floating-dots" aria-hidden="true">
           {Array.from({ length: 9 }, (_, index) => (
             <span key={index} />
