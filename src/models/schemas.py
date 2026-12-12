@@ -386,6 +386,7 @@ SummaryStatus = Literal["pending", "processing", "completed", "failed", "timeout
 
 
 class SummaryFieldOut(BaseModel):
+    source_quote: str = ""
     value: str = ""
     not_mentioned: bool = True
     provenance: str = ""

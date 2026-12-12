@@ -32,6 +32,7 @@ ABSTRACT_WORD_LIMIT = 2000
 
 
 class SummaryField(BaseModel):
+    source_quote: str = ""
     value: str = Field(..., description="Nội dung trích từ nguồn, hoặc chuỗi not-mentioned")
     not_mentioned: bool = Field(..., description="True nếu nguồn không đề cập")
     provenance: str = Field(..., description="Nguồn cụ thể: 'abstract' hoặc tên trường metadata")
@@ -60,16 +61,18 @@ Abstract:
 
 Return EXACTLY one JSON object (no markdown):
 {{
-  "research_objective": {{"value": "...", "not_mentioned": false, "provenance": "abstract"}},
-  "methodology": {{"value": "...", "not_mentioned": false, "provenance": "abstract"}},
-  "dataset": {{"value": "...", "not_mentioned": false, "provenance": "abstract"}},
-  "results": {{"value": "...", "not_mentioned": false, "provenance": "abstract"}},
-  "limitations": {{"value": "...", "not_mentioned": false, "provenance": "abstract"}}
+  "research_objective": {{"value": "...", "not_mentioned": false, "provenance": "abstract", "source_quote": "..."}},
+  "methodology": {{"value": "...", "not_mentioned": false, "provenance": "abstract", "source_quote": "..."}},
+  "dataset": {{"value": "...", "not_mentioned": false, "provenance": "abstract", "source_quote": "..."}},
+  "results": {{"value": "...", "not_mentioned": false, "provenance": "abstract", "source_quote": "..."}},
+  "limitations": {{"value": "...", "not_mentioned": false, "provenance": "abstract", "source_quote": "..."}}
 }}
 
 Rules:
 - Field with no information in the source: value = "{not_mentioned}", not_mentioned = true,
   provenance still records the source consulted (e.g. "abstract").
+- source_quote must be an exact original sentence copied from the Abstract supporting this value.
+  Use an empty string if no sentence supports it. Never translate source_quote.
 - value must be a CONCISE quote/paraphrase of wording in the abstract; no added interpretation.
 - For source_type = metadata_only (no abstract): the 4 fields Methodology, Dataset,
   Results, Limitations MUST have not_mentioned = true (metadata alone is not sufficient basis).
@@ -150,6 +153,11 @@ async def summarize_paper(paper: PaperOut, language: str = "en") -> dict:
             }
             # Ép đúng thông điệp not-mentioned — LLM đôi khi điền value khác
             for f in fields.values():
+                quote = f["source_quote"].strip()
+                if f["not_mentioned"] or len(quote.split()) < 3 or quote not in paper.abstract:
+                    f["source_quote"] = ""
+                else:
+                    f["source_quote"] = quote
                 if f["not_mentioned"]:
                     f["value"] = NOT_MENTIONED_VI if language == "vi" else NOT_MENTIONED
             return {
