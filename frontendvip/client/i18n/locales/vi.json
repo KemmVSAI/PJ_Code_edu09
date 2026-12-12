@@ -451,7 +451,7 @@
     "errorDescription": "Yêu cầu hỏi đáp gặp lỗi kỹ thuật nên chưa truy xuất được tài liệu. Hãy thử lại; trạng thái chấp nhận bài được kiểm tra riêng ở bước Sàng lọc.",
     "aiSynthesis": "Tổng hợp AI",
     "sourcesCount": "{{count}} nguồn",
-    "toolTraceNote": "Phản hồi agent — tool trace trong analysis",
+    "toolTraceNote": "Câu trả lời chưa có trích dẫn nguồn.",
     "scopeNote": "Trợ lý chỉ trả lời trong phạm vi Research Question của session — không truy cập bài bên ngoài session.",
     "newConversation": "Hội thoại mới",
     "emptyTitle": "Bắt đầu với một câu hỏi nghiên cứu",

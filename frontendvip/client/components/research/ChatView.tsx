@@ -7,13 +7,7 @@ import {
   Table2,
   TriangleAlert,
 } from "lucide-react";
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from "react";
+import { useEffect, useMemo, useRef, type KeyboardEvent } from "react";
 
 import {
   getChatSuggestions,
@@ -189,10 +183,8 @@ function AssistantMessage({
     );
   }
 
-  const {
-    content: displayContent,
-    citations: resolvedCitations,
-  } = normalizeInlineCitations(message.content, message.citations);
+  const { content: displayContent, citations: resolvedCitations } =
+    normalizeInlineCitations(message.content, message.citations);
 
   return (
     <article className="research-chat-message rounded-xl border border-border bg-card p-5 shadow-card">
@@ -245,7 +237,7 @@ export function ChatView({
   } = workspace;
   const collectedCount = collectedPapers.length;
   const composerRef = useRef<HTMLFormElement>(null);
-  const [waitingSeconds, setWaitingSeconds] = useState(0);
+
   const latestMessage = messages[messages.length - 1];
   const loadingMessage =
     latestMessage?.role === "assistant" && latestMessage.status === "loading"
@@ -259,17 +251,6 @@ export function ChatView({
     );
     return () => cancelAnimationFrame(frame);
   }, [messages.length, latestMessage?.status]);
-
-  useEffect(() => {
-    if (!loadingMessage) return;
-    setWaitingSeconds(0);
-    const started = Date.now();
-    const timer = window.setInterval(
-      () => setWaitingSeconds(Math.floor((Date.now() - started) / 1000)),
-      1000,
-    );
-    return () => window.clearInterval(timer);
-  }, [loadingMessage?.id]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (
@@ -435,9 +416,6 @@ export function ChatView({
               />
               <span>
                 {loadingMessage.progressLabel || t("chat.waitingStatus")}
-              </span>
-              <span className="text-muted-foreground">
-                {t("chat.waitingSeconds", { seconds: waitingSeconds })}
               </span>
             </p>
           )}

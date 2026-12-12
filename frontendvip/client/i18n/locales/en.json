@@ -451,7 +451,7 @@
     "errorDescription": "A technical error prevented this answer from retrieving documents. Retry; paper acceptance is checked separately in Screening.",
     "aiSynthesis": "AI synthesis",
     "sourcesCount": "{{count}} source(s)",
-    "toolTraceNote": "Agent response — tool trace in analysis",
+    "toolTraceNote": "No source citations in this answer.",
     "scopeNote": "The assistant answers within the session's Research Question — it does not access papers outside the session.",
     "newConversation": "New conversation",
     "emptyTitle": "Start with a research question",

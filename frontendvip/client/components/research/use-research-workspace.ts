@@ -889,7 +889,8 @@ export function useResearchWorkspace(
         sessionId,
         // Streaming progress (feedback 03/12): label từ BE node — "AI đang đọc
         // corpus..." hiện trong bubble loading thay spinner tĩnh
-        (label) => {
+        (_stage, label) => {
+          if (localStorage.getItem("litreview.language") === "en") return;
           setMessages((previous) =>
             previous.map((message) =>
               message.id === assistantId
