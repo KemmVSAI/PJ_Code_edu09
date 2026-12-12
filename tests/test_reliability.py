@@ -115,7 +115,7 @@ class TestSessionIsolation:
             {
                 "content": "Draft for A",
                 "matrix": [],
-                "claims": [],
+                "claims": [{"claim_text": "Draft for A", "paper_ids": ["W1"], "support_status": "supported"}],
                 "unsupported_count": 0,
                 "corpus_version": get_session(s1)["corpus_version"],
             },
@@ -211,7 +211,7 @@ class TestStaleApproval:
             {
                 "content": "content v1",
                 "matrix": [],
-                "claims": [],
+                "claims": [{"claim_text": "content v1", "paper_ids": ["W1"], "support_status": "supported"}],
                 "unsupported_count": 0,
                 "corpus_version": v1,
             },

@@ -1301,6 +1301,8 @@ async def approve_draft(request: ApproveRequest, http: Request):
                 "unsupported claim(s) — fix or remove them first (FR-APR-09)"
             ),
         )
+    if result.get("error") == "empty_claims":
+        raise HTTPException(status_code=422, detail="Không thể duyệt bản nháp không có luận điểm. Hãy tạo lại bản nháp.")
     if result.get("error") == "empty_draft":
         raise HTTPException(
             status_code=422,

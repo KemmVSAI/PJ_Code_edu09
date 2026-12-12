@@ -235,3 +235,8 @@ async def test_claim_edit_is_unsupported_until_verified_and_can_be_removed(clien
     assert removed.status_code == 200
     assert removed.json()["claims"] == []
     assert removed.json()["unsupported_count"] == 0
+    approval = await client.post(
+        "/api/v1/draft/approve", json={"session_id": screened_session, "draft_id": draft["draft_id"]}
+    )
+    assert approval.status_code == 422
+    assert "luận điểm" in approval.json()["detail"]
