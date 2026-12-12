@@ -37,8 +37,13 @@ def build_bibtex(papers: list[PaperOut]) -> str:
             ("author", " and ".join("{" + a.replace("&", r"\&") + "}" for a in paper.authors) or "{Unknown}"),
             ("year", str(paper.year or "")),
             ("journal", "{" + paper.venue.replace("&", r"\&") + "}" if paper.venue else ""),
-            ("doi", paper.doi or ""),
-            ("url", f"https://doi.org/{paper.doi}" if paper.doi else paper.openalex_url),
+            ("doi", f"{{{_bibtex_escape(paper.doi)}}}" if paper.doi else ""),
+            (
+                "url",
+                f"{{https://doi.org/{_bibtex_escape(paper.doi)}}}"
+                if paper.doi
+                else ("{" + _bibtex_escape(paper.openalex_url) + "}" if paper.openalex_url else ""),
+            ),
         ]
         body = ",\n  ".join(f"{name} = {value}" for name, value in fields if value)
         entries.append((key, f"@article{{{key},\n  {body}\n}}"))

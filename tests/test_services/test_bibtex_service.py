@@ -28,7 +28,7 @@ class TestBuildBibtex:
         assert "author = {Nguyen A}" in out
         assert "year = 2024" in out
         assert "journal = {NeurIPS}" in out
-        assert "doi = 10.1/x" in out
+        assert "doi = {10.1/x}" in out
 
     def test_special_chars_escaped(self):
         out = build_bibtex([_paper(title='RAG & hallucination: a "study"')])
