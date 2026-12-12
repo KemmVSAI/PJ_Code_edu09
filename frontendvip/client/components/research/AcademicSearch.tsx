@@ -431,6 +431,16 @@ export function AcademicSearch({
             <Input
               id="academic-search-query"
               name="query"
+              onKeyDown={(event) => {
+                if (
+                  (event.ctrlKey || event.metaKey) &&
+                  event.key.toLowerCase() === "a" &&
+                  !event.altKey
+                ) {
+                  event.preventDefault();
+                  event.currentTarget.select();
+                }
+              }}
               value={searchForm.query}
               onChange={(event) => updateForm({ query: event.target.value })}
               placeholder={t("search.searchPlaceholder")}
