@@ -93,6 +93,16 @@ Một số ý đã có trong nhật ký: FB-17 ↔ #26 (claim phủ định), FB
 
 FB-26/29/31/35 yêu cầu tái kiểm tra verifier và evidence dù FB-10 từng được đánh dấu đã giải quyết. Đặc biệt FB-29 báo số liệu bịa và [P99] vẫn qua Approve/Export. Chưa xác nhận tái hiện hoặc bản sửa mới trong lần cập nhật tài liệu này.
 
+## 7. Đối chiếu ngày 12/12/2026
+
+Đã gộp 8 đoạn phản hồi vào 7 hồ sơ, trong đó 5 hồ sơ mới. Danh mục hiện có 19 hồ sơ và 50 ý riêng biệt. Xem [chi tiết và giới hạn kiểm chứng](product_feedback.md#đối-chiếu-ngày-12122026).
+
+| Ý | Thay đổi chính |
+|---|---|
+| FB-43–47 | Kiểm tra khoảng năm, đảo bộ lọc, thử lại dịch, xử lý 429, chọn văn bản và thông tin chuyển truy vấn. |
+| FB-48–50, FB-31–32, FB-34 | Điều chỉnh điểm khi thiếu abstract, gom yêu cầu, xử lý tiến độ, lỗi AI và nguồn thực tế. |
+| FB-35–38, FB-41–42 | Chặn phê duyệt rỗng, truy xuất đa nguồn và chọn định dạng danh mục DOCX. |
+
 ## Kết luận
 
 Mỗi thay đổi lớn của hệ thống đều truy được về một phản hồi cụ thể (người
