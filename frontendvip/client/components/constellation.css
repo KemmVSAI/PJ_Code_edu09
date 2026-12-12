@@ -1,0 +1,50 @@
+/* Lucian UX/UI Prompt #341 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#341 */
+.u341-cv {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.u341-cv.sky {
+  background:
+    radial-gradient(ellipse at 85% 15%, #695aff55, transparent 54%),
+    radial-gradient(ellipse at 15% 90%, #15bfd944, transparent 47%);
+  mask-image: radial-gradient(ellipse at 25% 50%, #0002 12%, black 73%);
+}
+
+.u341-cv.compact {
+  opacity: 0.48;
+}
+
+.u341-cv.hero-stars {
+  left: auto;
+  width: min(66%, 42rem);
+  z-index: 2;
+}
+
+.u341-cv.workspace-stars {
+  position: fixed;
+  z-index: -1;
+}
+
+.lucian-app-surface {
+  background-image:
+    radial-gradient(
+      ellipse at 95% 0%,
+      hsl(var(--primary) / 0.11),
+      transparent 48%
+    ),
+    radial-gradient(
+      ellipse at 20% 95%,
+      hsl(184 75% 54% / 0.09),
+      transparent 42%
+    );
+}
+
+@media (max-width: 767px) {
+  .u341-cv.hero-stars {
+    opacity: 0.46;
+  }
+}
