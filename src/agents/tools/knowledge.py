@@ -88,7 +88,7 @@ def search_knowledge(query: str) -> str:
             titles[paper.paper_id] = paper.title
             chunks_with_paper.extend(build_chunks(paper, session_id))
 
-        retrieved = keyword_retrieve(chunks_with_paper, effective_query, top_k=3)
+        retrieved = keyword_retrieve(chunks_with_paper, effective_query, top_k=10)
         if not retrieved:
             # Tầng 2 — semantic: TF-IDF cosine giữa query và từng chunk
             texts = [c.content for c in chunks_with_paper]
@@ -98,14 +98,17 @@ def search_knowledge(query: str) -> str:
                 key=lambda pair: -pair[0],
             )
             # Ngưỡng cosine thấp (>0.05) — chỉ loại chunk hoàn toàn không liên quan
-            retrieved = [(chunks_with_paper[i], score * 100) for score, i in scored[:3] if score > 0.05]
+            retrieved = [(chunks_with_paper[i], score * 100) for score, i in scored[:10] if score > 0.05]
             if not retrieved:
                 # Tầng 3 — context fallback: cả 2 tầng miss (từ ngữ query không
                 # xuất hiện trong abstract — giới hạn lexical của TF-IDF/BM25).
                 # Trả chunks đầu corpus với nhãn rõ để agent trả lời trung thực
                 # ("corpus không nói trực tiếp về X; các paper này về Y") —
                 # KHÔNG phải bịa: agent vẫn phải dẫn citation + nói giới hạn.
-                retrieved = [(chunks_with_paper[i], 0.0) for i in range(min(3, len(chunks_with_paper)))]
+                by_paper = {}
+                for chunk in chunks_with_paper:
+                    by_paper.setdefault(chunk.paper_id, chunk)
+                retrieved = [(chunk, 0.0) for chunk in list(by_paper.values())[:10]]
                 if not retrieved:
                     return "CORPUS_EMPTY: no chunks could be built from the corpus."
                 lines = []

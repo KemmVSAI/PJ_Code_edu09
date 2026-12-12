@@ -15,6 +15,7 @@ cả 2 đường đều lỗi (không bịa).
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Awaitable, Callable
 
 from src.agents.guardrails import guardrails
@@ -36,6 +37,8 @@ Tool trace:
 <instructions>
 WRITE THE ANSWER IN {output_language}. Use only facts from the tool trace. When facts are
 missing, say so. Confidence reflects actual certainty.
+For each factual claim from search_knowledge, copy its exact [cite:PAPER_ID_cN] marker from the trace.
+When comparing studies, cite multiple relevant papers. Never invent markers or disclose tool names.
 </instructions>
 <output_format>Match the FinalAnswer schema (answer, confidence, used_tools).</output_format>"""
 
@@ -113,15 +116,20 @@ def _make_finalize(generate_fn: GenerateFn | None, partial: bool):
         final = guardrails.validate_output(raw, FinalAnswer, source="finalize")
         guardrails.check_output_text(final.answer)  # leak system prompt/key -> raise
 
+        # Keep only source markers actually returned by the tools. Do not infer
+        # a citation from retrieval order when the answer did not cite a passage.
+        marker = r"\[cite:([^\]]+)\]"
+        allowed = {
+            cid for entry in state.get("tool_trace", []) for cid in re.findall(marker, str(entry.get("output", "")))
+        }
+        answer = re.sub(marker, lambda m: m[0] if m[1] in allowed else "", final.answer)
         if partial:
             warning = (
                 "\n\n[Trả lời một phần] Agent đã hết số vòng tối đa "
                 f"({state.get('max_iterations', 8)}) mà chưa đủ dữ kiện — "
                 "câu trả lời dựa trên dữ kiện thu thập được đến thời điểm này."
             )
-            answer = final.answer + warning
-        else:
-            answer = final.answer
+            answer += warning
 
         logger.info("finalize (partial=%s) confidence=%.2f", partial, final.confidence)
         return {"response": answer, "stage": "partial" if partial else "finalize"}
