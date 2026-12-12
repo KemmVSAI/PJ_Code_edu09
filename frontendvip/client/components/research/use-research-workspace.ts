@@ -3,6 +3,7 @@
  * Giữ nguyên interface `ResearchWorkspace` để các UI components chạy không đổi;
  * nguồn dữ liệu: API client (`./api` + `paper-adapter`).
  */
+import { invalidYearRange } from "@/lib/research-papers";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -723,7 +724,7 @@ export function useResearchWorkspace(
     (form: SearchForm, maxResults = 10) => {
       // Query rỗng → BE 422 (min_length=1) + toast xấu — chặn trước, giữ
       // trạng thái hiện tại (audit 01/12: nút Search không disabled khi trống).
-      if (!form.query.trim()) return;
+      if (!form.query.trim() || invalidYearRange(form)) return;
       const requestId = ++searchRequestId.current;
       setSearchForm(form);
       setActiveSearchId("pending");

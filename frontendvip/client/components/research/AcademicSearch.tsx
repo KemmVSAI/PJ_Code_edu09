@@ -1,3 +1,4 @@
+import { invalidYearRange, swapYears } from "@/lib/research-papers";
 import {
   AlertCircle,
   Check,
@@ -340,6 +341,7 @@ export function AcademicSearch({
     "relevance" | "ranking" | "recent" | "open" | "closed"
   >("relevance");
   const isLoading = search.status === "loading";
+  const invalidYears = invalidYearRange(searchForm);
   const activeFilters = countActiveFilters(searchForm);
 
   const updateForm = (patch: Partial<SearchForm>) =>
@@ -347,7 +349,7 @@ export function AcademicSearch({
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    runSearch(searchForm, maxResults);
+    if (!invalidYears && !isLoading) runSearch(searchForm, maxResults);
   };
 
   const resetFilters = () =>
@@ -438,7 +440,7 @@ export function AcademicSearch({
           </div>
           <Button
             type="submit"
-            disabled={isLoading || !searchForm.query.trim()}
+            disabled={isLoading || invalidYears || !searchForm.query.trim()}
             className="h-11 w-full px-5 sm:h-10 sm:w-auto"
           >
             {isLoading ? t("search.searching") : t("search.search")}
@@ -463,7 +465,13 @@ export function AcademicSearch({
           </Select>
         </div>
 
-        <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>
+        <p className="text-xs text-muted-foreground">
+          {t("search.privacyHint")}
+        </p>
+        <Collapsible
+          open={advancedOpen || invalidYears}
+          onOpenChange={setAdvancedOpen}
+        >
           <div className="flex items-center justify-between">
             <CollapsibleTrigger asChild>
               <Button
@@ -532,7 +540,12 @@ export function AcademicSearch({
                 value={searchForm.yearTo}
                 onValueChange={(value) => updateForm({ yearTo: value })}
               >
-                <SelectTrigger id="filter-year-to" className="h-9">
+                <SelectTrigger
+                  id="filter-year-to"
+                  aria-invalid={invalidYears}
+                  aria-describedby={invalidYears ? "year-error" : undefined}
+                  className="h-9"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -544,6 +557,25 @@ export function AcademicSearch({
                   ))}
                 </SelectContent>
               </Select>
+              {invalidYears && (
+                <>
+                  <p
+                    role="alert"
+                    id="year-error"
+                    className="text-xs text-destructive"
+                  >
+                    {t("search.yearError", { year: searchForm.yearFrom })}
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setSearchForm(swapYears(searchForm))}
+                  >
+                    {t("search.swapYears")}
+                  </Button>
+                </>
+              )}
             </div>
             <div className="space-y-1.5">
               <Label
@@ -713,6 +745,7 @@ export function AcademicSearch({
               variant="outline"
               size="sm"
               className="shrink-0 bg-card"
+              disabled={invalidYears}
               onClick={() =>
                 search.ranForm && runSearch(search.ranForm, maxResults)
               }
