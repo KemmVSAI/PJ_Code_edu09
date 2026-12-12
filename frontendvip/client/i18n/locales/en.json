@@ -1,4 +1,22 @@
 {
+  "tour": {
+    "replay": "Take the tour",
+    "step": "Step {{current}}/{{total}}",
+    "skip": "Skip",
+    "back": "Back",
+    "next": "Next",
+    "create": "Create session",
+    "creating": "Creating…",
+    "finish": "Enter keywords",
+    "dashboardTitle": "Welcome to LitReview!",
+    "dashboardBody": "Your dashboard tracks your research sessions, saved papers and drafts awaiting review.",
+    "sessionTitle": "Start a research session",
+    "sessionBody": "Each session keeps the papers, notes and drafts for one topic together. Choose “Create session” to open Research Chat.",
+    "workflowTitle": "From search to synthesis",
+    "workflowBody": "Add papers to the session and screen them for relevance. Compare the selected studies, ask questions and explore research gaps.",
+    "searchTitle": "What would you like to study?",
+    "searchBody": "Enter a topic such as “AI in education” and press Enter. Open a result to read its abstract before adding the paper to your session."
+  },
   "common": {
     "appName": "LitReview Agent",
     "loading": "Loading…",

@@ -3,6 +3,7 @@
  */
 import {
   CircleCheck,
+  Compass,
   Clock,
   FileText,
   Layers,
@@ -13,6 +14,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import { toast } from "sonner";
 
+import { GuidedTour } from "@/components/GuidedTour";
+import { useAuth } from "@/lib/auth";
+import { readTour, saveTour, type TourStep } from "@/lib/onboarding";
 import { RecentProjects } from "@/components/dashboard/RecentProjects";
 import { GradientBackground } from "@/components/GradientBackground";
 import { Constellation } from "@/components/Constellation";
@@ -43,6 +47,13 @@ function getGreetingKey(hour: number) {
 export default function Index() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const userId = user?.user_id ?? "";
+  const [tour, setTour] = useState(() => readTour(userId));
+  function changeStep(step: TourStep | null) {
+    saveTour(userId, step);
+    setTour(step);
+  }
   const { sessions, loading, error, refresh, createNew, removeSession } =
     useSessions();
   const { searchQuery } = useOutletContext<{ searchQuery: string }>();
@@ -149,19 +160,21 @@ export default function Index() {
     [sessions, t],
   );
 
-  async function handleCreate() {
+  async function handleCreate(fromTour = false) {
     if (creating) return false; // Avoid duplicate requests from one click while creation is in progress.
     setCreating(true);
     try {
       const placeholder = t("sessionsTable.newSessionPlaceholderQuestion");
       const created = await createNew(placeholder);
-      toast.success(t("dashboard.newSession"));
+      if (fromTour) saveTour(userId, 2, created.id);
+      else toast.success(t("dashboard.newSession"));
       navigate(`/research-chat?session=${created.id}&new=1`);
       return true;
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : t("dashboard.failedCreate"),
-      );
+      if (!fromTour)
+        toast.error(
+          err instanceof Error ? err.message : t("dashboard.failedCreate"),
+        );
       return false;
     } finally {
       setCreating(false);
@@ -199,7 +212,7 @@ export default function Index() {
         <div className="relative z-10 max-w-4xl py-2">
           <h1
             id="dashboard-heading"
-            className="text-3xl font-bold leading-tight tracking-[-0.04em] text-foreground sm:text-4xl"
+            className="w-fit text-3xl font-bold leading-tight tracking-[-0.04em] text-foreground sm:text-4xl"
           >
             {t("dashboard.researchDashboard")}
           </h1>
@@ -212,6 +225,7 @@ export default function Index() {
           <div className="dashboard-hero-actions mt-7 flex flex-wrap items-center gap-3">
             <Button
               size="lg"
+              id="new-research-session"
               onClick={() => void handleCreate()}
               disabled={creating}
               className="dashboard-create-button min-h-11 rounded-xl border px-6 font-semibold"
@@ -226,12 +240,28 @@ export default function Index() {
             >
               <RefreshCw className="size-4" /> {t("common.refresh")}
             </Button>
+            <Button
+              variant="ghost"
+              size="lg"
+              className="min-h-11 rounded-xl px-4"
+              disabled={creating}
+              onClick={() => changeStep(0)}
+            >
+              <Compass className="size-4" /> {t("tour.replay")}
+            </Button>
           </div>
           <p className="mt-5 text-xs text-muted-foreground">
             {t("dashboard.subtitle")}
           </p>
         </div>
       </section>
+      {tour !== null && (
+        <GuidedTour
+          step={tour}
+          onChange={changeStep}
+          onCreate={() => handleCreate(true)}
+        />
+      )}
 
       {error && (
         <div className="rounded-xl border border-destructive/30 bg-destructive-soft px-4 py-3 text-sm text-destructive-soft-foreground">
@@ -267,7 +297,7 @@ export default function Index() {
                     title={t("dashboard.emptyTitle")}
                     doneTitle={t("dashboard.emptyDone")}
                     action={t("dashboard.newSession")}
-                    onCreate={handleCreate}
+                    onCreate={() => handleCreate()}
                   />
                   <p className="max-w-md text-sm leading-6 text-muted-foreground">
                     {t("dashboard.noSessions")}
