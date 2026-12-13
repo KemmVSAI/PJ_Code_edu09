@@ -83,26 +83,18 @@ export function PaperDetailsPanel({
   const inSession = collectedPapers.some((item) => item.id === paper.id);
   const decision = decisions[paper.id];
   const translated = language === "vi" ? translations[paper.id] : undefined;
-  // Chỉ dịch trường CÓ dữ liệu thật từ BE (title/abstract/aiRationale).
-  // keyFinding/limitation/evidence/keywords là tàn dư bản mock — adapter luôn
-  // điền rỗng (audit 01/12: 4 section "ma" đã xóa; đừng gửi text rỗng đi
-  // translate phí token LLM).
-  const sourceTexts = [
-    paper.title,
-    paper.abstract || "",
-    paper.aiRationale || "",
-  ];
-
   const translatePaper = async () => {
+    if (translating) return;
     setTranslating(paper.id);
     setTranslationError(null);
     try {
-      const result = await translateSourceTexts(sessionId, sourceTexts);
+      const result = await translateSourceTexts(sessionId, [
+        paper.title,
+        paper.abstract || "",
+      ]);
       setTranslations((current) => ({ ...current, [paper.id]: result }));
-    } catch (error) {
-      setTranslationError(
-        error instanceof Error ? error.message : "Không thể dịch bài báo.",
-      );
+    } catch {
+      setTranslationError(paper.id);
     } finally {
       setTranslating(null);
     }
@@ -136,19 +128,28 @@ export function PaperDetailsPanel({
           <Button
             size="sm"
             variant="outline"
-            disabled={translating === paper.id}
+            disabled={!!translating}
+            className="h-auto whitespace-normal"
             onClick={() => void translatePaper()}
           >
             {translating === paper.id
-              ? "Đang dịch..."
-              : translated
-                ? "Dịch lại bài báo"
-                : "Dịch bài báo sang tiếng Việt"}
+              ? "Đang dịch…"
+              : "Dịch tiêu đề và tóm tắt"}
           </Button>
-          {translationError && (
-            <p role="alert" className="mt-2 text-xs text-destructive">
-              {translationError}
-            </p>
+          {translationError === paper.id && (
+            <div
+              role="alert"
+              className="mt-2 flex flex-wrap items-center gap-2 text-xs text-destructive"
+            >
+              Chưa dịch được nội dung này.
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void translatePaper()}
+              >
+                {t("common.retry")}
+              </Button>
+            </div>
           )}
         </div>
       )}
@@ -234,9 +235,8 @@ export function PaperDetailsPanel({
             </span>
           </div>
           <p className="text-sm leading-relaxed text-muted-foreground">
-            {translated?.[2] || paper.aiRationale}
+            {paper.aiRationale}
           </p>
-          {translated && <OriginalText text={paper.aiRationale} />}
         </div>
       </DetailSection>
 

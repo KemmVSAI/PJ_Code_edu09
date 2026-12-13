@@ -12,7 +12,12 @@ UI/flow không cần network; default là gọi API thật (open, không cần k
 
 from __future__ import annotations
 
+import asyncio
+import hashlib
 import os
+import time
+from collections import OrderedDict
+from threading import Lock
 from typing import Any
 
 import httpx
@@ -30,6 +35,53 @@ _RECONSTRUCT_ABSTRACT = "abstract_inverted_index"
 
 class OpenAlexError(Exception):
     """OpenAlex lỗi/timeout — route chuyển thành error + retry, không trả kết quả dở."""
+
+
+# Cache public metadata only. Search keys are digests, never raw queries or emails.
+_CACHE_TTL = 2 * 60 * 60
+_cache_lock = Lock()
+_search_cache: OrderedDict[str, tuple[float, list[PaperOut], int]] = OrderedDict()
+_work_cache: OrderedDict[str, tuple[float, PaperOut]] = OrderedDict()
+
+
+def _remember(key: str, papers: list[PaperOut], total: int) -> None:
+    expires = time.monotonic() + _CACHE_TTL
+    with _cache_lock:
+        records = [p.model_copy(deep=True) for p in papers]
+        _search_cache[key] = (expires, records, total)
+        _search_cache.move_to_end(key)
+        if len(_search_cache) > 128:
+            _search_cache.popitem(last=False)
+        for paper in records:
+            _work_cache[paper.paper_id] = (expires, paper)
+            _work_cache.move_to_end(paper.paper_id)
+            if len(_work_cache) > 1024:
+                _work_cache.popitem(last=False)
+
+
+async def _fetch(url: str, params: dict[str, str | int], *, allow_missing: bool = False) -> dict | None:
+    try:
+        async with httpx.AsyncClient(timeout=_TIMEOUT_S) as client:
+            for attempt in range(3):
+                response = await client.get(url, params=params)
+                if allow_missing and response.status_code == 404:
+                    return None
+                if response.status_code == 429:
+                    wait = response.headers.get("Retry-After", "")
+                    # Do not send another request before a server-specified date.
+                    if wait and not wait.isdecimal():
+                        raise OpenAlexError("OpenAlex đang giới hạn lượt tìm kiếm. Vui lòng thử lại sau.")
+                    delay = int(wait) if wait else 2**attempt
+                    if attempt < 2 and delay <= 4:
+                        await asyncio.sleep(max(delay, 2**attempt))
+                        continue
+                    raise OpenAlexError("OpenAlex đang giới hạn lượt tìm kiếm. Vui lòng thử lại sau ít phút.")
+                response.raise_for_status()
+                return response.json()
+    except httpx.TimeoutException as exc:
+        raise OpenAlexError("OpenAlex không khả dụng (timeout). Vui lòng thử lại sau.") from exc
+    except (httpx.HTTPError, ValueError) as exc:
+        raise OpenAlexError("OpenAlex không khả dụng. Vui lòng thử lại sau.") from exc
 
 
 def _reconstruct_abstract(inverted: dict[str, list[int]] | None) -> str:
@@ -130,19 +182,21 @@ async def search(
     if author.strip():
         author_filter = f"raw_author_name.search:{author.strip()}"
         params["filter"] = f"{params['filter']},{author_filter}" if params.get("filter") else author_filter
-    try:
-        async with httpx.AsyncClient(timeout=_TIMEOUT_S) as client:
-            resp = await client.get(_OPENALEX_BASE, params=params)
-            resp.raise_for_status()
-    except (httpx.HTTPError, httpx.TimeoutException) as exc:
-        raise OpenAlexError(f"OpenAlex không khả dụng: {exc}") from exc
+    key = hashlib.sha256(repr((_OPENALEX_BASE, params)).encode()).hexdigest()
+    with _cache_lock:
+        cached = _search_cache.get(key)
+        if cached and cached[0] > time.monotonic():
+            return [p.model_copy(deep=True) for p in cached[1]], cached[2]
+    data = await _fetch(_OPENALEX_BASE, params)
+    if not isinstance(data, dict) or not isinstance(data.get("results"), list):
+        raise OpenAlexError("OpenAlex không khả dụng. Vui lòng thử lại sau.")
+    papers = [_normalize_work(w) for w in data["results"]]
+    total = int(data.get("meta", {}).get("count", len(papers)))
+    _remember(key, papers, total)
+    return papers, total
 
-    data = resp.json()
-    papers = [_normalize_work(w) for w in data.get("results", [])]
-    return papers, int(data.get("meta", {}).get("count", len(papers)))
 
-
-async def get_by_id(paper_id: str) -> PaperOut:
+async def get_by_id(paper_id: str) -> PaperOut | None:
     """Fetch một work theo OpenAlex ID (route /works/{id}).
 
     Raises OpenAlexError cho lỗi network; trả PaperOut hay None theo kết quả.
@@ -153,16 +207,14 @@ async def get_by_id(paper_id: str) -> PaperOut:
                 return _normalize_work(work)
         return None
 
-    url = f"https://api.openalex.org/works/{paper_id}"
-    try:
-        async with httpx.AsyncClient(timeout=_TIMEOUT_S) as client:
-            resp = await client.get(url, params={"mailto": "litreview-agent@example.com"})
-            if resp.status_code == 404:
-                return None
-            resp.raise_for_status()
-    except (httpx.HTTPError, httpx.TimeoutException) as exc:
-        raise OpenAlexError(f"OpenAlex không khả dụng: {exc}") from exc
-    return _normalize_work(resp.json())
+    with _cache_lock:
+        cached = _work_cache.get(paper_id)
+        if cached and cached[0] > time.monotonic():
+            return cached[1].model_copy(deep=True)
+    work = await _fetch(
+        f"{_OPENALEX_BASE}/{paper_id}", {"mailto": "litreview-agent@example.com"}, allow_missing=True
+    )
+    return _normalize_work(work) if work else None
 
 
 _MOCK_WORKS = [

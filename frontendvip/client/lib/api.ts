@@ -545,6 +545,7 @@ export async function getCorpus(sessionId: string): Promise<Paper[]> {
 // ── Summary ──
 
 export interface SummaryField {
+  source_quote?: string;
   value: string;
   not_mentioned: boolean;
   provenance: string;
@@ -825,15 +826,22 @@ export interface ExportResult {
   approved_content_hash: string;
 }
 
+export type ReferenceFormat = "apa" | "ieee" | "bibtex";
+
 export async function exportDocx(
   sessionId: string,
   draftId: number,
+  referenceFormat: ReferenceFormat = "apa",
 ): Promise<ExportResult> {
   return handle<ExportResult>(
     await fetch(`${API_BASE}/api/v1/export`, {
       method: "POST",
       headers: authHeaders(),
-      body: JSON.stringify({ session_id: sessionId, draft_id: draftId }),
+      body: JSON.stringify({
+        session_id: sessionId,
+        draft_id: draftId,
+        reference_format: referenceFormat,
+      }),
     }),
   );
 }

@@ -50,6 +50,16 @@ export interface SearchForm {
   domain: string;
 }
 
+export function invalidYearRange({ yearFrom, yearTo }: SearchForm) {
+  return (
+    yearFrom !== "all" && yearTo !== "all" && Number(yearTo) < Number(yearFrom)
+  );
+}
+
+export function swapYears(form: SearchForm): SearchForm {
+  return { ...form, yearFrom: form.yearTo, yearTo: form.yearFrom };
+}
+
 export const EMPTY_SEARCH_FORM: SearchForm = {
   query: "",
   yearFrom: "all",

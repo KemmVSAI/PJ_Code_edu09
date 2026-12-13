@@ -13,8 +13,7 @@ pure-Python trên corpus của chính batch search (IDF fit trên batch — bìn
 hoá similarity về 0–100); Keyword dùng BM25Okapi tự implement.
 
 Xử lý dữ liệu thiếu (không bịa điểm):
-- Không abstract → semantic/keyword/methodology unavailable, chỉ recency (nếu có
-  year); trọng số còn lại được chuẩn hoá lại về 100%.
+- Không abstract → vẫn dùng tiêu đề nhưng không cộng bù phần trọng số methodology.
 - Không year → recency unavailable.
 - Không đủ dữ kiện cho cả điểm tổng hợp → score=None + data_complete=False.
 """
@@ -342,6 +341,10 @@ def rank_papers(
             else:  # phòng thủ: trọng số dồn hết vào tiêu chí unavailable
                 applied = {k: (1.0 / len(available) if k in available else 0.0) for k in w}
             total = round(sum(comps[k] * applied[k] for k in available), 1)
+            # Title-only matches carry less evidence. Keep the normalized component
+            # weights for explanation, but do not award the missing methods share.
+            if not abstract.strip():
+                total = round(total * (1 - w["methodology"]), 1)
             data_complete = not missing
         else:
             applied = {k: 0.0 for k in w}
@@ -352,6 +355,8 @@ def rank_papers(
         for k in ("semantic", "keyword", "methodology", "recency"):
             v = comps[k]
             parts.append(f"{k}={v:g} (w={applied[k]:.2f})" if v is not None else f"{k}=unavailable")
+        if not abstract.strip() and total is not None:
+            parts.append(f"metadata_only x{1 - w['methodology']:.2f}")
         explanation = "; ".join(parts)
 
         ranked.append(

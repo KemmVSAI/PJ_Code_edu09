@@ -22,7 +22,7 @@ def _paper(pid, title, abstract=""):
     )
 
 
-def test_evidence_match_resolves_when_citations_missing():
+def test_summary_identifies_candidate_but_cannot_verify_without_abstract():
     # Claim không có citation_titles, text không nhắc title, nhưng evidence là
     # trích dẫn thật từ summary của paper → phải resolve được
     papers = [
@@ -46,7 +46,12 @@ def test_evidence_match_resolves_when_citations_missing():
     ]
     out = _resolve_claim_citations(claims, papers, summaries)
     assert out[0]["paper_ids"] == ["W1"]
-    assert out[0]["support_status"] == "supported"
+    assert out[0]["support_status"] == "unsupported"
+    assert not out[0]["evidence_snippets"]
+
+    papers[0].abstract = summaries["W1"]["fields"]["Results"]["value"]
+    verified = _resolve_claim_citations(claims, papers, summaries)
+    assert verified[0]["support_status"] == "supported"
 
 
 def test_evidence_match_abstract_fallback():

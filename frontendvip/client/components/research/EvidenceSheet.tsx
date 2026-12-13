@@ -94,7 +94,9 @@ function EvidenceDetail({
     if (!isStandardField) {
       return t("evidenceSheet.customColumnNote");
     }
-    return t("evidenceSheet.notReportedNote");
+    return view.value
+      ? t("summaries.noSupportingPassage")
+      : t("evidenceSheet.notReportedNote");
   };
 
   return (

@@ -20,6 +20,9 @@ import { GapInvestigation } from "@/components/research/GapInvestigation";
 import { PaperDetailsPanel } from "@/components/research/PaperDetailsPanel";
 import { PdfViewerModal } from "@/components/research/PdfViewerModal";
 import { CompareView } from "@/components/research/CompareView";
+import { GuidedTour } from "@/components/GuidedTour";
+import { useAuth } from "@/lib/auth";
+import { readTour, saveTour } from "@/lib/onboarding";
 import { QaView } from "@/components/research/QaView";
 import { ResearchToolsPanel } from "@/components/research/ResearchToolsPanel";
 import { SmartScreening } from "@/components/research/SmartScreening";
@@ -110,6 +113,9 @@ function ResearchWorkspace({
 }: ResearchWorkspaceProps) {
   const { t } = useTranslation();
   const workspace = useResearchWorkspace(session.id, onTopicUpdated);
+  const { user } = useAuth();
+  const userId = user?.user_id ?? "";
+  const [tour, setTour] = useState(() => readTour(userId, session.id));
   const confirmedCorpus = workspace.corpusPapers;
   const review = useReviewTools(
     confirmedCorpus,
@@ -268,6 +274,15 @@ function ResearchWorkspace({
 
   return (
     <div className="research-workspace ux flex min-h-[calc(100dvh-4rem)] w-full">
+      {tour !== null && (
+        <GuidedTour
+          step={tour}
+          onChange={(step) => {
+            saveTour(userId, step, session.id);
+            setTour(step);
+          }}
+        />
+      )}
       <Tabs
         value={workspace.view}
         onValueChange={(value) => workspace.setView(value as WorkspaceView)}
@@ -354,6 +369,7 @@ function ResearchWorkspace({
               Hỏi đáp (RAG + Assistant gộp) → Matrix. Audit UI 01/12: Evidence
               RAG và Assistant đều là Q&A trên cùng corpus → 1 tab + mode toggle. */}
           <TabsList
+            id="research-workflow"
             ref={tabListRef}
             aria-label={t("researchChat.progressLabel")}
             className="ux u039 u039-tabs research-tabs flex h-auto w-full flex-nowrap justify-start gap-1 bg-muted"

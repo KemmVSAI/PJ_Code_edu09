@@ -3,7 +3,13 @@
  * Thay seed claims bằng DraftInfo từ API; giữ layout 3 cột của frontendvip.
  */
 import { Check, FileText, ShieldCheck, X } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import * as Tooltip from "@radix-ui/react-tooltip";
+import {
+  CitationPreview,
+  EvidencePanel,
+} from "@/components/review/CitationPreview";
+import { resolveCitation } from "@/components/review/citation";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import "./workspace-pages.css";
@@ -22,6 +28,7 @@ import {
   getCorpus,
   downloadDocx,
   exportDocx,
+  type ReferenceFormat,
   generateDraft,
   getApproval,
   getDraft,
@@ -59,24 +66,12 @@ const CLAIM_STATUS_KEYS: Record<ClaimStatus, string> = {
 
 function renderDraftBlocks(
   markdown: string,
-  onCitationClick: (index: number) => void,
+  renderMarker: (index: number, key: number) => ReactNode,
 ) {
   const renderCitations = (value: string) =>
     value.split(/(\[P\d+\])/gi).map((part, index) => {
       const citation = /^\[P(\d+)\]$/i.exec(part);
-      return citation ? (
-        <button
-          key={index}
-          type="button"
-          className="font-medium text-primary underline underline-offset-2 hover:text-primary/80 focus-visible:rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-          onClick={() => onCitationClick(Number(citation[1]))}
-          aria-label={`Xem bằng chứng cho ${part}`}
-        >
-          {part}
-        </button>
-      ) : (
-        part
-      );
+      return citation ? renderMarker(Number(citation[1]), index) : part;
     });
   return markdown
     .split(/\n\s*\n/)
@@ -91,7 +86,7 @@ function renderDraftBlocks(
             key={index}
             className="pt-2 text-base font-semibold text-foreground"
           >
-            {heading[2]}
+            {renderCitations(heading[2])}
           </Heading>
         );
       }
@@ -129,8 +124,17 @@ export default function ReviewExport() {
   const [corpusPapers, setCorpusPapers] = useState<Paper[]>([]);
   const [approval, setApproval] = useState<ApprovalInfo | null>(null);
   const [exports, setExports] = useState<ExportRecord[]>([]);
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const closeInspector = useCallback(() => {
+    setSelectedIndex(null);
+    setSelectedClaim(null);
+  }, []);
+  useEffect(() => closeInspector(), [sessionId, closeInspector]);
   const [selectedClaim, setSelectedClaim] = useState<ClaimRow | null>(null);
   const [busy, setBusy] = useState(false);
+  const [generationFailed, setGenerationFailed] = useState(false);
+  const [referenceFormat, setReferenceFormat] =
+    useState<ReferenceFormat>("apa");
   const [exportState, setExportState] = useState<"idle" | "run" | "done">(
     "idle",
   );
@@ -254,7 +258,11 @@ export default function ReviewExport() {
     setError("");
     setMessage("");
     try {
-      const result = await exportDocx(sessionId, draft.draft_id);
+      const result = await exportDocx(
+        sessionId,
+        draft.draft_id,
+        referenceFormat,
+      );
       downloadDocx(result);
       setExportState("done");
       setExports(await getExportHistory(sessionId, result.approval_id));
@@ -302,17 +310,17 @@ export default function ReviewExport() {
     setError("");
     setMessage("");
     try {
+      setGenerationFailed(false);
       const d = await generateDraft(sessionId);
       if (d.generation_status !== "completed" || !d.draft_id) {
-        const failure = t("reviewExport.generateFailed", {
-          error: d.generation_error || d.generation_status || "unknown",
-        });
+        setGenerationFailed(true);
+        const failure = t("reviewExport.generateFailed");
         setError(failure);
         toast.error(failure);
         return;
       }
       setDraft(d);
-      setSelectedClaim(null);
+      closeInspector();
       setApproval(null);
       // Fix bug user report 05/12: khung draft trơ chữ mờ sau Generate —
       // content state không được đổ (chỉ load() mới set) → article rỗng.
@@ -326,8 +334,9 @@ export default function ReviewExport() {
           count: d.unsupported_count,
         }),
       );
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Generate failed");
+    } catch {
+      setGenerationFailed(true);
+      setError(t("reviewExport.generateFailed"));
     } finally {
       setBusy(false);
     }
@@ -382,7 +391,7 @@ export default function ReviewExport() {
         claims,
       );
       setDraft(updated);
-      setSelectedClaim(null);
+      closeInspector();
       setApproval(null);
       setMessage(t("reviewExport.claimRemoved"));
     } catch (err) {
@@ -441,14 +450,29 @@ export default function ReviewExport() {
   const resolved = claims.filter(
     (c) => c.status === "Verified" || c.status === "Rejected",
   ).length;
-  const canExport = approval !== null && !unsupported.length;
-  const selectCitation = (index: number) => {
-    const paper = corpusPapers[index - 1];
-    const claim = claims.find((item) =>
-      item.paper_ids.includes(paper?.paper_id ?? ""),
+  const canExport =
+    approval !== null && claims.length > 0 && !unsupported.length;
+  const citationAt = (index: number) =>
+    resolveCitation(index, draft?.matrix ?? [], corpusPapers, claims);
+  const source = selectedIndex === null ? null : citationAt(selectedIndex);
+  const evidence = source?.quotes ?? selectedClaim?.evidence_snippets ?? [];
+  const sourceUrl =
+    source?.paper?.best_pdf_url ||
+    source?.paper?.openalex_url ||
+    source?.paper?.landing_page_url;
+  function renderMarker(index: number, key: number) {
+    const item = citationAt(index);
+    return (
+      <CitationPreview
+        key={key}
+        source={item}
+        onOpen={() => {
+          setSelectedIndex(index);
+          setSelectedClaim(item.claim ?? null);
+        }}
+      />
     );
-    if (claim) setSelectedClaim(claim);
-  };
+  }
 
   if (!sessionId) {
     return (
@@ -569,6 +593,11 @@ export default function ReviewExport() {
         </Button>
       </div>
 
+      {draft?.draft_id && !claims.length && (
+        <p role="alert" className="px-5 py-2 text-sm text-destructive">
+          {t("reviewExport.emptyClaims")}
+        </p>
+      )}
       {message && (
         <div className="border-b bg-success-soft px-5 py-2 text-xs text-success-soft-foreground">
           {message}
@@ -577,6 +606,17 @@ export default function ReviewExport() {
       {error && (
         <div className="border-b border-destructive/30 bg-destructive-soft px-5 py-2 text-xs text-destructive-soft-foreground">
           {error}
+          {generationFailed && error === t("reviewExport.generateFailed") && (
+            <Button
+              className="ml-2"
+              size="sm"
+              variant="outline"
+              onClick={handleGenerate}
+              disabled={busy || editing || corpusCount === 0}
+            >
+              {t("common.retry")}
+            </Button>
+          )}
         </div>
       )}
       {/* Precondition banner (yêu cầu 30/11) + nút hành động: user biết mình
@@ -617,7 +657,10 @@ export default function ReviewExport() {
           {claims.map((claim) => (
             <button
               key={claim.id}
-              onClick={() => setSelectedClaim(claim)}
+              onClick={() => {
+                setSelectedIndex(null);
+                setSelectedClaim(claim);
+              }}
               className={`mb-2 w-full cursor-pointer rounded-lg border p-3 text-left transition-colors ${
                 selectedClaim?.id === claim.id
                   ? "border-primary bg-accent"
@@ -646,6 +689,34 @@ export default function ReviewExport() {
               )}
             </button>
           ))}
+          {exports.length > 0 && (
+            <Card className="mt-3 border-border p-4 shadow-none">
+              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                {t("reviewExport.exportHistory")}
+              </p>
+              <ul className="mt-2 space-y-2 text-xs">
+                {exports.map((ex) => (
+                  <li
+                    key={ex.export_id}
+                    className="rounded-lg border border-border p-2.5"
+                  >
+                    <span className="font-medium">#{ex.export_id}</span>{" "}
+                    {ex.file_name}
+                    <span className="block text-[10px] text-muted-foreground">
+                      hash {ex.export_file_hash.slice(0, 12)}… ·{" "}
+                      {formatDate(ex.exported_at, {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
         </aside>
 
         {/* Draft content */}
@@ -708,7 +779,9 @@ export default function ReviewExport() {
                       </p>
                     </div>
                     {content.trim() ? (
-                      renderDraftBlocks(content, selectCitation)
+                      <Tooltip.Provider>
+                        {renderDraftBlocks(content, renderMarker)}
+                      </Tooltip.Provider>
                     ) : (
                       <p className="text-sm text-muted-foreground">
                         {t("reviewExport.emptyDraft")}
@@ -730,184 +803,197 @@ export default function ReviewExport() {
           </div>
         </main>
 
-        {/* Evidence inspector + export */}
-        <aside className="review-evidence max-h-72 w-full shrink-0 overflow-y-auto border-t bg-card p-4 xl:max-h-none xl:w-80 xl:border-l xl:border-t-0">
-          <div className="mb-4 flex items-center gap-2">
-            <div className="flex size-8 items-center justify-center rounded-lg bg-accent text-primary">
-              <ShieldCheck className="size-4" />
-            </div>
-            <div>
-              <p className="text-sm font-semibold">
-                {t("reviewExport.claimInspector")}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {selectedClaim
-                  ? t("reviewExport.claim", { id: selectedClaim.id })
-                  : t("reviewExport.selectClaim")}
-              </p>
-            </div>
-          </div>
-
-          {selectedClaim && (
-            <Card className="border-border p-4 shadow-none">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  {t("reviewExport.claimReview")}
-                </p>
-                <span
-                  className={`rounded-full px-2 py-1 text-[10px] font-semibold ${
-                    STATUS_STYLES[selectedClaim.support_status]
-                  }`}
-                >
-                  {t(CLAIM_STATUS_KEYS[selectedClaim.status])}
-                </span>
+        {(source || selectedClaim) && (
+          <EvidencePanel
+            key={selectedIndex ?? "claim-" + selectedClaim?.id}
+            onClose={closeInspector}
+          >
+            <div className="mb-4 flex items-center gap-2 pr-8">
+              <div className="flex size-8 items-center justify-center rounded-lg bg-accent text-primary">
+                <ShieldCheck className="size-4" />
               </div>
-              <Textarea
-                id="claim-text-editor"
-                name="claimText"
-                className="mt-3 min-h-24 text-sm"
-                value={selectedClaim.claim_text}
-                onChange={(event) =>
-                  setSelectedClaim({
-                    ...selectedClaim,
-                    claim_text: event.target.value,
-                  })
-                }
-                aria-label={t("reviewExport.editClaim")}
-                disabled={busy || Boolean(approval)}
-              />
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  onClick={() => void saveClaimEdit()}
-                  disabled={
-                    busy ||
-                    Boolean(approval) ||
-                    !selectedClaim.claim_text.trim()
-                  }
-                >
-                  {t("reviewExport.saveClaim")}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => void verifyClaims()}
-                  disabled={busy || Boolean(approval)}
-                >
-                  {t("reviewExport.verifyClaims")}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  onClick={() => void removeClaim()}
-                  disabled={busy || Boolean(approval)}
-                >
-                  {t("reviewExport.removeClaim")}
-                </Button>
-              </div>
-              {selectedClaim.evidence_snippets.length > 0 && (
-                <div className="mt-4">
-                  <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                    {t("reviewExport.evidencePassage")}
-                  </p>
-                  {selectedClaim.evidence_snippets.map((snippet, i) => (
-                    <p
-                      key={i}
-                      className="mt-2 border-l-2 border-success/60 pl-3 text-xs italic leading-5 text-muted-foreground"
-                    >
-                      “{snippet}”
-                    </p>
-                  ))}
-                </div>
-              )}
-              {selectedClaim.evidence_snippets.length === 0 && (
-                <p className="mt-4 rounded-md border border-warning/30 bg-warning-soft p-3 text-xs text-warning-soft-foreground">
-                  Chưa trích được đoạn nào từ abstract hoặc bản tóm tắt của
-                  nguồn đã dẫn. Kiểm tra nguồn, sửa claim rồi bấm Kiểm chứng
-                  lại.
+              <div>
+                <p className="text-sm font-semibold">
+                  {t("reviewExport.evidenceDetails")}
                 </p>
-              )}
-              {selectedClaim.paper_ids.length > 0 && (
-                <dl className="mt-4 space-y-2 text-xs">
-                  <div className="flex justify-between">
-                    <dt className="text-muted-foreground">
-                      {t("reviewExport.sources")}
-                    </dt>
-                    <dd className="flex flex-col items-end gap-1 text-primary">
-                      {selectedClaim.paper_ids.map((id) => {
-                        const paper = corpusPapers.find(
-                          (item) => item.paper_id === id,
-                        );
-                        const url = paper?.best_pdf_url || paper?.openalex_url;
-                        return url ? (
-                          <a
-                            key={id}
-                            href={url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="max-w-52 break-words text-right underline underline-offset-2"
-                            title={paper?.title}
-                          >
-                            {paper?.title || id} · mở nguồn
-                          </a>
-                        ) : (
-                          <span key={id} title={paper?.title}>
-                            {paper?.title || id} · chưa có liên kết nguồn
-                          </span>
-                        );
-                      })}
-                    </dd>
-                  </div>
-                </dl>
-              )}
-              {selectedClaim.support_status === "unsupported" && (
-                <div className="mt-3 rounded-lg border border-destructive/30 bg-destructive-soft p-3">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-destructive-soft-foreground">
-                    <X className="size-3.5" />{" "}
-                    {t("reviewExport.unsupportedTitle")}
-                  </div>
-                  <p className="mt-1 text-[11px] text-destructive-soft-foreground">
-                    {t("reviewExport.unsupportedNote")}
-                  </p>
-                </div>
-              )}
-            </Card>
-          )}
+                <p className="text-xs text-muted-foreground">
+                  {selectedClaim
+                    ? t("reviewExport.claim", { id: selectedClaim.id })
+                    : null}
+                </p>
+              </div>
+            </div>
 
-          {exports.length > 0 && (
-            <Card className="mt-3 border-border p-4 shadow-none">
-              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                {t("reviewExport.exportHistory")}
-              </p>
-              <ul className="mt-2 space-y-2 text-xs">
-                {exports.map((ex) => (
-                  <li
-                    key={ex.export_id}
-                    className="rounded-lg border border-border p-2.5"
+            {source && (
+              <div className="mb-4 break-words text-sm">
+                <h3 className="font-semibold">
+                  <span className="text-primary">[P{source.index}]</span>{" "}
+                  {source.title || t("reviewExport.missingCitation")}
+                </h3>
+                {source.paper && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {[
+                      source.paper.authors?.join(", "),
+                      source.paper.venue,
+                      source.paper.year,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                )}
+                {sourceUrl && (
+                  <a
+                    className="mt-2 inline-block text-primary underline"
+                    href={sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
                   >
-                    <span className="font-medium">#{ex.export_id}</span>{" "}
-                    {ex.file_name}
-                    <span className="block text-[10px] text-muted-foreground">
-                      hash {ex.export_file_hash.slice(0, 12)}… ·{" "}
-                      {formatDate(ex.exported_at, {
-                        day: "numeric",
-                        month: "short",
-                        year: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
-        </aside>
+                    {t("reviewExport.viewSource")}
+                  </a>
+                )}
+                {!evidence.length && source.paper?.abstract && (
+                  <p className="mt-3 text-xs leading-5">
+                    <strong>{t("paperDetails.abstract")}</strong>{" "}
+                    {source.paper.abstract}
+                  </p>
+                )}
+              </div>
+            )}
+            {selectedClaim && (
+              <Card className="border-border p-4 shadow-none">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    {t("reviewExport.claimReview")}
+                  </p>
+                  <span
+                    className={`rounded-full px-2 py-1 text-[10px] font-semibold ${
+                      STATUS_STYLES[selectedClaim.support_status]
+                    }`}
+                  >
+                    {t(CLAIM_STATUS_KEYS[selectedClaim.status])}
+                  </span>
+                </div>
+                <Textarea
+                  id="claim-text-editor"
+                  name="claimText"
+                  className="mt-3 min-h-24 text-sm"
+                  value={selectedClaim.claim_text}
+                  onChange={(event) =>
+                    setSelectedClaim({
+                      ...selectedClaim,
+                      claim_text: event.target.value,
+                    })
+                  }
+                  aria-label={t("reviewExport.editClaim")}
+                  disabled={busy || Boolean(approval)}
+                />
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    onClick={() => void saveClaimEdit()}
+                    disabled={
+                      busy ||
+                      Boolean(approval) ||
+                      !selectedClaim.claim_text.trim()
+                    }
+                  >
+                    {t("reviewExport.saveClaim")}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void verifyClaims()}
+                    disabled={busy || Boolean(approval)}
+                  >
+                    {t("reviewExport.verifyClaims")}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    onClick={() => void removeClaim()}
+                    disabled={busy || Boolean(approval)}
+                  >
+                    {t("reviewExport.removeClaim")}
+                  </Button>
+                </div>
+                {evidence.length > 0 && (
+                  <div className="mt-4">
+                    <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                      {t("reviewExport.evidencePassage")}
+                    </p>
+                    {evidence.map((snippet, i) => (
+                      <p
+                        key={i}
+                        className="mt-2 border-l-2 border-success/60 pl-3 text-xs italic leading-5 text-muted-foreground"
+                      >
+                        “{snippet}”
+                      </p>
+                    ))}
+                  </div>
+                )}
+                {evidence.length === 0 && (
+                  <p className="mt-4 rounded-md border border-warning/30 bg-warning-soft p-3 text-xs text-warning-soft-foreground">
+                    {t("summaries.noSupportingPassage")}
+                  </p>
+                )}
+                {selectedClaim.paper_ids.length > 0 && (
+                  <dl className="mt-4 space-y-2 text-xs">
+                    <div className="flex justify-between">
+                      <dt className="text-muted-foreground">
+                        {t("reviewExport.sources")}
+                      </dt>
+                      <dd className="flex min-w-0 flex-col items-end gap-1 pl-2 text-right text-primary">
+                        {selectedClaim.paper_ids.map((id) => {
+                          const paper = corpusPapers.find(
+                            (item) => item.paper_id === id,
+                          );
+                          const url =
+                            paper?.best_pdf_url || paper?.openalex_url;
+                          return url ? (
+                            <a
+                              key={id}
+                              href={url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="max-w-52 break-words text-right underline underline-offset-2"
+                              title={paper?.title}
+                            >
+                              {paper?.title || id} · mở nguồn
+                            </a>
+                          ) : (
+                            <span
+                              className="max-w-full break-words"
+                              key={id}
+                              title={paper?.title}
+                            >
+                              {paper?.title || id} · chưa có liên kết nguồn
+                            </span>
+                          );
+                        })}
+                      </dd>
+                    </div>
+                  </dl>
+                )}
+                {selectedClaim.support_status === "unsupported" && (
+                  <div className="mt-3 rounded-lg border border-destructive/30 bg-destructive-soft p-3">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-destructive-soft-foreground">
+                      <X className="size-3.5" />{" "}
+                      {t("reviewExport.unsupportedTitle")}
+                    </div>
+                    <p className="mt-1 text-[11px] text-destructive-soft-foreground">
+                      {t("reviewExport.unsupportedNote")}
+                    </p>
+                  </div>
+                )}
+              </Card>
+            )}
+          </EvidencePanel>
+        )}
       </div>
 
       {/* Footer actions */}
       <div className="flex shrink-0 flex-wrap items-center gap-3 border-t bg-card px-5 py-3">
-        {draft && !canExport && (
+        {draft && claims.length > 0 && !canExport && (
           <p
             role="status"
             className="w-full rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning-soft-foreground"
@@ -929,7 +1015,9 @@ export default function ReviewExport() {
           variant="outline"
           size="sm"
           onClick={handleApprove}
-          disabled={busy || !draft?.draft_id || unsupported.length > 0}
+          disabled={
+            busy || !draft?.draft_id || !claims.length || unsupported.length > 0
+          }
           title={
             unsupported.length > 0
               ? t("reviewExport.blockedTitle")
@@ -941,6 +1029,20 @@ export default function ReviewExport() {
             ? t("reviewExport.approvedWithId", { id: approval.approval_id })
             : t("reviewExport.approveButton")}
         </Button>
+        <select
+          aria-label={t("search.referenceFormat")}
+          title={t("search.referenceFormat")}
+          className="h-10 rounded-lg border border-input bg-card px-2 text-sm text-foreground"
+          value={referenceFormat}
+          disabled={busy}
+          onChange={(event) =>
+            setReferenceFormat(event.target.value as ReferenceFormat)
+          }
+        >
+          <option value="apa">APA 7</option>
+          <option value="ieee">IEEE</option>
+          <option value="bibtex">BibTeX</option>
+        </select>
         <LucianExportButton
           state={exportState}
           disabled={busy || !canExport}

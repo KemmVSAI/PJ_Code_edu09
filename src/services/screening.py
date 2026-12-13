@@ -192,7 +192,9 @@ async def classify_paper(paper: PaperOut, research_question: str, language: str 
     # "timed out" (OpenAI SDK) lẫn "timeout" (httpx) đều là timeout.
     err_lower = last_error.lower()
     status = "timeout" if ("timeout" in err_lower or "timed out" in err_lower) else "failed"
-    return {"classification_status": status, "classification_error": last_error}
+    code = next((code for code in ("429", "403", "402") if code in last_error), None)
+    message = "AI đang tạm thời không khả dụng. Vui lòng thử lại."
+    return {"classification_status": status, "classification_error": f"{message} ({code})" if code else message}
 
 
 def _is_transient_error(error_text: str) -> bool:

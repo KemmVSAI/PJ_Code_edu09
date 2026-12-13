@@ -1293,6 +1293,8 @@ def create_approval_snapshot(session_id: str, draft_id: int) -> dict | None:
     # không có gì để phê duyệt; hash của chuỗi rỗng là vô nghĩa.
     if not (draft["content"] or "").strip():
         return {"error": "empty_draft"}
+    if not draft["claims"]:
+        return {"error": "empty_claims"}
 
     conn = _conn()
     now = _now()

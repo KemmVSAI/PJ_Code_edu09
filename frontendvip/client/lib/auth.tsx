@@ -17,6 +17,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { saveTour } from "@/lib/onboarding";
 import { fetchMe, loginUser, logoutUser, registerUser, type AuthUser } from "@/lib/api";
 
 interface AuthContextValue {
@@ -94,12 +95,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback(async (email: string, displayName: string, password: string) => {
     const res = await registerUser(email, displayName, password);
+    saveTour(res.user.user_id, 0);
     setToken(res.token);
     setUser(res.user);
   }, []);
 
   const logout = useCallback(async () => {
     await logoutUser();
+    saveTour("", null);
     setToken(null);
     setUser(null);
   }, []);

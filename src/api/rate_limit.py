@@ -29,6 +29,7 @@ from fastapi import HTTPException, Request, status
 BUCKET_LIMITS: dict[str, tuple[int, float]] = {
     "auth": (10, 60.0),  # login/register: 10 phút/phút đủ người thật, chặn brute-force
     "search": (30, 60.0),  # search không tốn LLM nhưng chặn scrape
+    "review": (60, 60.0),  # Manual decisions do not invoke the LLM.
     "screen": (6, 60.0),  # screen = LLM calls đắt (10 paper/batch)
     "rag": (12, 60.0),
     "summary": (10, 60.0),
@@ -51,7 +52,9 @@ def bucket_for(path: str, method: str = "GET") -> str | None:
         # audit spam 01/12: trước đây KHÔNG rate limit → đốt quota free-tier.
         # Nhịp như summary (LLM tiện ích theo thao tác đọc).
         return "summary"
-    if path.endswith("/screen") or path.endswith("/screen/review"):
+    if path.endswith("/screen/review"):
+        return "review"
+    if path.endswith("/screen"):
         return "screen"
     if path.endswith("/rag"):
         return "rag"

@@ -3,6 +3,7 @@
  * Giữ nguyên interface `ResearchWorkspace` để các UI components chạy không đổi;
  * nguồn dữ liệu: API client (`./api` + `paper-adapter`).
  */
+import { invalidYearRange } from "@/lib/research-papers";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -33,6 +34,7 @@ import {
   type PaperDecision,
   type SearchForm,
 } from "@/lib/research-papers";
+import { createScreeningBatch } from "./screening-batch";
 import { isConfirmedCorpusMember } from "./corpus-membership";
 import {
   combineSearchHistory,
@@ -149,11 +151,11 @@ export function useResearchWorkspace(
     "idle" | "loading" | "success" | "error"
   >("idle");
   const [rankingError, setRankingError] = useState<string | null>(null);
-  const [customWeights, setCustomWeights] = useState<
+  const [customWeights, setWeights] = useState<
     Partial<Record<"semantic" | "keyword" | "methodology" | "recency", number>>
   >({});
   const rankingRequestId = useRef(0);
-  const refreshRankingRef = useRef<(() => void) | null>(null);
+
 
   const refreshRanking = useCallback(
     async (weights?: typeof customWeights) => {
@@ -183,37 +185,20 @@ export function useResearchWorkspace(
     [sessionId, customWeights],
   );
 
-  // Rank cache theo (sessionId, count) — refreshSessionData gọi mỗi lần
-  // reload/screening/add; chuyển tab về session đã load (count same) KHÔNG
-  // cần POST /rank lại (deterministic — cùng papers cho cùng điểm). Tránh
-  // cộng dồn bucket search khi user chuyển tab nhanh (feedback 02/12).
-  const rankedKeyRef = useRef<string>("");
+  // Rank confirmed server state, not optimistic additions awaiting POST /papers.
+  const [rankingKey, setRankingKey] = useState("");
 
-  refreshRankingRef.current = () => {
-    const key = `${sessionId}:${collectedPapers.length}`;
-    if (key === rankedKeyRef.current) return; // đã rank cho tập này
-    rankedKeyRef.current = key;
-    void refreshRanking();
-  };
-
-  const setWeights = useCallback(
-    (
-      next: Partial<
-        Record<"semantic" | "keyword" | "methodology" | "recency", number>
-      >,
-    ) => {
-      setCustomWeights(next);
-      void refreshRanking(next);
-    },
-    [refreshRanking],
-  );
-
-  // Rank lại khi Working Set đổi (thêm/xoá paper) — 1 call, deterministic
+  // Coalesce slider changes and edits to the working set into one request.
   useEffect(() => {
-    if (!sessionId) return;
-    void refreshRanking();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionId, collectedPapers.length]);
+    rankingRequestId.current++;
+    if (!sessionId || !rankingKey) {
+      setRanking(null);
+      setRankingStatus("idle");
+      return;
+    }
+    const timer = window.setTimeout(() => void refreshRanking(), 350);
+    return () => window.clearTimeout(timer);
+  }, [sessionId, rankingKey, refreshRanking]);
 
   // Refresh data KHÔNG đụng chat/view/decisions — dùng sau screening/addPapers
   // (bug vòng 3 audit 29/11: reloadSessionData sau screening làm MẤT CHAT
@@ -241,6 +226,7 @@ export function useResearchWorkspace(
         fetchedScreening.map((item) => [item.paper_id, item]),
       );
       const paperIds = new Set(papers.map((paper) => paper.paper_id));
+      setRankingKey([...paperIds].sort().join(","));
       for (const item of screeningItemsRef.current) {
         if (
           paperIds.has(item.paper_id) &&
@@ -295,7 +281,6 @@ export function useResearchWorkspace(
         }
         return next;
       });
-      void refreshRankingRef.current?.();
     } catch {
       /* silent — giữ state hiện tại */
     }
@@ -373,11 +358,14 @@ export function useResearchWorkspace(
 
   useEffect(() => {
     sessionIdRef.current = sessionId;
+    setRankingKey("");
     if (!sessionId) return;
     void reloadSessionData(sessionId);
   }, [sessionId, reloadSessionData]);
 
   const sessionIdRef = useRef(sessionId);
+
+  const batchScreen = useMemo(() => createScreeningBatch(screenPapers), []);
 
   /** One AI request per paper; adding and an immediate Include share the same promise. */
   const screenPaperOnce = useCallback((sid: string, id: string) => {
@@ -398,7 +386,7 @@ export function useResearchWorkspace(
       delete next[id];
       return next;
     });
-    const task = screenPapers(sid, [id])
+    const task = batchScreen(sid, id)
       .then((response) => {
         const item = response.results.find((result) => result.paper_id === id);
         if (!item) throw new Error("AI screening returned no paper result");
@@ -447,7 +435,7 @@ export function useResearchWorkspace(
       });
     pendingScreenings.current.set(key, task);
     return task;
-  }, []);
+  }, [batchScreen]);
 
   const retryScreening = useCallback(
     (id: string) => {
@@ -723,7 +711,7 @@ export function useResearchWorkspace(
     (form: SearchForm, maxResults = 10) => {
       // Query rỗng → BE 422 (min_length=1) + toast xấu — chặn trước, giữ
       // trạng thái hiện tại (audit 01/12: nút Search không disabled khi trống).
-      if (!form.query.trim()) return;
+      if (!form.query.trim() || invalidYearRange(form)) return;
       const requestId = ++searchRequestId.current;
       setSearchForm(form);
       setActiveSearchId("pending");
@@ -901,7 +889,8 @@ export function useResearchWorkspace(
         sessionId,
         // Streaming progress (feedback 03/12): label từ BE node — "AI đang đọc
         // corpus..." hiện trong bubble loading thay spinner tĩnh
-        (label) => {
+        (_stage, label) => {
+          if (localStorage.getItem("litreview.language") === "en") return;
           setMessages((previous) =>
             previous.map((message) =>
               message.id === assistantId

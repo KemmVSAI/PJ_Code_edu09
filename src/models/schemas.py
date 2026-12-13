@@ -149,6 +149,12 @@ class SearchRequest(BaseModel):
     year_to: int | None = Field(default=None, ge=1900, le=2100, description="Lọc năm xuất bản đến")
     author: str = Field(default="", max_length=100, description="Lọc tác giả (raw_author_name.search)")
 
+    @model_validator(mode="after")
+    def check_years(self) -> "SearchRequest":
+        if self.year_from and self.year_to and self.year_from > self.year_to:
+            raise ValueError("End year must not precede start year")
+        return self
+
 
 class PaperOut(BaseModel):
     """Paper metadata chuẩn hóa từ OpenAlex — FR-SRCH-01/02/06."""
@@ -380,6 +386,7 @@ SummaryStatus = Literal["pending", "processing", "completed", "failed", "timeout
 
 
 class SummaryFieldOut(BaseModel):
+    source_quote: str = ""
     value: str = ""
     not_mentioned: bool = True
     provenance: str = ""
@@ -499,6 +506,10 @@ class DraftIdRequest(BaseModel):
 class ApproveRequest(BaseModel):
     session_id: str
     draft_id: int
+
+
+class ExportRequest(ApproveRequest):
+    reference_format: Literal["apa", "ieee", "bibtex"] = "apa"
 
 
 class ApproveResponse(BaseModel):

@@ -65,6 +65,60 @@
   background: hsl(var(--sidebar-background));
 }
 
+.sidebar-art {
+  position: relative;
+  flex: 1;
+  margin: 0 -1rem -1.25rem;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    url("/citation-map.svg") center bottom / 100% 420px no-repeat,
+    radial-gradient(ellipse at 50% 80%, #546df435, transparent 62%);
+  mask-image: linear-gradient(transparent, black 18%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar-art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 27% 26%, #b7efff 1px, transparent 2px),
+      radial-gradient(circle at 73% 16%, #cec6ff 1px, transparent 2px),
+      radial-gradient(circle at 57% 39%, #ffffffab 1px, transparent 1.6px),
+      radial-gradient(circle at 14% 52%, #aae6fc 1px, transparent 1.8px);
+    animation: sidebar-stars 6s ease-in-out infinite alternate;
+  }
+
+  @keyframes sidebar-stars {
+    from {
+      opacity: 0.35;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(-8px);
+    }
+  }
+}
+
+@media (max-height: 550px) {
+  .sidebar-art {
+    background-position:
+      center bottom max(-64px, calc(100dvh - 550px)),
+      center;
+  }
+}
+
+@media (max-height: 465px) {
+  .sidebar-art {
+    display: none;
+  }
+  .app-sidebar-surface.u417 {
+    overflow-y: auto;
+  }
+}
+
 .u417-hd {
   padding: 0.35rem 0 1.5rem;
   border-bottom: 1px solid hsl(var(--sidebar-foreground) / 0.22);

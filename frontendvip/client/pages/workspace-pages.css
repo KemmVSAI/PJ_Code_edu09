@@ -1,7 +1,11 @@
+main > .workspace-backdrop {
+  min-height: inherit;
+}
+
 .workspace-backdrop,
 .research-workspace,
 .review-workspace {
-  background-color: hsl(var(--background));
+  background-color: transparent;
   background-image:
     radial-gradient(
       circle at 20% 0%,

@@ -10,7 +10,7 @@
     #e8f7f6 78%,
     #f9fbff 100%
   );
-  background-size: 400% 400%;
+  width: 200%;
   pointer-events: none;
 }
 
@@ -23,7 +23,6 @@
     #12303c 78%,
     #0c1427 100%
   );
-  background-size: 400% 400%;
 }
 
 .auth-floating-dots {

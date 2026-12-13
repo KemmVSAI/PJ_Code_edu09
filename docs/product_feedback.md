@@ -9,16 +9,16 @@
 > truy được code (file/thêm ngày). Bản tổng hợp "phản hồi → thay đổi" nằm ở
 > [feedback_to_changes.md](feedback_to_changes.md).
 
-**Tổng:** 14 bản feedback / 14 hồ sơ người phản hồi (5 bản pilot + 9 bản bổ sung). Mỗi hồ sơ người tương ứng một bản feedback; 42 ý góp ý bên trong được giữ làm chi tiết theo dõi.
+**Tổng:** 19 hồ sơ phản hồi (5 pilot ẩn danh và 14 có định danh), 50 ý riêng biệt sau khi gộp trùng. Một ý có thể do nhiều người cùng báo.
 **Product:** LitReview Agent
 **Scope:** User Experience, AI Behavior, Research Workflow, Evidence Reliability, System Reliability.
 **Phân bố đợt cũ FB-01–15:** 4 Critical · 8 High · 3 Medium. Đợt mới chưa gán mức đồng loạt; FB-29 được báo là nghiêm trọng.
 
-**Người phản hồi:** 14 hồ sơ (5 ẩn danh U1–U5 + 9 có định danh). Chưa loại trừ trùng người giữa hai nhóm; số người duy nhất nằm trong khoảng 9–14. Cập nhật hồ sơ ngày 10/12/2026. Bảng dưới là trạng thái lịch sử của 15 ý cũ, chưa kiểm thử lại; 27 ý mới được đối chiếu riêng ở cuối tài liệu.
+**Cập nhật ngày 12/12/2026.** Có từ 14 đến 19 người khác nhau vì chưa thể đối chiếu 5 hồ sơ ẩn danh. Các bảng từ đợt trước giữ nguyên trạng thái lịch sử. Xem kết quả đối chiếu mới nhất ở cuối tài liệu.
 
-## Danh sách 14 bản feedback theo người
+## Danh sách 19 bản feedback theo người
 
-Quy ước: **1 hồ sơ người = 1 bản feedback**. Mã PH xác định bản feedback; mã FB-01–42 có sẵn chỉ xác định các ý chi tiết bên trong, không cộng thành số bản feedback. Chưa xác nhận 14 người duy nhất vì U1–U5 ẩn danh.
+Mỗi mã PH tương ứng một hồ sơ. Mỗi mã FB tương ứng một vấn đề hoặc đề xuất. Cột số ý tính cả các ý mà người khác cũng nêu.
 
 | Bản feedback | Hồ sơ người | Các ý chi tiết | Số ý |
 |---|---|---|---|
@@ -35,8 +35,13 @@ Quy ước: **1 hồ sơ người = 1 bản feedback**. Mã PH xác định bả
 | PH-11 | T081 — Phạm Trấn Quốc (04113) | FB-28 | 1 |
 | PH-12 | T091 — Trần Hoàng Phát (03536) | FB-29–33 | 5 |
 | PH-13 | T082 — Nguyễn Văn Minh (04117) | FB-34–40 | 7 |
-| PH-14 | T134 — Đỗ Hồng Vỹ (04107) | FB-41–42 | 2 |
-| **Tổng** | **14 hồ sơ** | **14 bản feedback** | **42 ý** |
+| PH-14 | T134 — Đỗ Hồng Vỹ (04107) | FB-41–42, FB-45 | 3 |
+| PH-15 | T125 — Nguyễn Tấn Châu (03846) | FB-43–44 | 2 |
+| PH-16 | T011 — Nguyễn Ánh Dương (04087) | FB-43 | 1 |
+| PH-17 | T011 — Nguyễn Khắc Khánh (03472) | FB-44 | 1 |
+| PH-18 | T024 — Nguyễn Thế Văn (0347) | FB-45–47 | 3 |
+| PH-19 | T140 — Nguyễn Thanh Tùng (03446) | FB-31, FB-32, FB-34, FB-48–50 | 6 |
+| **Tổng** | **19 hồ sơ** | **50 ý riêng biệt** | **56 lượt** |
 
 ## Chi tiết các ý góp ý
 | Trạng thái | Số lượng | Ý chi tiết |
@@ -333,3 +338,27 @@ Các tham chiếu # bên dưới thuộc mục 5 của [nhật ký thay đổi](
 | FB-40 | T082 | API export trả JSON base64; đề xuất trả file DOCX tải trực tiếp. | Chưa đối chiếu triển khai. |
 | FB-41 | T134 | Bổ sung tùy chọn trích dẫn IEEE, APA, BibTeX khi xuất DOCX. | Chưa đối chiếu triển khai. |
 | FB-42 | T134 | Phân biệt dữ liệu trích từ Abstract hay Full-text. | Liên quan FB-07; chưa xác nhận đáp ứng. |
+
+## Đối chiếu ngày 12/12/2026
+
+Tệp gửi bổ sung có 8 đoạn từ 7 người. T082 đã có PH-13. Hai đoạn của T134 cùng thuộc PH-14. Hai người mang mã T011 trong tệp mới có tên và số định danh khác nhau, cũng khác PH-09. Đã gộp báo cáo trùng nội dung theo vấn đề, giữ nguyên số định danh như trong tệp.
+
+| Mã | Hồ sơ | Phản hồi và kết quả đối chiếu tại repo |
+|---|---|---|
+| FB-43 | PH-15, PH-16 | Với truy vấn “chest x-ray report generation”, chọn 2025–2020 từng trả về 0 bài. Giao diện hiện lỗi dưới năm đến, khóa tìm kiếm và giữ kết quả cũ. Đảo năm giữ tác giả và chủ đề. API từ chối khoảng đảo. |
+| FB-44 | PH-15, PH-17 | Bài MIRAGE lỗi dịch lần đầu. Đã đổi nhãn thành “Dịch tiêu đề và tóm tắt”, chỉ gửi hai trường, có trạng thái chờ và thử lại ngay trên bài. Yêu cầu mô hình giữ thuật ngữ tiếng Anh và chữ viết tắt khi xuất hiện lần đầu. Cách diễn đạt còn phụ thuộc mô hình. |
+| FB-45 | PH-14, PH-18 | 429 khi tìm “large language model safety” lộ URL và địa chỉ liên hệ. Đã ẩn chi tiết HTTP, thử lại có giãn cách và lưu từng truy vấn kèm bộ lọc trong bộ nhớ tối đa 2 giờ. Chưa chuyển nguồn tự động sang Crossref hoặc Semantic Scholar vì quy trình thêm bài sử dụng mã OpenAlex. |
+| FB-46 | PH-18 | Ctrl+A trong ô tìm kiếm học thuật. Xử lý trực tiếp cả Ctrl+A và Cmd+A. Đã thử thay thế chuỗi cũ bằng bàn phím trên Chromium. |
+| FB-47 | PH-18 | Người dùng lo ngại dữ liệu tìm kiếm được gửi ra nước ngoài. Client gọi API của dự án, backend gọi OpenAlex. Đã ghi chú tại ô tìm kiếm. Đánh giá pháp lý và luồng dữ liệu của từng môi trường triển khai cần rà soát riêng. |
+| FB-48 | PH-19 | Bài thiếu abstract có thể hưởng trọng số phương pháp. Điểm tổng không còn nhận phần bù này. Không mặc định bài ít trích dẫn là kém liên quan. |
+| FB-49 | PH-19 | Kéo thanh trọng số và chọn bài nhanh gây 429. Gom cập nhật xếp hạng trong 350 ms, gom tối đa 10 bài cùng phiên trong 400 ms, tách hạn mức duyệt thủ công khỏi sàng lọc AI. |
+| FB-50 | PH-19 | Một số câu trả lời thiếu nguồn. Yêu cầu giữ mã đoạn trích từ công cụ, lọc mã không có trong kết quả và thông báo khi không có trích dẫn. Không tự gán bài đã truy xuất làm nguồn cho câu trả lời. |
+
+### Ý đã có được kiểm tra lại
+
+- **FB-31, FB-32** — Khung bằng chứng chỉ hiển thị câu nguyên văn đã đối chiếu với abstract. Bản tóm tắt cũ không có câu gốc cần tạo lại để bổ sung. Đã sửa thứ tự nhận nhãn tiến độ Q&A và bỏ bộ đếm chờ.
+- **FB-34** — Ẩn lỗi kỹ thuật từ mô hình, thêm thử lại cạnh lỗi tạo bản nháp. Sàng lọc và chat đã có thao tác thử lại. Chưa đo tỷ lệ lỗi nhà cung cấp trên môi trường thật.
+- **FB-35, FB-36** — Repo có trình sửa và kiểm chứng lại luận điểm. Đã đưa abstract vào đầu vào tổng hợp, loại diễn giải khỏi bằng chứng nguyên văn và chặn duyệt khi xóa hết luận điểm. Chỉ có mã [P1] chưa đủ để xác minh một phát biểu.
+- **FB-37, FB-38** — Lọc từ dừng tiếng Việt có dấu, đối chiếu số ít và số nhiều tiếng Anh, mở rộng từ khóa cỡ mẫu và thực nghiệm, ưu tiên nhiều nghiên cứu trong tối đa 10 đoạn. Thử lại một lần nếu yêu cầu so sánh chỉ sinh luận điểm từ một nguồn trong khi có nhiều abstract. Chưa có corpus gốc của T082 để đo lại.
+- **FB-39** — Tệp mới kết thúc ở “năm 20”. Giữ bản ghi cũ, cần DOI hoặc mã bài để xác minh.
+- **FB-41, FB-42** — Chọn APA 7, IEEE hoặc BibTeX cho danh mục tham khảo DOCX. Giữ nguyên nội dung đã duyệt. Ma trận ghi nguồn từng bài, tài liệu nêu phạm vi abstract và metadata. Không đọc toàn văn.

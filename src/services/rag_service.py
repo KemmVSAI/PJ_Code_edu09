@@ -77,6 +77,13 @@ def build_chunks(paper: PaperOut, session_id: str, max_words: int = 60) -> list[
     return chunks
 
 
+def _retrieval_terms(text: str) -> set[str]:
+    # Keep numeric identifiers and measurements. Match regular English plurals
+    # in both directions without stripping suffixes from acronyms like "SARS".
+    terms = set(re.findall(r"\w{2,}", text.casefold()))
+    return terms | {t[:-1] for t in terms if len(t) > 4 and t.endswith("s") and not t.endswith(("ss", "is", "us"))}
+
+
 def keyword_retrieve(chunks: list[EvidenceChunk], question: str, top_k: int = 5) -> list[tuple[EvidenceChunk, float]]:
     """Retrieval từ khóa đơn giản, deterministic — đủ cho MVP (PRD mục 8: DB chunk store).
 
@@ -84,6 +91,18 @@ def keyword_retrieve(chunks: list[EvidenceChunk], question: str, top_k: int = 5)
     """
     if not chunks:
         return []
+    # A broad comparison needs representation across papers, even if the word
+    # "studies" occurs in only one of their abstracts.
+    if re.fullmatch(
+        r"(?:compare (?:the )?(?:studies|papers)|so sánh (?:các )?(?:nghiên cứu|bài báo))[?.! ]*",
+        question.strip(),
+        re.IGNORECASE,
+    ):
+        first = {}
+        for chunk in chunks:
+            first.setdefault(chunk.paper_id, chunk)
+        return [(chunk, 0.0) for chunk in list(first.values())[:top_k]]
+
     stop = {
         "the",
         "a",
@@ -106,17 +125,40 @@ def keyword_retrieve(chunks: list[EvidenceChunk], question: str, top_k: int = 5)
         "trong",
         "khi",
         "nhung",
+        "là",
+        "của",
+        "và",
+        "các",
+        "những",
+        "với",
+        "được",
+        "một",
     }
-    q_terms = {w.lower() for w in re.findall(r"\w+", question) if w.lower() not in stop and len(w) > 1}
+    q_terms = _retrieval_terms(question) - stop
+    # Cross-language cues for quantitative evidence in English abstracts.
+    lower = question.casefold()
+    if re.search(r"cỡ mẫu|kích thước mẫu|sample size|bao nhiêu (?:người|bệnh nhân)", lower):
+        q_terms.update("participants patients subjects cohort enrolled recruited sample samples respondents".split())
+    if re.search(r"thực nghiệm|thí nghiệm|experiments?", lower):
+        q_terms.update("experiment experiments experimental evaluated datasets trial trials benchmark".split())
     scored: list[tuple[EvidenceChunk, float]] = []
     for chunk in chunks:
-        c_terms = {w.lower() for w in re.findall(r"\w+", chunk.content)}
+        c_terms = _retrieval_terms(chunk.content)
         overlap = len(q_terms & c_terms)
         score = overlap / (len(q_terms) or 1)
         if score > 0:
             scored.append((chunk, score))
     scored.sort(key=lambda x: x[1], reverse=True)
-    return scored[:top_k]
+    # Surface one matching passage per study before taking more from the same paper.
+    first = {}
+    extra = []
+    for item in scored:
+        pid = item[0].paper_id
+        if pid in first:
+            extra.append(item)
+        else:
+            first[pid] = item
+    return [*first.values(), *extra][:top_k]
 
 
 class RAGAnswer(BaseModel):
@@ -149,11 +191,9 @@ Rules:
 - no_matching_evidence: no chunk relates to the question.
 """
 
-_CITED_RE = None
-
 
 def _extract_citations(answer: str) -> list[str]:
-    return re.findall(r"\[(\w[\w.]*)\]", answer)
+    return re.findall(r"\[(?:cite:)?(\w[\w.]*)\]", answer)
 
 
 async def answer_question(
@@ -171,7 +211,7 @@ async def answer_question(
     # 1. Retrieval
     all_chunks = [c for c, _ in chunks_with_paper]
     paper_by_id = {p.paper_id: p for _, p in chunks_with_paper}
-    retrieved = keyword_retrieve(all_chunks, question)
+    retrieved = keyword_retrieve(all_chunks, question, top_k=10)
 
     # 2. Không có chunk nào khớp → no_matching_evidence, citations rỗng (FR-RAG-06/08)
     if not retrieved:
@@ -213,7 +253,7 @@ async def answer_question(
             #    hạ về no_matching_evidence + citations rỗng (FR-RAG-06)
             chunk_by_id = {c.chunk_id: c for c, _ in retrieved}
             citations = []
-            for cid in out.used_chunk_ids:
+            for cid in dict.fromkeys([*out.used_chunk_ids, *_extract_citations(out.answer)]):
                 chunk = chunk_by_id.get(cid)
                 if chunk is None:
                     continue
@@ -253,7 +293,9 @@ async def answer_question(
     status = "timeout" if "timeout" in last_error.lower() else "failed"
     return {
         "answer_status": "failed",
-        "answer": f"RAG thất bại sau retry: {last_error}",
+        "answer": "Chưa thể trả lời lúc này. Vui lòng thử lại."
+        if language == "vi"
+        else "Unable to answer. Please retry.",
         "citations": [],
         "corpus_version": corpus_version,
     }
