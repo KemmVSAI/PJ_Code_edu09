@@ -23,6 +23,7 @@
   1. **Nguồn dữ liệu** — OpenAlex, metadata + abstract; công khai, free, không key; ≤50 paper/session
   2. **Human-in-the-loop** — AI đề xuất, người quyết Include/Exclude từng paper, sửa draft, phê duyệt trước khi xuất
   3. **Chuỗi bằng chứng** — Claim → Citation → Evidence → Paper; evidence là trích nguyên văn từ abstract, không phải đoạn AI tự sinh
+- Băng "Kiểm tra gap — nghiên cứu còn thiếu gì" (thêm 12/12, tab riêng trong sản phẩm): giả thuyết do LLM đề xuất hoặc người viết → người định nghĩa tiêu chí + từ khóa phản chứng → tra OpenAlex (query gốc + ≤2 biến thể, lưu full audit) → người duyệt từng bài → kết luận **refuted** hoặc **bounded_gap** = "không thấy phản chứng trong phạm vi đã tìm", không phải "chưa ai nghiên cứu"; lỗi search/bài chưa duyệt/corpus đổi chặn kết luận; báo cáo tải JSON (gap_investigation.md)
 
 - **📸 Ảnh thật:** hỏi ngoài corpus → "Insufficient evidence", 0 citation (MT-01_B3) — minh họa "không đủ căn cứ thì không trả lời"
 
@@ -57,6 +58,7 @@
 - Ghi chú cải thiện: ⌀ 0.746 → 0.805 sau prompt v2 (run 15-paper trước đó)
 - 6 metric cards: Summary Faithfulness **1.0** (23/23 trường · 6 paper) · Citation Traceability **1.0** (6/6 claim) · RAG Abstention **2/2** (out-of-scope → 0 citation) · E2E **14/14** (happy + 7 nhánh chặn) · pytest **345/345** (+ vitest 13/13 · tsc 0 lỗi) · Load test **0 lỗi 5xx** (20 users · p50 34ms)
 - Dòng minh bạch: đo trên LLM thật (OpenRouter) + OpenAlex thật — không mock output
+- Băng "Về bài toán 13 giờ ở đầu bài" (thêm 12/12): **10–16h → ~45–75 phút** — thành phần AI đo được (screen ~6s/paper, hỏi đáp có citation, draft ~1–2 phút); phần duyệt người ước tính, chốt khi pilot đo trước/sau (value_quantification.md mục 2)
 
 ## Slide 9 · Observability & Reliability (30s) — chặng PROOF (vận hành)
 - **Tiêu đề:** Observability: nhìn thấy lỗi trước người dùng
@@ -70,8 +72,7 @@
 - **Câu chốt:** *Chúng tôi không xây AI viết hộ literature review — chúng tôi xây công cụ khiến người nghiên cứu tin được từng citation trong bản review của chính mình.*
 - Câu chốt dùng "nhóm" (không "chúng tôi")
 
-- **3 con số mang đi:** 0,805 Screening F1 · 1.0 Traceability · ≈0 USD vận hành
-- Future Scope (3 hướng, giống deck báo cáo 17 slide — đề xuất, chưa tính năng hoàn thành):
+- **3 con số mang đi:** 0,805 Screening F1 · 1.0 Traceability · ≈0 USD vận hành- Future Scope (3 hướng, giống deck báo cáo 17 slide — đề xuất, chưa tính năng hoàn thành):
   1. **Đọc sâu full-text PDF** — bảng và đoạn; evidence gắn với trang, trích vào pipeline AI (repo đã có PDF preview)
   2. **Cộng tác & phân vai duyệt** — nhiều nguồn tìm kiếm · lịch sử sửa và phê duyệt
   3. **Living review** — theo dõi paper mới · phát hiện thay đổi corpus · cập nhật có kiểm soát

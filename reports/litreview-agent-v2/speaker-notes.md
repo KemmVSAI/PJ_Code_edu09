@@ -30,7 +30,9 @@
 
 ## Slide 3 — Solution · 25 giây
 
-"Một workflow thống nhất: tìm, sàng lọc, tóm tắt, hỏi đáp, draft, export. Ba nguyên tắc thiết kế: một là nguồn dữ liệu công khai — OpenAlex, chỉ metadata và abstract. Hai là human-in-the-loop: AI chỉ đề xuất, người quyết paper nào vào corpus, phê duyệt trước khi xuất. Ba là chuỗi bằng chứng: claim dẫn citation, citation trỏ evidence, evidence là **trích nguyên văn từ abstract** — không phải đoạn AI tự sinh. Nguyên tắc xuyên suốt: **không đủ căn cứ thì không trả lời**."
+"Một workflow thống nhất: tìm, sàng lọc, tóm tắt, hỏi đáp, draft, export. Ba nguyên tắc thiết kế: một là nguồn dữ liệu công khai — OpenAlex, chỉ metadata và abstract. Hai là human-in-the-loop: AI chỉ đề xuất, người quyết paper nào vào corpus, phê duyệt trước khi xuất. Ba là chuỗi bằng chứng: claim dẫn citation, citation trỏ evidence, evidence là **trích nguyên văn từ abstract** — không phải đoạn AI tự sinh. Nguyên tắc xuyên suốt: **không đủ căn cứ thì không trả lời**.
+
+Và một chức năng nổi bật: tab **Kiểm tra gap** — trả lời câu hỏi "nghiên cứu còn thiếu gì". LLM đề xuất một giả thuyết dựa trên corpus, người định nghĩa tiêu chí và từ khóa tìm phản chứng, hệ thống tra OpenAlex và lưu lại toàn bộ chiến lược tìm kiếm; người duyệt từng bài trả về rồi mới kết luận được — hoặc **refuted** (đã có nghiên cứu tương tự), hoặc **bounded_gap**: không thấy phản chứng *trong phạm vi đã tìm* — không phải khẳng định "chưa ai nghiên cứu". Lỗi tìm kiếm, bài chưa duyệt hay corpus đổi đều chặn kết luận."
 
 *(chuyển ý: "Kiến trúc gồm hai đường xử lý.")*
 
@@ -59,7 +61,9 @@
 
 ## Slide 8 — Results · 40 giây
 
-"**Sáu trên sáu metric đạt target.** Macro-F1 **0.805** trên 53 paper — vượt target 0.80. Relevant 0.857, Not Relevant 0.927 — hai lớp quyết định chất lượng corpus. Partially chỉ 0.632 vì nhãn lớp này còn mỏng — 9/53 — và chúng tôi nói thẳng điều đó. So với run trước: 0.746 lên 0.805 nhờ prompt v2 boundary-calibrated. Faithfulness **1.0** — 23/23 trường khớp abstract. Traceability **1.0** — 6/6 claim resolve. Abstention 2/2. E2E **14/14**. 345/345 test. Load test 20 users: không lỗi 5xx. Mọi số đo trên LLM thật, không mock output."
+"**Sáu trên sáu metric đạt target.** Macro-F1 **0.805** trên 53 paper — vượt target 0.80. Relevant 0.857, Not Relevant 0.927 — hai lớp quyết định chất lượng corpus. Partially chỉ 0.632 vì nhãn lớp này còn mỏng — 9/53 — và chúng tôi nói thẳng điều đó. So với run trước: 0.746 lên 0.805 nhờ prompt v2 boundary-calibrated. Faithfulness **1.0** — 23/23 trường khớp abstract. Traceability **1.0** — 6/6 claim resolve. Abstention 2/2. E2E **14/14**. 345/345 test. Load test 20 users: không lỗi 5xx. Mọi số đo trên LLM thật, không mock output.
+
+**Băng cuối — khép mạch thời gian:** "Và để khép lại bài toán 13 giờ ở đầu bài: thành phần AI đo được — screening 6 giây/paper, hỏi đáp có citation, draft 1–2 phút — kịch bản 20 paper ước tính còn **45–75 phút** gồm cả thời gian duyệt của người, tiết kiệm ước tính 85–90%. Đây vẫn là ước tính, chốt khi pilot đo thời gian trước/sau."
 
 *(chuyển ý: "Tất cả số liệu đó gói lại trong một câu kết luận.")*
 

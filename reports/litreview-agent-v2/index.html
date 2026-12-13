@@ -131,6 +131,11 @@ h2.slide-title { font-family: var(--font-display); font-weight: 600; font-size: 
 .s3-pill .n { font-family: var(--font-mono); font-size: 16px; letter-spacing: .2em; text-transform: uppercase; color: var(--accent); }
 .s3-pill .t { font-size: 25px; font-weight: 600; margin-top: 12px; }
 .s3-pill .d { font-size: 19px; color: var(--ink-2); margin-top: 8px; line-height: 1.45; }
+.s3-gap { margin-top: 34px; background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: 14px; padding: 22px 28px; }
+.s3-gap .g-t { font-family: var(--font-display); font-size: 26px; font-weight: 600; color: var(--ink-1); display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.s3-gap .g-t .tag { font-family: var(--font-mono); font-size: 19px; font-weight: 400; letter-spacing: .06em; color: #4f46b8; border: 1px solid var(--accent-line); background: #fff; padding: 4px 14px; border-radius: 999px; }
+.s3-gap .g-d { font-size: 20px; line-height: 29px; color: var(--ink-2); margin-top: 10px; }
+.s3-gap .g-d b { color: var(--ink-1); }
 
 /* ===================== SLIDE 4 — ARCHITECTURE ===================== */
 .s4-diagram { flex: 1; margin-top: 54px; position: relative; min-height: 0; }
@@ -260,6 +265,11 @@ h2.slide-title { font-family: var(--font-display); font-weight: 600; font-size: 
 .s8-mc.wide { grid-column: 1 / -1; display: flex; align-items: center; gap: 30px; }
 .s8-mc.wide .v { font-size: 64px; }
 .s8-mc.wide .txt .k { margin-top: 0; }
+.s8-time { margin-top: 18px; display: flex; align-items: center; gap: 26px; background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: 12px; padding: 14px 24px; }
+.s8-time .tt { flex: 0 0 240px; font-family: var(--font-mono); font-size: 19px; letter-spacing: .14em; text-transform: uppercase; color: #4f46b8; line-height: 1.45; }
+.s8-time .big { flex: 0 0 auto; font-family: var(--font-display); font-size: 34px; font-weight: 600; color: var(--ink-1); line-height: 1.25; white-space: nowrap; }
+.s8-time .big .ok { color: var(--teal); }
+.s8-time .why { flex: 1; min-width: 0; font-size: 19px; line-height: 26px; color: var(--ink-2); }
 
 /* ===================== SLIDE 9 — DEMO ===================== */
 .s9-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 56px; margin-top: 48px; flex: 1; min-height: 0; }
@@ -449,6 +459,11 @@ h2.slide-title { font-family: var(--font-display); font-weight: 600; font-size: 
             <div class="t">Claim → Citation → Evidence → Paper</div>
             <div class="d">Evidence là trích nguyên văn từ abstract, không phải đoạn AI tự sinh.</div>
           </div>
+        </div>
+        <div class="s3-gap reveal d6">
+          <div class="g-t">Kiểm tra gap — nghiên cứu còn thiếu gì <span class="tag">tab riêng trong sản phẩm</span>
+          </div>
+          <div class="g-d"><b>Giả thuyết</b> do LLM đề xuất hoặc người viết → người định nghĩa tiêu chí + từ khóa phản chứng → hệ thống tra OpenAlex (query gốc + ≤2 biến thể, lưu full audit) → người duyệt từng bài → kết luận <b>refuted</b> hoặc <b>bounded_gap</b> — "không thấy phản chứng trong phạm vi đã tìm", không phải "chưa ai nghiên cứu". Lỗi tìm kiếm, bài chưa duyệt, corpus đổi → chặn kết luận; báo cáo tải JSON.</div>
         </div>
       </div>
       <div class="slide-foot"><span>LitReview Agent · P-107</span><span><span class="foot-dot">●</span> 03 / 10</span></div>
@@ -644,6 +659,11 @@ h2.slide-title { font-family: var(--font-display); font-weight: 600; font-size: 
             <div class="s8-mc reveal d4"><div class="v ac">14/14</div><div class="k">E2E Task Completion</div><div class="s">happy + 7 nhánh chặn đều PASS</div></div>
             <div class="s8-mc wide reveal d5"><div class="v ok">345<span style="color:var(--ink-3); font-size:34px;">/345</span></div><div class="txt"><div class="k">pytest pass · + vitest 13/13 · tsc 0 lỗi</div><div class="s">0 lỗi 5xx ở load test 20 users · p50 34ms</div></div></div>
           </div>
+        </div>
+        <div class="s8-time reveal d6">
+          <div class="tt">Về bài toán 13 giờ ở đầu bài</div>
+          <div class="big">10–16h <span class="ok">→ ~45–75 phút</span></div>
+          <div class="why">Thành phần AI đo được (screening ~6s/paper · hỏi đáp có citation · draft ~1–2 phút); phần duyệt của người là ước tính — số chốt khi pilot đo thời gian trước/sau.</div>
         </div>
       </div>
       <div class="slide-foot"><span>Đo trên LLM thật (OpenRouter) + OpenAlex thật — không mock output</span><span><span class="foot-dot">●</span> 08 / 10</span></div>

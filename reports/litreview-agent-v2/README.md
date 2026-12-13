@@ -47,6 +47,7 @@ litreview-agent-v2/
 │   └── trace_langchain.png       # ảnh thật LangSmith traces (slide 9 Observability)
 ├── speaker-notes.md    # lời thoại 310 giây, đủ transition + 3 câu Q&A
 ├── data-sources.md     # nguồn từng con số (truy về eval/results/ và docs/)
+├── mo-ta-chi-tiet-du-an.md  # mô tả chi tiết dự án theo mạch 10 slide (bài toán → giải pháp → khả thi → hướng phát triển)
 ├── litreview-agent-v2.pdf   # bản PDF xuất sẵn (vector, 10 trang 16:9)
 └── README.md
 ```

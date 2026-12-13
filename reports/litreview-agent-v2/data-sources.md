@@ -19,6 +19,13 @@
 | Tóm tắt 3–4h · sàng lọc 2–3h · draft 2–3h · soát citation 1–2h · tìm 1–2h · hỏi đáp 1–2h | ước lượng từng bước | cùng bảng trên — độ dài bar chart tỉ lệ với trung vị mỗi khoảng |
 | 2 rủi ro | sàng lọc sai / citation bịa | `docs/value_quantification.md` mục 1 "Rủi ro kèm theo" |
 
+## Slide 3 — Solution (bổ sung 12/12)
+
+| Nội dung | Nguồn |
+|---|---|
+| Băng "Kiểm tra gap": LLM đề xuất giả thuyết (người có thể viết tay) → người định nghĩa tiêu chí + từ khóa phản chứng → tra OpenAlex query gốc + ≤2 biến thể, lưu full audit → người duyệt từng bài → kết luận `refuted` / `bounded_gap`; lỗi search, bài chưa duyệt, corpus đổi chặn finalize; báo cáo tải JSON | `docs/gap_investigation.md` + `src/services/gap_service.py` + 6 endpoint `/gaps/*` (`src/api/routes.py` 591–661) |
+| "bounded_gap = không thấy phản chứng trong phạm vi đã tìm, không phải 'chưa ai nghiên cứu'" | đúng định nghĩa `docs/gap_investigation.md` mục 12 — **không claim phát hiện gap toàn lĩnh vực, không claim E2E gap (chưa có)** |
+
 ## Slide 4 — Architecture
 
 | Nội dung | Nguồn |
@@ -69,6 +76,7 @@
 | E2E 14/14 | e2e_run.log | `eval/results/e2e_run.log` |
 | pytest 345/345 · vitest 13/13 · tsc 0 lỗi | gate-3 deliverable #2 | `docs/gate-3.md` |
 | Load test 20u, 0 lỗi 5xx, p50 34ms | 211 requests aggregated 50%=34ms | `eval/results/loadtest/load_test_stats.csv` + gate-3 mục 4.1 |
+| Băng "10–16h → ~45–75 phút" (thêm 12/12) | trước/sau theo kịch bản 20 paper; thành phần AI đo thật (screen ~6s/paper, RAG 2–8s/câu, generate 1–2 phút), phần duyệt người ước tính | `docs/value_quantification.md` mục 2 — bảng trước/sau + ghi chú minh bạch "chờ pilot chốt" |
 
 ## Slide 9 — Kết luận & Future Scope
 
